@@ -256,6 +256,7 @@ async function chunksDrill(ctx) {
     const c = items[i];
     $('n').textContent = `${i + 1} / ${items.length} · ${c.category.replace(/_/g, ' ')}`; $('q').textContent = c.text; $('r').textContent = '';
     await sayThen(ctx, c.text);
+    if (!$('q')) return;
     for (let tries = 0; tries < 2; tries++) {
       const r = await ctx.listenOnce({ status: $('s'), maxS: 30 });
       if (!r || !$('q')) return;
@@ -277,6 +278,7 @@ async function f432(ctx) {
   for (const [i, secs] of [240, 180, 120].entries()) {
     $('n').textContent = `Round ${i + 1} of 3 · topic`; $('q').textContent = topic; $('r').innerHTML = res.map((m, k) => `Round ${k + 1}: <b>${Math.round(m.wpm)}</b> words/min · ${m.fillersPerMin.toFixed(1)} fillers/min · ${m.longPauses} long pauses`).join('<br>');
     await sayThen(ctx, `Round ${i + 1}. You have ${secs / 60} minutes. Start now.`);
+    if (!$('q')) return;
     $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
     const t0 = performance.now();
     const tick = setInterval(() => { if (!$('t')) return clearInterval(tick); const left = Math.max(0, secs - (performance.now() - t0) / 1000); $('t').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; if (left <= 0) { clearInterval(tick); ctx.finishListening?.(); } }, 250);
@@ -323,6 +325,7 @@ async function benchmark(ctx) {
   for (const [i, p] of prompts.entries()) {
     $('n').textContent = `${i + 1} / ${prompts.length}`; $('q').textContent = p.prompt; $('r').textContent = '';
     await sayThen(ctx, p.prompt);
+    if (!$('q')) return;
     $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
     const r = await ctx.listenOnce({ status: $('s'), maxS: 100, pauseMs: 3500 });
     $('done').hidden = true;
@@ -371,6 +374,7 @@ async function placement(ctx) {
     drillShell(ctx, 'Placement · speaking', 'Speak naturally. Pause for 2–3 seconds or press “I\'m done” when you finish.');
     $('q').textContent = s.prompt;
     await sayThen(ctx, s.prompt);
+    if (!$('q')) return;
     $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
     const r = await ctx.listenOnce({ status: $('s'), maxS: 90, pauseMs: 2500 });
     if (!r) return hub(ctx);
@@ -408,6 +412,7 @@ async function ielts(ctx) {
     drillShell(ctx, label, 'Answer naturally. Pause or press “I\'m done” when you finish.');
     $('q').textContent = q;
     await sayThen(ctx, q);
+    if (!$('q')) throw new Error('stopped');
     $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
     const r = await ctx.listenOnce({ status: $('s'), ...opts });
     if (!r) throw new Error('stopped');
@@ -419,6 +424,7 @@ async function ielts(ctx) {
     view(ctx, `<p class="muted">Part 2 · prepare</p><div class="card"><div class="big">${esc(p2.cue)}</div><p class="small">You should say:</p><ul>${p2.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div class="timer" id="t">1:00</div><p class="muted center small">Think and make notes. You will speak for up to 2 minutes.</p><button class="btn" id="sk">I'm ready</button>`);
     await sayThen(ctx, 'You have one minute to prepare.');
+    if (!$('t')) throw new Error('stopped');
     await new Promise(res => { const t0 = performance.now(); const iv = setInterval(() => { const left = 60 - (performance.now() - t0) / 1000; if (!$('t')) { clearInterval(iv); return res(); } $('t').textContent = `0:${String(Math.max(0, Math.floor(left))).padStart(2, '0')}`; if (left <= 0) { clearInterval(iv); res(); } }, 250); $('sk').onclick = () => { clearInterval(iv); res(); }; });
     await ask('Part 2', p2.cue + ' — please start speaking now.', { maxS: 125, pauseMs: 4000 });
     for (const q of I.part3[k]) await ask('Part 3', q, { maxS: 75, pauseMs: 2500 });
