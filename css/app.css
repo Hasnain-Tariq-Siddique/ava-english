@@ -141,4 +141,5 @@ details summary { cursor: pointer; }
 .badge span { font-size: 24px; display: block; } .badge small { font-size: 10px; line-height: 1.2; display: block; color: var(--muted); }
 textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg2); color: var(--fg); font: inherit; resize: vertical; }
 .controls .btn { padding: 11px 6px; }
+.upd { border-color: var(--accent); background: linear-gradient(135deg, rgba(124,140,255,.18), rgba(79,209,197,.12)); }
 .keybox { font-family: ui-monospace, monospace; letter-spacing: .5px; }

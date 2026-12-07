@@ -183,3 +183,13 @@ test('session tips come from real numbers', () => {
   assert.ok(tips.some(t => t.includes('longer answers')));
   assert.ok(tips.some(t => t.includes('Articles')));
 });
+
+import { buildFromRelease, latestBuild } from '../js/native.js';
+
+test('update check reads the build number from the latest release', async () => {
+  assert.equal(buildFromRelease({ name: 'Ava English — latest Android app (build 17)' }), 17);
+  assert.equal(buildFromRelease({ name: 'something else' }), 0);
+  const fake = async url => { assert.match(url, /releases\/tags\/apk-latest/); return new Response(JSON.stringify({ name: 'x (build 23)' })); };
+  assert.equal(await latestBuild(fake), 23);
+  await assert.rejects(() => latestBuild(async () => new Response('no', { status: 404 })), /update check failed/);
+});

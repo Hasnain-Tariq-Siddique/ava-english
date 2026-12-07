@@ -6,7 +6,31 @@ import { MODES, MockApi, checkAnswer, checkPractice, systemPrompt } from './tuto
 import { Voice, splitSentences } from './tts.js';
 import * as more from './more.js';
 import * as feat from './features.js';
-import { NativeVoice, exitApp, isNative, onBack, setReminder } from './native.js';
+import { NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
+
+let update = null;   // { installed, latest, available } once checked
+
+async function checkForUpdate(force = false) {
+  if (!isNative) return null;
+  const last = +localStorage.getItem('et_upd_at') || 0;
+  if (!force && Date.now() - last < 6 * 3600e3 && update) return update;
+  try { update = await checkUpdate(); localStorage.setItem('et_upd_at', String(Date.now())); }
+  catch { return null; }
+  return update;
+}
+
+function updateBanner() {
+  if (!update?.available) return '';
+  return `<div class="card upd"><div class="row"><div class="grow"><b>⬆ New version available</b><div class="muted small">Build ${update.latest} (you have ${update.installed}). Your progress is kept — no need to uninstall.</div></div>
+    <button class="btn small primary" data-upd>Update</button></div></div>`;
+}
+
+function bindUpdate(root) {
+  root.querySelectorAll('[data-upd]').forEach(b => (b.onclick = () => {
+    toast('Downloading… then tap the file and choose “Update”.', 6000);
+    openUpdate();
+  }));
+}
 
 const MOCK = new URLSearchParams(location.search).has('mock');
 const store = new Store();
@@ -155,6 +179,7 @@ function home() {
   const hr = new Date().getHours();
   $view.innerHTML = `<p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p>
     <h1>${esc(p.name)}</h1>
+    ${updateBanner()}
     <div class="card center"><div class="ring">${ringSvg(mins / p.goalMin)}<div class="lbl"><div class="stat">${mins.toFixed(1)}</div><div class="muted small">of ${p.goalMin} min spoken</div></div></div>
       <div class="muted small">Counted from your actual speech today</div>
       <button class="btn primary" id="talk" style="margin-top:12px">🎙 Start talking</button></div>
@@ -169,6 +194,7 @@ function home() {
   document.getElementById('talk').onclick = () => go('talk');
   document.getElementById('prac').onclick = () => practice();
   more.renderPlan(ctx, document.getElementById('plan'));
+  bindUpdate($view);
   document.getElementById('plan').insertAdjacentHTML('afterend', feat.xpCard(ctx));
   document.getElementById('qf').onclick = () => quickFire();
 }
@@ -598,6 +624,9 @@ function settings() {
       <p class="muted small">Free limits apply. If a model stops working, Groq may have renamed it — see console.groq.com/docs/models.</p></div>
     ${isNative ? `<div class="card"><h2>Daily reminder</h2><label class="row" style="color:var(--fg)"><input type="checkbox" id="rem" style="width:auto" ${s.reminder ? 'checked' : ''}> Remind me to practise every day</label>
       <label>Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}"></div>` : ''}
+    ${isNative ? `<div class="card"><h2>App updates</h2><p class="small" id="verinfo">Checking…</p>
+      <button class="btn small" id="chkupd">Check for updates</button><div id="updslot"></div>
+      <p class="muted small">Updates install over this app — your progress stays. Android will ask you to tap “Update”.</p></div>` : ''}
     <div class="card"><h2>Ava's memory</h2><p class="muted small">Ava remembers a few facts you told her (like your job or plans) to make talks personal. Stored only on this phone.</p>
       <p class="small">${(store.s.memory || []).length ? (store.s.memory || []).map(m => '• ' + esc(m)).join('<br>') : '<span class="muted">Nothing yet.</span>'}</p>
       <button class="btn small" id="forget">Forget everything Ava remembers</button></div>
@@ -627,6 +656,15 @@ function settings() {
     store.save(); applyTheme(); toast('Saved');
   };
   $('forget').onclick = () => { store.s.memory = []; store.save(); toast('Ava forgot everything'); settings(); };
+  if (isNative) {
+    const showVer = u => {
+      if (!$('verinfo')) return;
+      $('verinfo').textContent = u ? `You have build ${u.installed}. Latest: build ${u.latest || '?'}.` : 'Could not check right now (no internet?).';
+      $('updslot').innerHTML = updateBanner(); bindUpdate($('updslot'));
+    };
+    installedBuild().then(b => $('verinfo') && ($('verinfo').textContent = `You have build ${b}.`));
+    $('chkupd').onclick = async () => { $('verinfo').textContent = 'Checking…'; showVer(await checkForUpdate(true)); if (update && !update.available) toast('You have the latest version'); };
+  }
   $('exp').onclick = async () => {
     const name = `ava-progress-${today()}.json`;
     if (isNative) {
@@ -668,5 +706,7 @@ async function boot() {
   if (!store.ready) return onboarding(0);
   $tabs.hidden = false;
   go('home');
+  // check once in the background; show the Update banner on Home if a newer build exists
+  checkForUpdate().then(u => { if (u?.available && currentTab === 'home') go('home'); });
 }
 boot();

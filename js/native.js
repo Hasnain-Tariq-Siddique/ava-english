@@ -85,6 +85,36 @@ export async function setReminder(on, hhmm) {
   return 'on';
 }
 
+// ---- app updates (no Play Store): the cloud build publishes "Ava English — … (build N)" as the latest release.
+// A newer build, signed with the same key, installs OVER the old app: no uninstall, progress is kept.
+export const REPO = 'Hasnain-Tariq-Siddique/ava-english';
+export const APK_URL = `https://github.com/${REPO}/releases/download/apk-latest/Ava-English.apk`;
+
+export async function installedBuild() {
+  try { const info = await plugin('App')?.getInfo?.(); return info ? Number(info.build) || 0 : 0; } catch { return 0; }
+}
+
+export function buildFromRelease(release) {
+  const m = String(release?.name || '').match(/build (\d+)/i);
+  return m ? Number(m[1]) : 0;
+}
+
+export async function latestBuild(fetchImpl = globalThis.fetch) {
+  const r = await fetchImpl(`https://api.github.com/repos/${REPO}/releases/tags/apk-latest`, { headers: { Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error(`update check failed (${r.status})`);
+  return buildFromRelease(await r.json());
+}
+
+// returns { installed, latest, available }
+export async function checkUpdate() {
+  const [installed, latest] = await Promise.all([installedBuild(), latestBuild()]);
+  return { installed, latest, available: installed > 0 && latest > installed };
+}
+
+// opens the APK in the phone's browser → download → Android asks "Update this app?"
+// (Capacitor hands any non-app URL to Android, which opens it in the browser / download manager.)
+export function openUpdate() { location.href = APK_URL; }
+
 export function onBack(handler) {
   const A = plugin('App');
   A?.addListener?.('backButton', handler);

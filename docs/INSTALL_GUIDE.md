@@ -24,11 +24,14 @@ Ab aap ke phone par **Ava English** app hai — browser ki zaroorat nahi.
 - **Practice**: lessons, words, role-plays (apna bhi bana sakte hain), drills, pronunciation, placement, IELTS.
 - **Settings → Daily reminder**: rozana practice ki yaad-dahani.
 
-## Update kaise karein
-Naya version aane par yahi link kholein aur naya **Ava-English.apk** install karein.
-> Pehle **Settings → Back up my progress** dabayein (file Documents folder mein save hoti hai).
-> Abhi test builds hain: agar update install na ho to purani app uninstall kar ke nayi install karein,
-> phir **Settings → Restore from a backup file** se progress wapas laayein.
+## Update kaise karein (uninstall ki zaroorat NAHI)
+- Naya version aate hi app ke **Home** par **"⬆ New version available → Update"** dikhega
+  (ya **Settings → App updates → Check for updates**).
+- **Update** dabayein → APK download hoga → notification / Downloads se file kholein → Android poochega
+  **"Do you want to install an update to this app?"** → **Update**.
+- Purani app ke upar install hota hai — **aap ki saari progress waise hi rehti hai.**
+- Ye isliye mumkin hai ke har version ek hi signing key se sign hota hai (laptop par `D:\dev\ava-signing-key`,
+  jise sambhaal kar rakhna hai). Phir bhi kabhi kabhi **Settings → Back up my progress** kar lena achha hai.
 
 ## Masle
 | Masla | Hal |
