@@ -1,0 +1,120 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Segmenter, FRAME, SR } from '../js/vad.js';
+import { encodeWav, resample } from '../js/wav.js';
+import { fixWords, fluency, repeatMatches, similarity, stripFillers, verifyMistake } from '../js/check.js';
+import { Store, addDays, today } from '../js/store.js';
+import { parseSse, Groq } from '../js/groq.js';
+import { checkAnswer, MockApi } from '../js/tutor.js';
+
+function speech(sec, amp = 0.2) {
+  const n = Math.round(sec * SR), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / SR, f0 = 140 + 20 * Math.sin(2 * Math.PI * 0.7 * t);
+    let s = 0; for (let k = 1; k < 8; k++) s += Math.sin(2 * Math.PI * f0 * k * t) / k;
+    out[i] = amp * s * (0.6 + 0.4 * Math.sin(2 * Math.PI * 4 * t) ** 2) / 2;
+  }
+  return out;
+}
+function noise(sec, amp = 0.002) { const n = Math.round(sec * SR), o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = (Math.random() * 2 - 1) * amp; return o; }
+function cat(...a) { const o = new Float32Array(a.reduce((s, x) => s + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; }
+function run(seg, audio) {
+  const ev = [];
+  for (let i = 0; i + FRAME <= audio.length; i += FRAME) { const r = seg.process(audio.subarray(i, i + FRAME)); if (r) ev.push({ ...r, t: i / SR }); }
+  return ev;
+}
+
+test('VAD: silence never triggers', () => assert.deepEqual(run(new Segmenter(), noise(4)), []));
+
+test('VAD: one utterance, ends after the pause, trailing silence trimmed', () => {
+  const ev = run(new Segmenter({ endSilenceMs: 1100 }), cat(noise(1), speech(2), noise(2)));
+  assert.deepEqual(ev.map(e => e.type), ['start', 'end']);
+  assert.ok(ev[1].t >= 3.9 && ev[1].t <= 4.4, `end at ${ev[1].t}`);
+  const dur = ev[1].audio.length / SR;
+  assert.ok(dur >= 2 && dur <= 2.8, `audio ${dur}s`);
+});
+
+test('VAD: short thinking pause does not end the turn; patient setting allows longer', () => {
+  const a = cat(noise(0.5), speech(1.5), noise(1.4), speech(1.5), noise(2.6));
+  assert.deepEqual(run(new Segmenter({ endSilenceMs: 1100 }), a).map(e => e.type), ['start', 'end', 'start', 'end']);
+  assert.deepEqual(run(new Segmenter({ endSilenceMs: 1800 }), a).map(e => e.type), ['start', 'end']);
+});
+
+test('VAD: finish() on button press delivers speech so far', () => {
+  const s = new Segmenter(); run(s, cat(noise(0.3), speech(1.2)));
+  const r = s.finish(); assert.equal(r.type, 'end'); assert.equal(r.endedBy, 'button');
+});
+
+test('WAV header + resample', () => {
+  const w = encodeWav(new Float32Array(1600));
+  assert.equal(String.fromCharCode(...w.slice(0, 4)), 'RIFF'); assert.equal(w.length, 44 + 3200);
+  assert.equal(resample(new Float32Array(48000), 48000, 16000).length, 16000);
+});
+
+test('span verification', () => {
+  const t = 'Umm, yesterday he go to the office and he have many meeting.';
+  assert.equal(verifyMistake({ original: 'he go to', correct: 'he went to', category: 'verb_tense' }, t), null);
+  assert.match(verifyMistake({ original: 'she goes', correct: 'she went', category: 'verb_tense' }, t), /not found/);
+  assert.match(verifyMistake({ original: 'he go', correct: 'He go.', category: 'verb_tense' }, t), /identical/);
+  assert.match(verifyMistake({ original: 'Umm,', correct: 'Um', category: 'other' }, t), /filler/);
+  assert.match(verifyMistake({ original: 'he go', correct: 'he went', category: 'spelling' }, t), /category/);
+});
+
+test('repeat check needs the fixed words', () => {
+  const req = fixWords('he go to the office', 'he went to the office');
+  assert.deepEqual(req, ['went']);
+  assert.ok(repeatMatches('Yesterday he went to the office.', 'umm yesterday he went to the office', req).ok);
+  assert.ok(!repeatMatches('Yesterday he went to the office.', 'Yesterday he go to the office.', req).ok);
+  assert.ok(similarity('a b c', 'a b c') === 1);
+  assert.equal(stripFillers('UMM, yesterday, er, I went.'), 'Yesterday, I went.');
+});
+
+test('fluency metrics from word timestamps', () => {
+  const w = [['Umm', .5, .8], ['I', 1, 1.1], ['go', 1.2, 1.4], ['to', 1.5, 1.6], ['office', 1.7, 2.1], ['uh', 4.5, 4.7], ['yesterday', 4.8, 5.5]]
+    .map(([word, start, end]) => ({ word, start, end }));
+  const f = fluency(w);
+  assert.equal(f.words, 5); assert.equal(f.fillers, 2); assert.equal(Math.round(f.wpm), 60); assert.equal(f.longPauses, 1);
+});
+
+test('store: turns, mistakes, spaced review, streak', () => {
+  const mem = new Map(); const st = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const s = new Store(st);
+  s.s.profile.name = 'A'; s.s.settings.apiKey = 'k';
+  const t = s.addTurn({ text: 'hi there friend', reply: 'x', speakS: 90, wpm: 100 });
+  s.addMistakes(t, [{ original: 'a', correct: 'b', category: 'articles' }]);
+  assert.equal(s.dueMistakes().length, 0);
+  assert.equal(s.dueMistakes(addDays(today(), 1)).length, 1);
+  const id = s.s.mistakes[0].id;
+  s.review(id, true); assert.equal(s.s.mistakes[0].due, addDays(today(), 3));
+  s.review(id, false); assert.equal(s.s.mistakes[0].due, addDays(today(), 1));
+  assert.equal(s.streak(), 1);
+  const s2 = new Store(st); assert.ok(s2.ready); assert.equal(s2.s.turns.length, 1);
+  assert.ok(!s2.exportJson().includes('"apiKey": "k"'));
+});
+
+test('SSE parser handles split lines and [DONE]', () => {
+  const st = {}; const out = [];
+  for (const c of ['data: {"choices":[{"delta":{"content":"Hel"}}]}\n\ndata: {"choi', 'ces":[{"delta":{"content":"lo"}}]}\n\ndata: [DONE]\n\n'])
+    out.push(...parseSse(c, st));
+  assert.deepEqual(out, ['Hel', 'lo']); assert.ok(st.done);
+});
+
+test('Groq client: friendly errors and auth header', async () => {
+  let seen;
+  const g = new Groq('gsk_x', async (url, opt) => { seen = opt; return new Response('{"error":{"message":"bad"}}', { status: 401 }); });
+  await assert.rejects(() => g.testKey(), /key was not accepted/);
+  assert.equal(seen.headers.Authorization, 'Bearer gsk_x');
+  const g2 = new Groq('k', async () => new Response('x', { status: 429, headers: { 'retry-after': '7' } }));
+  await assert.rejects(() => g2.testKey(), e => e.status === 429 && e.retryAfter === 7);
+});
+
+test('checkAnswer keeps only verified mistakes', async () => {
+  const api = { chatJson: async () => ({ corrected: 'I went to the office.', mistakes: [
+    { original: 'I go to office', correct: 'I went to the office', category: 'verb_tense', explanation: 'past' },
+    { original: 'invented words', correct: 'x', category: 'other' },
+    { original: 'I go', correct: 'I go', category: 'verb_tense' }] }) };
+  const r = await checkAnswer(api, 'm', 'Umm I go to office yesterday');
+  assert.equal(r.mistakes.length, 1); assert.equal(r.dropped.length, 2);
+  const mock = await checkAnswer(new MockApi(), 'm', 'Yesterday I go to office and meet my manager.');
+  assert.equal(mock.mistakes.length, 2);
+});

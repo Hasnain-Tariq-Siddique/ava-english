@@ -1,0 +1,15 @@
+// Caches the app shell so it opens instantly and installs as an app. AI calls always go to the network.
+const CACHE = 'ava-v1';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/check.js', 'js/groq.js', 'js/mic.js', 'js/store.js',
+  'js/tutor.js', 'js/tts.js', 'js/vad.js', 'js/wav.js', 'data/grammar_rules.json', 'data/quickfire.json',
+  'data/urdu_english.json', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (u.origin !== location.origin) return;           // never cache AI traffic
+  // network first (so updates arrive), cache as fallback
+  e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })
+    .catch(() => caches.match(e.request)));
+});

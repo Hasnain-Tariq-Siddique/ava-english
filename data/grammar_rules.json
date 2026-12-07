@@ -1,0 +1,85 @@
+{
+  "_meta": {
+    "status": "draft",
+    "author": "Claude Code (dev time)",
+    "note": "Reference explanations shown on correction cards. The model only writes the learner's own example. Roman Urdu text needs the learner's review before status becomes 'reviewed' (SPEC §4 curriculum quality)."
+  },
+  "articles": {
+    "title": "Articles: a / an / the",
+    "rule": "Use 'a' or 'an' for one thing mentioned for the first time, 'the' for a thing both people know. Many singular nouns need an article.",
+    "urdu": "Urdu mein 'a/an/the' nahi hote, is liye ye aksar reh jate hain. Ek cheez pehli baar ho to 'a/an' (a meeting), jo cheez dono jaante hon us ke liye 'the' (the office).",
+    "example": "I have a meeting at the office."
+  },
+  "verb_tense": {
+    "title": "Verb tense",
+    "rule": "Match the verb to the time. Finished past actions (yesterday, last week) use the past simple: went, had, worked.",
+    "urdu": "Agar baat guzre hue waqt ki hai (yesterday, last week) to verb ki past form lagao: go → went, have → had, check → checked.",
+    "example": "Yesterday I went to the office."
+  },
+  "subject_verb_agreement": {
+    "title": "Subject–verb agreement",
+    "rule": "In the present simple, he / she / it takes a verb with -s: he goes, she has, it works. Use doesn't, not don't, with he / she / it.",
+    "urdu": "Present tense mein he/she/it ke saath verb par -s lagta hai: he goes, she has. Aur he/she/it ke saath 'doesn't' aata hai, 'don't' nahi.",
+    "example": "He doesn't know why the pipeline fails."
+  },
+  "plurals": {
+    "title": "Plural nouns",
+    "rule": "After many, a lot of, two, several, use the plural form: many meetings, two clients.",
+    "urdu": "many, a lot of, two ke baad noun ki plural form aati hai: many meetings, two clients.",
+    "example": "I had many meetings with clients."
+  },
+  "prepositions": {
+    "title": "Prepositions",
+    "rule": "Some words always take a fixed preposition: good at, depend on, interested in, explain something to someone.",
+    "urdu": "Kuch alfaaz ke saath hamesha ek khaas preposition aata hai: good at, depend on, explain it to him. Inhein jor ki shakal mein yaad karo.",
+    "example": "I explained the problem to him."
+  },
+  "word_order": {
+    "title": "Word order",
+    "rule": "English sentences usually go subject → verb → object → place → time.",
+    "urdu": "English mein tarteeb aam tor par: kaun (subject) → kya kiya (verb) → kis cheez ko (object) → kahan → kab. Urdu ki tarah verb aakhir mein nahi aata.",
+    "example": "I check the servers at work every day."
+  },
+  "missing_word": {
+    "title": "Missing word",
+    "rule": "A word the sentence needs is missing — often a verb like 'is / am / are', a preposition, or an article.",
+    "urdu": "Jumle mein koi zaroori lafz reh gaya hai, aksar is/am/are, a/the, ya to/at jaisa chhota lafz.",
+    "example": "My office is very busy."
+  },
+  "extra_word": {
+    "title": "Extra word",
+    "rule": "A word is not needed and makes the sentence wrong.",
+    "urdu": "Jumle mein ek faltu lafz hai jo hatana chahiye.",
+    "example": "I discussed the problem with my manager."
+  },
+  "wrong_word": {
+    "title": "Word choice",
+    "rule": "The word exists but is not the natural one here. Learn the natural word together with its partner words.",
+    "urdu": "Lafz ghalat nahi lekin yahan natural nahi lagta. Sahi lafz ko jor ke saath yaad karo, jaise 'make a decision', 'do work'.",
+    "example": "I made a decision quickly."
+  },
+  "verb_form": {
+    "title": "Verb form",
+    "rule": "After am / is / are + verb use -ing (I am checking). After to, can, will, did, does use the base verb (I can check, did you check).",
+    "urdu": "am/is/are ke baad verb + ing (I am checking). to, can, will, did, does ke baad verb ki asal shakal (I can check).",
+    "example": "Every day I check the servers."
+  },
+  "pronouns": {
+    "title": "Pronouns",
+    "rule": "Use the right pronoun for the person: he / she / they, him / her / them, his / her / their.",
+    "urdu": "Urdu mein 'woh' sab ke liye hota hai, English mein mard ke liye he/him/his, aurat ke liye she/her, aur bohat se logon ke liye they/them/their.",
+    "example": "She told me about her project."
+  },
+  "question_form": {
+    "title": "Question form",
+    "rule": "In questions put do / does / did or the helping verb before the subject: Where do you work? What did you do?",
+    "urdu": "Sawal mein do/does/did ya helping verb subject se pehle aata hai: Where do you work? What did you do?",
+    "example": "What did you do yesterday?"
+  },
+  "other": {
+    "title": "Grammar",
+    "rule": "Compare your sentence with the correct one and notice the change.",
+    "urdu": "Apne jumle ko sahi jumle se milao aur farq dekho.",
+    "example": ""
+  }
+}

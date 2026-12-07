@@ -1,0 +1,1811 @@
+{
+ "_meta": {
+  "version": 1,
+  "status": "draft",
+  "author": "Claude Code (original phrases, common spoken English)",
+  "count": 300,
+  "note": "SPEC §4F chunk library. 3-5 per day, SRS, counted only when used in speech."
+ },
+ "chunks": [
+  {
+   "id": "c001",
+   "text": "Well, to be honest,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c002",
+   "text": "So, basically,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c003",
+   "text": "Let me start with",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c004",
+   "text": "First of all,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c005",
+   "text": "The first thing is",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c006",
+   "text": "As far as I know,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c007",
+   "text": "Honestly speaking,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c008",
+   "text": "To start with,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c009",
+   "text": "Good question.",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c010",
+   "text": "That's a good point.",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c011",
+   "text": "I'd say that",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c012",
+   "text": "If you ask me,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c013",
+   "text": "Generally speaking,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c014",
+   "text": "In my case,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c015",
+   "text": "For me personally,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c016",
+   "text": "Funny you should ask,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c017",
+   "text": "Right, so",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c018",
+   "text": "OK, let me see.",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c019",
+   "text": "Here's the thing:",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c020",
+   "text": "The way I see it,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c021",
+   "text": "From my experience,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c022",
+   "text": "To be fair,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c023",
+   "text": "In general,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c024",
+   "text": "Actually, I think",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c025",
+   "text": "You know what,",
+   "category": "openers",
+   "level": "A2"
+  },
+  {
+   "id": "c026",
+   "text": "Let me think.",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c027",
+   "text": "Let me think about that for a second.",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c028",
+   "text": "That's a tricky one.",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c029",
+   "text": "How can I put it?",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c030",
+   "text": "What's the word…",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c031",
+   "text": "Give me a moment.",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c032",
+   "text": "I'm trying to remember.",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c033",
+   "text": "Let me see…",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c034",
+   "text": "That's an interesting question.",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c035",
+   "text": "I haven't thought about that before, but",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c036",
+   "text": "It's hard to say, but",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c037",
+   "text": "How do I explain this?",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c038",
+   "text": "Let me put it another way.",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c039",
+   "text": "What I mean is",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c040",
+   "text": "In other words,",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c041",
+   "text": "I'm not sure, but I think",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c042",
+   "text": "If I remember correctly,",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c043",
+   "text": "As I said,",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c044",
+   "text": "Where was I?",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c045",
+   "text": "Anyway,",
+   "category": "thinking_time",
+   "level": "A2"
+  },
+  {
+   "id": "c046",
+   "text": "On the other hand,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c047",
+   "text": "Apart from that,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c048",
+   "text": "Not only that, but",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c049",
+   "text": "Because of that,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c050",
+   "text": "As a result,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c051",
+   "text": "That's why",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c052",
+   "text": "Even so,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c053",
+   "text": "In addition,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c054",
+   "text": "What's more,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c055",
+   "text": "After that,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c056",
+   "text": "Before that,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c057",
+   "text": "In the end,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c058",
+   "text": "At first,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c059",
+   "text": "Later on,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c060",
+   "text": "At the same time,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c061",
+   "text": "For example,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c062",
+   "text": "For instance,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c063",
+   "text": "Such as",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c064",
+   "text": "Compared to",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c065",
+   "text": "Unlike",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c066",
+   "text": "In fact,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c067",
+   "text": "Especially when",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c068",
+   "text": "Mainly because",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c069",
+   "text": "The reason is that",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c070",
+   "text": "So that",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c071",
+   "text": "As long as",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c072",
+   "text": "Unless",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c073",
+   "text": "Even though",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c074",
+   "text": "While",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c075",
+   "text": "Meanwhile,",
+   "category": "linkers",
+   "level": "B1"
+  },
+  {
+   "id": "c076",
+   "text": "I think that",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c077",
+   "text": "I believe that",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c078",
+   "text": "In my opinion,",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c079",
+   "text": "Personally, I feel",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c080",
+   "text": "I'm pretty sure that",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c081",
+   "text": "I'm not convinced that",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c082",
+   "text": "It seems to me that",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c083",
+   "text": "My view is that",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c084",
+   "text": "I'd rather",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c085",
+   "text": "I prefer",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c086",
+   "text": "I'm in favour of",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c087",
+   "text": "I'm against",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c088",
+   "text": "The best thing about it is",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c089",
+   "text": "The worst part is",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c090",
+   "text": "What I like most is",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c091",
+   "text": "What I don't like is",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c092",
+   "text": "It depends on",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c093",
+   "text": "It makes sense to",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c094",
+   "text": "It doesn't make sense to",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c095",
+   "text": "I've always thought that",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c096",
+   "text": "I tend to think",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c097",
+   "text": "To me, it's",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c098",
+   "text": "I'd go for",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c099",
+   "text": "If I had to choose, I'd",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c100",
+   "text": "I can't stand",
+   "category": "opinion",
+   "level": "B1"
+  },
+  {
+   "id": "c101",
+   "text": "I completely agree.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c102",
+   "text": "That's true.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c103",
+   "text": "You're right about that.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c104",
+   "text": "Exactly.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c105",
+   "text": "I see your point, but",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c106",
+   "text": "I agree up to a point.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c107",
+   "text": "I'm not so sure about that.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c108",
+   "text": "I see it differently.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c109",
+   "text": "That's one way to look at it, but",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c110",
+   "text": "Fair enough.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c111",
+   "text": "I couldn't agree more.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c112",
+   "text": "I don't think so.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c113",
+   "text": "With respect, I disagree.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c114",
+   "text": "Maybe, but",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c115",
+   "text": "That's a fair point.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c116",
+   "text": "I take your point.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c117",
+   "text": "Not necessarily.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c118",
+   "text": "I'd agree with that.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c119",
+   "text": "You may be right.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c120",
+   "text": "Let's agree to disagree.",
+   "category": "agree_disagree",
+   "level": "B1"
+  },
+  {
+   "id": "c121",
+   "text": "I'm working on",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c122",
+   "text": "I'm responsible for",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c123",
+   "text": "I'll get back to you.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c124",
+   "text": "Let me check and confirm.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c125",
+   "text": "Could you clarify",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c126",
+   "text": "Just to be clear,",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c127",
+   "text": "The main issue is",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c128",
+   "text": "We're on track.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c129",
+   "text": "We're a bit behind schedule.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c130",
+   "text": "It should be ready by",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c131",
+   "text": "I'll take care of it.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c132",
+   "text": "Can we schedule a call?",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c133",
+   "text": "Let's touch base tomorrow.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c134",
+   "text": "I'll send you an update.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c135",
+   "text": "Here's a quick update:",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c136",
+   "text": "The good news is",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c137",
+   "text": "The bad news is",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c138",
+   "text": "We need to",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c139",
+   "text": "I'm afraid that",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c140",
+   "text": "Could you please",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c141",
+   "text": "Would it be possible to",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c142",
+   "text": "I was wondering if",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c143",
+   "text": "Thanks for your patience.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c144",
+   "text": "Sorry for the delay.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c145",
+   "text": "Let's move on to",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c146",
+   "text": "To sum up,",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c147",
+   "text": "Any questions?",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c148",
+   "text": "That's all from my side.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c149",
+   "text": "Over to you.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c150",
+   "text": "Can you share your screen?",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c151",
+   "text": "I'll follow up by email.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c152",
+   "text": "It's a blocker for us.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c153",
+   "text": "I've fixed the issue.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c154",
+   "text": "I'm still looking into it.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c155",
+   "text": "The root cause was",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c156",
+   "text": "As a next step,",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c157",
+   "text": "Let me walk you through",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c158",
+   "text": "I'd like to raise a concern.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c159",
+   "text": "We should prioritise",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c160",
+   "text": "That's out of scope.",
+   "category": "work_talk",
+   "level": "B1"
+  },
+  {
+   "id": "c161",
+   "text": "How's it going?",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c162",
+   "text": "Long time no see!",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c163",
+   "text": "What have you been up to?",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c164",
+   "text": "Nice to meet you.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c165",
+   "text": "How was your weekend?",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c166",
+   "text": "Not bad, thanks.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c167",
+   "text": "Pretty good, actually.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c168",
+   "text": "Same as usual.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c169",
+   "text": "I'm doing well.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c170",
+   "text": "What do you do?",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c171",
+   "text": "Where are you from?",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c172",
+   "text": "How long have you been here?",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c173",
+   "text": "That sounds great!",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c174",
+   "text": "Oh, really?",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c175",
+   "text": "No way!",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c176",
+   "text": "Good for you!",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c177",
+   "text": "That's a shame.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c178",
+   "text": "Take care.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c179",
+   "text": "See you later.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c180",
+   "text": "Have a good one.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c181",
+   "text": "Let's keep in touch.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c182",
+   "text": "Thanks a lot.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c183",
+   "text": "No problem.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c184",
+   "text": "You're welcome.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c185",
+   "text": "Don't worry about it.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c186",
+   "text": "Sorry to hear that.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c187",
+   "text": "Congratulations!",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c188",
+   "text": "Help yourself.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c189",
+   "text": "After you.",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c190",
+   "text": "Excuse me,",
+   "category": "social",
+   "level": "A2"
+  },
+  {
+   "id": "c191",
+   "text": "Sorry, could you repeat that?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c192",
+   "text": "Could you say that again, please?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c193",
+   "text": "What do you mean by",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c194",
+   "text": "Do you mean",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c195",
+   "text": "Sorry, I didn't catch that.",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c196",
+   "text": "Could you speak a bit slower?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c197",
+   "text": "So what you're saying is",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c198",
+   "text": "If I understand correctly,",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c199",
+   "text": "Can I ask a question?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c200",
+   "text": "What does that mean?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c201",
+   "text": "How do you spell that?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c202",
+   "text": "Is that right?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c203",
+   "text": "Did I get that right?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c204",
+   "text": "Just to check,",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c205",
+   "text": "Sorry, I lost you there.",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c206",
+   "text": "Could you give me an example?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c207",
+   "text": "What exactly do you mean?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c208",
+   "text": "Can you explain that a bit more?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c209",
+   "text": "Sorry, which one?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c210",
+   "text": "Could you write that down?",
+   "category": "clarify",
+   "level": "A2"
+  },
+  {
+   "id": "c211",
+   "text": "It all started when",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c212",
+   "text": "The funny thing is",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c213",
+   "text": "To cut a long story short,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c214",
+   "text": "All of a sudden,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c215",
+   "text": "Out of nowhere,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c216",
+   "text": "Before I knew it,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c217",
+   "text": "The next thing I knew,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c218",
+   "text": "It turned out that",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c219",
+   "text": "Believe it or not,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c220",
+   "text": "I'll never forget",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c221",
+   "text": "It was the first time I",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c222",
+   "text": "Back then,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c223",
+   "text": "These days,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c224",
+   "text": "At that moment,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c225",
+   "text": "Luckily,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c226",
+   "text": "Unfortunately,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c227",
+   "text": "Looking back,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c228",
+   "text": "Surprisingly,",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c229",
+   "text": "As soon as",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c230",
+   "text": "By the time",
+   "category": "storytelling",
+   "level": "B1"
+  },
+  {
+   "id": "c231",
+   "text": "It's kind of",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c232",
+   "text": "It looks like",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c233",
+   "text": "It sounds like",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c234",
+   "text": "It feels like",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c235",
+   "text": "It's a bit",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c236",
+   "text": "It's really",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c237",
+   "text": "It's quite",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c238",
+   "text": "It's not very",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c239",
+   "text": "There are lots of",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c240",
+   "text": "There isn't much",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c241",
+   "text": "It's famous for",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c242",
+   "text": "It's known for",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c243",
+   "text": "It's close to",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c244",
+   "text": "It's far from",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c245",
+   "text": "It's full of",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c246",
+   "text": "The best part is",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c247",
+   "text": "What makes it special is",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c248",
+   "text": "It reminds me of",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c249",
+   "text": "It's similar to",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c250",
+   "text": "It's different from",
+   "category": "describing",
+   "level": "A2"
+  },
+  {
+   "id": "c251",
+   "text": "Could you help me with",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c252",
+   "text": "Would you mind",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c253",
+   "text": "Can I have",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c254",
+   "text": "I'd like to",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c255",
+   "text": "Do you want me to",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c256",
+   "text": "Shall I",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c257",
+   "text": "Let me know if",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c258",
+   "text": "I can help with that.",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c259",
+   "text": "Is it OK if I",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c260",
+   "text": "Would you like",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c261",
+   "text": "Could you do me a favour?",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c262",
+   "text": "Can you give me a hand?",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c263",
+   "text": "If it's not too much trouble,",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c264",
+   "text": "I'd appreciate it if",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c265",
+   "text": "Feel free to",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c266",
+   "text": "Would you be able to",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c267",
+   "text": "Could I possibly",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c268",
+   "text": "Do you need any help?",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c269",
+   "text": "I can do that for you.",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c270",
+   "text": "Just let me know.",
+   "category": "requests_offers",
+   "level": "A2"
+  },
+  {
+   "id": "c271",
+   "text": "I have experience in",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c272",
+   "text": "One of my strengths is",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c273",
+   "text": "I'm good at",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c274",
+   "text": "I'm currently learning",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c275",
+   "text": "In my previous role,",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c276",
+   "text": "I was able to",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c277",
+   "text": "The biggest challenge was",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c278",
+   "text": "What I learned from that was",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c279",
+   "text": "I'm looking for a role where",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c280",
+   "text": "I'm interested in this position because",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c281",
+   "text": "In five years, I see myself",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c282",
+   "text": "I work well in a team.",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c283",
+   "text": "I handled it by",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c284",
+   "text": "The result was that",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c285",
+   "text": "I'd like to know more about",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c286",
+   "text": "Could you tell me about the team?",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c287",
+   "text": "My main achievement was",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c288",
+   "text": "I'm a quick learner.",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c289",
+   "text": "I'm comfortable with",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c290",
+   "text": "Thank you for the opportunity.",
+   "category": "interview",
+   "level": "B1"
+  },
+  {
+   "id": "c291",
+   "text": "Basically,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c292",
+   "text": "Actually,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c293",
+   "text": "Obviously,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c294",
+   "text": "Of course,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c295",
+   "text": "To be honest,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c296",
+   "text": "I mean,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c297",
+   "text": "You see,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c298",
+   "text": "The thing is,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c299",
+   "text": "Well,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  },
+  {
+   "id": "c300",
+   "text": "So,",
+   "category": "fillers_replacers",
+   "level": "A2"
+  }
+ ]
+}
