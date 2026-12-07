@@ -45,13 +45,32 @@ let mic = null;
 let cleanup = null;           // called when leaving a view
 const STT_PROMPT = 'Umm, uh, so I go to office yesterday, and, er, he don\'t know. Like, I am thinking that...';
 
-const api = () => (MOCK ? new MockApi() : new Groq(store.s.settings.apiKey));
+// One shared client per key. It picks working models itself and remembers them (self-healing if Groq
+// removes or restricts a model — the cause of "AI model not available").
+let _api = null;
+const newClient = key => new Groq(key, { models: store.s.settings.models || {}, onModels: m => { store.s.settings.models = m; store.save(); } });
+const api = () => {
+  if (MOCK) return new MockApi();
+  if (!_api || _api.key !== store.s.settings.apiKey) _api = newClient(store.s.settings.apiKey);
+  return _api;
+};
 const S = () => store.s.settings;
 
-function toast(msg, ms = 2800) {
+function toast(msg, ms = 2800, action = null) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.hidden = false;
+  if (action) {   // errors come with a way out (Nielsen: help users recover)
+    const b = document.createElement('button'); b.className = 'tact'; b.textContent = action.label;
+    b.onclick = () => { t.hidden = true; action.fn(); }; t.appendChild(b); ms = Math.max(ms, 6000);
+  }
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms);
+}
+// friendly error → toast with the right fix button
+function fail(e, retry) {
+  const m = e?.message || String(e);
+  if (/key was not accepted|401/i.test(m)) return toast(m, 7000, { label: 'Fix key', fn: () => go('settings') });
+  if (/limit|busy|network|fetch/i.test(m) && retry) return toast(m, 7000, { label: 'Try again', fn: retry });
+  toast(m, 5000);
 }
 
 function applyTheme() { document.documentElement.dataset.theme = S().theme; }
@@ -104,7 +123,7 @@ function listenOnce({ status, pauseMs = 1300, maxS = 40, language, onStart } = {
 }
 
 const ctx = {
-  store, voice, api, S, toast, esc, go, listenOnce, ensureMic, MOCK, STT_PROMPT, DATA: {},
+  store, voice, api, S, toast, fail, esc, go, listenOnce, ensureMic, MOCK, STT_PROMPT, DATA: {},
   get view() { return $view; },
   get mic() { return mic; },
   setCleanup(f) { cleanup?.(); cleanup = f; },
@@ -121,137 +140,174 @@ const _addDrill = store.addDrill.bind(store);
 store.addDrill = (...a) => { _addDrill(...a); feat.addXp(ctx, 15, 'drill'); };
 $tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); });
 
-// ---------------------------------------------------------------- onboarding
+// ---------------------------------------------------------------- onboarding (3 short steps, one decision each)
+function dots(i) { return `<div class="dots" aria-label="Step ${i + 1} of 3">${[0, 1, 2].map(k => `<span class="${k <= i ? 'on' : ''}"></span>`).join('')}</div>`; }
 function onboarding(step = 0) {
   $tabs.hidden = true;
   const p = store.s.profile;
   if (step === 0) {
-    $view.innerHTML = `<div class="hero"><div class="logo"></div><h1>Hi, I'm Ava</h1>
-      <p class="muted">Your personal English speaking coach. Just talk — I listen, answer like a real person, and fix your mistakes as we go.</p></div>
-      <div class="card"><label for="nm">What should I call you?</label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="Your name">
-      <label for="goal">Daily speaking goal</label><select id="goal">${[10, 15, 20, 30, 45].map(m => `<option value="${m}" ${m === p.goalMin ? 'selected' : ''}>${m} minutes</option>`).join('')}</select></div>
-      <button class="btn primary" id="n">Continue</button>`;
+    $view.innerHTML = `${dots(0)}<div class="hero"><div class="logo"></div><h1>Hi, I'm Ava</h1>
+      <p class="muted">Your English speaking coach. Just talk — I listen, answer in voice, and fix your mistakes.<br><span class="ur">Bas bolte jaiye — main sunti hoon, awaaz mein jawab deti hoon aur ghaltiyan theek karti hoon.</span></p></div>
+      <label for="nm">Your name · Aap ka naam</label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="e.g. Ali">
+      <label>Daily speaking goal · Rozana kitni der?</label><div class="seg" id="goal">${[10, 15, 20, 30].map(m => `<button data-v="${m}" class="${m === p.goalMin ? 'on' : ''}">${m} min</button>`).join('')}</div>
+      <div class="foot"><button class="btn primary big" id="n">Continue · Aage</button></div>`;
+    let goal = [10, 15, 20, 30].includes(p.goalMin) ? p.goalMin : 15;
+    document.querySelectorAll('#goal button').forEach(b => (b.onclick = () => { goal = +b.dataset.v; document.querySelectorAll('#goal button').forEach(x => x.classList.toggle('on', x === b)); }));
     document.getElementById('n').onclick = () => {
       const n = document.getElementById('nm').value.trim();
-      if (!n) return toast('Please type your name');
-      p.name = n; p.goalMin = +document.getElementById('goal').value; store.save();
+      if (!n) { document.getElementById('nm').focus(); return toast('Please type your name · Naam likhiye'); }
+      p.name = n; p.goalMin = goal; store.save();
       onboarding(MOCK ? 2 : 1);
     };
   } else if (step === 1) {
-    $view.innerHTML = `<h1>Connect the free AI</h1>
-      <p class="muted">Ava uses Groq's free AI service for fast listening and replies. You need a free key — it takes 2 minutes and no card.</p>
+    $view.innerHTML = `${dots(1)}<h1>Connect the free AI</h1>
+      <p class="muted">Ava uses Groq's free AI. You need a free key once — 2 minutes, no card.<br><span class="ur">Sirf aik dafa free key chahiye — 2 minute, koi card nahi.</span></p>
       <div class="card"><ol class="steps">
-        <li>Open <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></li>
-        <li>Sign in with your Google account (or email).</li>
-        <li>Tap <b>Create API Key</b>, give it any name (e.g. <i>ava</i>), tap <b>Submit</b>.</li>
-        <li>Tap <b>Copy</b>, come back here and paste it below.</li></ol></div>
-      <label for="key">Your Groq API key</label><input id="key" class="keybox" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
-      <p class="muted small">The key is saved only on this phone. Your voice and messages go to Groq to be understood; Groq says it does not keep inference data by default.</p>
-      <button class="btn primary" id="test">Check key</button><button class="btn ghost" id="back">Back</button>`;
+        <li>Tap <b>Get my free key</b> below and sign in with Google.</li>
+        <li>Tap <b>Create API Key</b> → any name → <b>Submit</b>.</li>
+        <li>Tap <b>Copy</b>, come back, tap <b>Paste</b>.</li></ol>
+        <a class="btn" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">🔑 Get my free key</a></div>
+      <label for="key">Your key · Apni key</label><div class="row"><input id="key" class="keybox grow" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn small" id="paste">Paste</button></div>
+      <p class="muted small">🔒 Saved only on this phone. Your voice goes to Groq only to be understood.</p>
+      <div class="foot"><button class="btn primary big" id="test">Connect · Jorein</button><button class="btn ghost" id="back">Back</button></div>`;
     document.getElementById('back').onclick = () => onboarding(0);
+    document.getElementById('paste').onclick = async () => {
+      try { document.getElementById('key').value = (await navigator.clipboard.readText()).trim(); } catch { toast('Long-press the box and choose Paste'); }
+    };
     document.getElementById('test').onclick = async e => {
       const k = document.getElementById('key').value.trim();
-      if (!/^gsk_/.test(k)) return toast('A Groq key starts with gsk_');
-      e.target.disabled = true; e.target.textContent = 'Checking…';
-      try { await new Groq(k).testKey(); S().apiKey = k; store.save(); onboarding(2); }
-      catch (err) { toast(err.message, 4000); e.target.disabled = false; e.target.textContent = 'Check key'; }
+      if (!/^gsk_/.test(k)) return toast('A Groq key starts with gsk_ · Key gsk_ se shuru hoti hai', 4000);
+      e.target.disabled = true; e.target.textContent = 'Connecting… · Jor rahe hain';
+      try { S().models = {}; await newClient(k).testKey(); S().apiKey = k; _api = null; store.save(); onboarding(2); }
+      catch (err) { toast(err.message, 6000); e.target.disabled = false; e.target.textContent = 'Connect · Jorein'; }
     };
   } else {
-    $view.innerHTML = `<div class="hero"><div class="logo"></div><h1>All set, ${esc(p.name)}!</h1>
-      <p class="muted">Tap below and allow the microphone. Then just speak — when you pause, Ava answers. Use headphones for the best experience.</p></div>
-      <button class="btn primary" id="start">Allow microphone & start</button>`;
+    $view.innerHTML = `${dots(2)}<div class="hero"><div class="logo"></div><h1>All set, ${esc(p.name)}!</h1>
+      <p class="muted">Allow the microphone, then just speak. When you pause, Ava answers in voice. No typing needed.<br><span class="ur">Mic allow karein, phir bas boliye. Aap rukenge to Ava awaaz mein jawab degi.</span></p></div>
+      <div class="foot"><button class="btn primary big" id="start">🎙 Allow mic & start talking</button></div>`;
     document.getElementById('start').onclick = async () => {
-      try { await ensureMic(); } catch (e) { toast(e.message, 5000); }
+      try { await ensureMic(); } catch (e) { toast(e.message, 6000); }
       $tabs.hidden = false; go('talk');
     };
   }
 }
 
-// ---------------------------------------------------------------- home
-function ringSvg(frac) {
-  const r = 64, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
-  return `<svg width="150" height="150"><circle cx="75" cy="75" r="${r}" stroke="var(--line)" stroke-width="12" fill="none"/>
-    <circle cx="75" cy="75" r="${r}" stroke="url(#g)" stroke-width="12" fill="none" stroke-linecap="round"
-    stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - f)}"/><defs><linearGradient id="g"><stop offset="0" stop-color="#4FD1C5"/><stop offset="1" stop-color="#7C8CFF"/></linearGradient></defs></svg>`;
+// ---------------------------------------------------------------- home: one obvious action + one suggestion
+function ringSvg(frac, size = 64) {
+  const r = size / 2 - 6, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
+  return `<svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--line)" stroke-width="6" fill="none"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--accent2)" stroke-width="6" fill="none" stroke-linecap="round"
+    stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - f)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
+}
+
+function nextForYou() {
+  if (!ctx.DATA.topics) return null;
+  const plan = more.todayPlan(ctx);
+  const due = store.dueMistakes().length;
+  if (due) return { icon: '🔁', title: `Fix ${due} past mistake${due > 1 ? 's' : ''}`, sub: 'Purani ghaltiyan dobara bol kar pakki karein · 3 min', go: () => practice() };
+  const t = plan.tasks.find(x => !x.done && x.id !== 'talk');
+  if (t) return { icon: t.id === 'lesson' ? '📘' : t.id === 'words' ? '🔤' : t.id === 'bench' ? '📍' : '⚡', title: t.label, sub: 'Next step in your 60-day plan · Agla qadam', go: t.go };
+  return { icon: '🎭', title: 'Try a role-play', sub: 'Job interview, shop, phone call… · Asal zindagi ki practice', go: () => more.roleplays(ctx) };
 }
 
 function home() {
   const p = store.s.profile, d = store.day(), mins = d.speakS / 60;
-  const due = store.dueMistakes().length, focus = store.categoryCounts()[0];
   const hr = new Date().getHours();
-  $view.innerHTML = `<p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p>
-    <h1>${esc(p.name)}</h1>
+  const nx = nextForYou();
+  const goalHit = mins >= p.goalMin;
+  $view.innerHTML = `<div class="row"><div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p>
+      <h1>${esc(p.name)}</h1></div><div class="streak" aria-label="Streak">🔥 ${store.streak()}</div></div>
     ${updateBanner()}
-    <div class="card center"><div class="ring">${ringSvg(mins / p.goalMin)}<div class="lbl"><div class="stat">${mins.toFixed(1)}</div><div class="muted small">of ${p.goalMin} min spoken</div></div></div>
-      <div class="muted small">Counted from your actual speech today</div>
-      <button class="btn primary" id="talk" style="margin-top:12px">🎙 Start talking</button></div>
-    <div id="plan"></div>
-    <div class="grid2"><div class="card"><div class="muted small">Streak</div><div class="stat">${store.streak()} 🔥</div><div class="muted small">days with 1+ min</div></div>
-      <div class="card"><div class="muted small">Answers today</div><div class="stat">${d.answers}</div><div class="muted small">${d.wpmN ? Math.round(d.wpmSum / d.wpmN) + ' words/min avg' : 'speak to see speed'}</div></div></div>
-    <div class="card"><div class="row"><div class="grow"><h2>Practise your mistakes</h2><div class="muted small">${due ? `${due} ready to practise` : 'Nothing due — talk more to find mistakes'}</div></div>
-      <button class="btn small" id="prac" ${due ? '' : 'disabled'}>Practise</button></div>
-      ${focus ? `<div class="muted small" style="margin-top:8px">Most frequent this week: <b>${esc((RULES[focus[0]] || RULES.other).title)}</b> (${focus[1]}×)</div>` : ''}</div>
-    <div class="card"><div class="row"><div class="grow"><h2>⚡ Quick-fire</h2><div class="muted small">10 questions · start answering within 3 seconds</div></div>
-      <button class="btn small" id="qf">Start</button></div></div>`;
+    <button class="bigtalk" id="talk"><span class="orb mini"></span><span class="t">Talk with Ava</span><span class="s">Tap and speak — no typing · Tap karein aur boliye</span></button>
+    <div class="card goal"><div class="row"><div class="ringsm">${ringSvg(mins / p.goalMin)}</div><div class="grow">
+      <b>${goalHit ? 'Goal done today 🎉' : `${mins.toFixed(1)} / ${p.goalMin} min spoken`}</b>
+      <div class="muted small">${d.answers} answer${d.answers === 1 ? '' : 's'}${d.wpmN ? ` · ${Math.round(d.wpmSum / d.wpmN)} words/min` : ''} · ${store.s.xp || 0} XP</div></div></div></div>
+    ${nx ? `<h2 class="sect">Next for you · Aap ke liye agla</h2><button class="li hero2" id="next"><span class="ic">${nx.icon}</span><span class="grow"><b>${esc(nx.title)}</b><span class="muted small">${esc(nx.sub)}</span></span><span class="chev">›</span></button>` : ''}
+    <div class="qrow"><button class="li" id="qf"><span class="ic">⚡</span><span class="grow"><b>Quick-fire</b><span class="muted small">10 fast questions</span></span></button>
+      <button class="li" id="rp"><span class="ic">🎭</span><span class="grow"><b>Role-play</b><span class="muted small">Real situations</span></span></button></div>
+    <details class="card fold" id="planbox"><summary><b>Today's plan</b> <span class="muted small" id="plansum"></span></summary><div id="plan"></div></details>
+    <details class="card fold" id="hwfold"><summary><b>Homework</b></summary><div id="hwbox"></div></details>`;
   document.getElementById('talk').onclick = () => go('talk');
-  document.getElementById('prac').onclick = () => practice();
-  more.renderPlan(ctx, document.getElementById('plan'));
+  document.getElementById('qf').onclick = () => quickFire();
+  document.getElementById('rp').onclick = () => more.roleplays(ctx);
+  if (nx) document.getElementById('next').onclick = nx.go;
   bindUpdate($view);
   if (ctx.DATA.topics) {
-    document.getElementById('plan').insertAdjacentHTML('afterend', '<div id="hwbox">' + hw.homeworkCard(ctx) + '</div>');
+    more.renderPlan(ctx, document.getElementById('plan'));
+    const pl = more.todayPlan(ctx), n = pl.tasks.filter(t => t.done).length;
+    document.getElementById('plansum').textContent = `· ${n}/${pl.tasks.length} done · Day ${Math.min(pl.day, 60)}`;
+    document.getElementById('hwbox').innerHTML = hw.homeworkCard(ctx);
     hw.bindHomework(ctx, document.getElementById('hwbox'));
-  }
-  document.getElementById('plan').insertAdjacentHTML('afterend', feat.xpCard(ctx));
-  document.getElementById('qf').onclick = () => quickFire();
+  } else { document.getElementById('planbox').hidden = document.getElementById('hwfold').hidden = true; }
 }
 
-// ---------------------------------------------------------------- talk (live voice)
+// ---------------------------------------------------------------- talk (live voice call — voice first, captions not chat)
 async function talk(opts = {}) {
   ctx.setTab('talk');
-  $view.innerHTML = `<div class="talk"><div class="topbar"><span class="pill" id="chip"></span><span class="grow"></span>
-      <button class="iconbtn" id="call" aria-label="Call mode: hide the text">📞</button></div>
-    <div class="feed" id="feed"></div><div class="calltimer" id="ct" hidden>00:00</div>
-    <div class="stage"><button class="orb" id="orb" aria-label="Tap to pause or interrupt"></button>
-      <div class="state" id="st">Starting…</div><div class="hint" id="hint"></div></div>
-    <div class="controls"><button class="btn" id="help">💡 Help</button><button class="btn" id="urdu">🇵🇰 Urdu</button><button class="btn" id="type">⌨</button><button class="btn" id="pause">⏸</button><button class="btn" id="end">✓ End</button></div>
-    <div class="typebar" id="tb" hidden><input id="ti" placeholder="Type your answer…" autocomplete="off"><button class="btn small primary" id="send">Send</button></div></div>`;
+  document.body.classList.add('incall');
+  $view.innerHTML = `<div class="call" id="callv">
+    <div class="topbar"><button class="chip" id="chip" aria-label="Change how Ava teaches"></button><span class="grow"></span>
+      <span class="calltime" id="ct">00:00</span>
+      <button class="iconbtn" id="log" aria-label="Show the full conversation text">💬</button>
+      <button class="iconbtn" id="type" aria-label="Type instead of speaking">⌨</button></div>
+    <div class="feed" id="feed" hidden></div>
+    <div class="caps" id="caps"><div class="cap-ava" id="capAva" role="button" tabindex="0" aria-label="Ava's last sentence — tap to repeat, slow down or translate"></div>
+      <div class="cap-me" id="capMe"></div><div class="cap-fix" id="capFix" hidden></div></div>
+    <div class="sheet" id="sheet" hidden></div>
+    <div class="stage"><button class="orb" id="orb" aria-label="Tap to pause, or to interrupt Ava"></button>
+      <div class="state" id="st" aria-live="polite">Starting…</div><div class="hint" id="hint"></div></div>
+    <div class="typebar" id="tb" hidden><input id="ti" placeholder="Type your answer…" autocomplete="off" enterkeyhint="send"><button class="btn small primary" id="send">Send</button></div>
+    <div class="callbar">
+      <button class="cb" id="help"><span>💡</span>Help<small>Madad</small></button>
+      <button class="cb" id="urdu"><span>🇵🇰</span>Urdu<small>Urdu mein</small></button>
+      <button class="cb" id="pause"><span id="pi">⏸</span>Pause<small>Rokein</small></button>
+      <button class="cb end" id="end"><span>✕</span>End<small>Khatam</small></button></div></div>`;
   const $ = id => document.getElementById(id);
-  const feed = $('feed'), orb = $('orb'), st = $('st'), hint = $('hint');
+  const feed = $('feed'), orb = $('orb'), st = $('st'), hint = $('hint'), capAva = $('capAva'), capMe = $('capMe'), capFix = $('capFix'), sheet = $('sheet');
   const history = [];
-  let state = 'idle', paused = false, abort = null, alive = true, callMode = false;
+  let state = 'idle', paused = false, abort = null, alive = true, showLog = false;
   const session = { speakS: 0, answers: 0, mistakes: 0, lines: [], fixes: [], wpmSum: 0, wpmN: 0,
     scenario: opts.scenario?.title || null, mode: opts.mode || null, t0: Date.now() };
   const focus = store.categoryCounts()[0]?.[0];
   voice.rate = S().rate; voice.pick(S().voiceURI);
-  $('chip').textContent = opts.scenario ? `${opts.scenario.icon} ${opts.scenario.title}` : (MODES[opts.mode] || MODES.partner).title;
+  $('chip').textContent = (opts.scenario ? `${opts.scenario.icon} ${opts.scenario.title}` : (MODES[opts.mode] || MODES.partner).title) + ' ▾';
+  $('chip').onclick = () => { if (opts.scenario) return; cleanup?.(); cleanup = null; more.talkStart(ctx, true); };
 
   const scroll = () => (feed.scrollTop = feed.scrollHeight);
   const bubble = (who, text) => {
     const d = document.createElement('div'); d.className = `msg ${who}`; d.textContent = text; feed.appendChild(d); scroll();
-    if (who === 'ava') d.onclick = () => avaActions(d);
+    if (who === 'ava') { d.onclick = () => avaActions(d); capAva.textContent = text; capAva.dataset.full = text; capFix.hidden = true; }
+    else { capMe.textContent = text ? `You: ${text}` : ''; }
     return d;
   };
-  const card = html => { const c = document.createElement('div'); c.className = 'card small helpcard'; c.innerHTML = html; feed.appendChild(c); scroll(); return c; };
-  const setState = (s, text, h = '') => { state = s; orb.className = 'orb ' + (paused ? 'paused' : s); st.textContent = text; hint.textContent = h; };
+  const card = html => { sheet.innerHTML = `<button class="x" aria-label="Close">✕</button>${html}`; sheet.hidden = false; sheet.querySelector('.x').onclick = () => (sheet.hidden = true); return sheet; };
+  const STATES = {
+    listening: ['Listening…', 'Boliye — main sun rahi hoon. Rukenge to jawab doongi.'],
+    hearing: ['Hearing you…', 'Bolte rahiye… khatam ho to ruk jaiye'],
+    thinking: ['Thinking…', 'Soch rahi hoon…'],
+    speaking: ['Ava is speaking', S().headphones ? 'Bol kar rok sakte hain' : 'Rokne ke liye circle tap karein'],
+  };
+  const setState = (s, text, h) => { state = s; orb.className = 'orb ' + (paused ? 'paused' : s); st.textContent = text || STATES[s]?.[0] || ''; hint.textContent = h ?? STATES[s]?.[1] ?? ''; };
   const listen = () => {
     if (!alive) return;
-    if (paused) return setState('idle', 'Paused', 'Tap the circle to continue');
-    setState('listening', 'Listening…', 'Just speak. I\'ll answer when you pause.');
-    if (mic) { mic.onEnd = onUtterance; mic.setPause(S().pauseMs); mic.setMax(90); setTimeout(() => alive && state === 'listening' && mic.listen(), 250); }
+    if (paused) return setState('idle', 'Paused', 'Continue: tap the circle · Jaari rakhne ke liye tap karein');
+    setState('listening');
+    if (mic) { mic.onEnd = onUtterance; mic.setPause(S().pauseMs); mic.setMax(90); setTimeout(() => alive && state === 'listening' && mic.listen(), 200); }
   };
   const lastQuestion = () => history.filter(h => h.role === 'assistant').slice(-1)[0]?.content || '';
 
-  // tap an Ava message: replay, slow, Urdu translation
+  // tap what Ava said: repeat, slow, Urdu
   function avaActions(d) {
     if (d.nextElementSibling?.classList.contains('acts')) { d.nextElementSibling.remove(); return; }
     const text = d.dataset.full || d.textContent;
+    if (!text) return;
     const row = document.createElement('div'); row.className = 'acts';
     row.innerHTML = '<button data-a="re">🔁 Repeat</button><button data-a="slow">🐢 Slow</button><button data-a="ur">🌐 Urdu</button><div class="tr small"></div>';
     d.after(row);
     row.onclick = async e => {
       const a = e.target.dataset.a; if (!a) return;
       mic?.mute();
-      if (a === 're' || a === 'slow') { voice.stop(); const r = voice.rate; voice.rate = a === 'slow' ? 0.75 : S().rate; voice.say(text); voice.onStart = null; setState('speaking', 'Ava is speaking'); setTimeout(() => (voice.rate = r), 50); }
+      if (a === 're' || a === 'slow') { voice.stop(); const r = voice.rate; voice.rate = a === 'slow' ? 0.75 : S().rate; voice.say(text); setState('speaking'); setTimeout(() => (voice.rate = r), 50); }
       if (a === 'ur') {
         const tr = row.querySelector('.tr'); tr.textContent = 'Translating…';
         try { const u = await feat.toUrdu(ctx, text); tr.innerHTML = `${esc(u.roman)}<br><span dir="rtl" lang="ur">${esc(u.urdu)}</span>`; }
@@ -260,9 +316,11 @@ async function talk(opts = {}) {
       }
     };
   }
+  capAva.onclick = () => avaActions(capAva);
 
   async function respond(text, speechMs, words) {
-    setState('thinking', 'Thinking…');
+    setState('thinking');
+    sheet.hidden = true;
     const me = bubble('me', text);
     session.lines.push({ who: 'me', text });
     const f = words?.length ? fluency(words) : null;
@@ -280,27 +338,28 @@ async function talk(opts = {}) {
     const msgs = [{ role: 'system', content: sys }, ...history.slice(-12)];
     const a = api();
     abort = new AbortController();
-    // 1) verified correction (AI proposes, code checks) — spoken first, like a teacher
+    // 1) verified correction (AI proposes, code checks) — spoken first if it arrives quickly
     let fixSpoken = false;
-    const checkP = checkAnswer(a, S().checkModel, text, q).then(r => {
+    const checkP = checkAnswer(a, null, text, q).then(r => {
       if (!alive || !r.mistakes.length) return;
       store.addMistakes(turn, r.mistakes); session.mistakes += r.mistakes.length; session.fixes.push(...r.mistakes);
       const best = stripFillers(r.mistakes[0].corrected || r.mistakes[0].correct);
       const fx = document.createElement('div'); fx.className = 'fix';
       fx.innerHTML = `✎ Better: ${esc(best)}<span class="why">${esc(r.mistakes.map(m => `${m.original} → ${m.correct}`).join(' · '))}</span>`;
       me.after(fx); scroll();
+      capFix.innerHTML = `✎ <b>Better:</b> ${esc(best)}`; capFix.hidden = false;
       if (!fixSpoken) { fixSpoken = true; voice.say(`Quick fix: ${best}`, true); }
     }).catch(() => {});
-    // 2) the reply, streamed; speech waits briefly so the correction can come first
+    // 2) the reply, streamed and spoken sentence by sentence
     const ava = bubble('ava', '');
     let buf = '', queued = [], released = false;
     const release = () => { if (released) return; released = true; fixSpoken = true; queued.forEach(s => voice.say(s)); queued = []; };
-    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, 1800))]).then(release);
-    voice.onStart = () => alive && setState('speaking', 'Ava is speaking', S().headphones ? 'Just talk to interrupt' : 'Tap the circle to interrupt');
+    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, 900))]).then(release);
+    voice.onStart = () => alive && setState('speaking');
     try {
-      const full = await a.chatStream(msgs, { model: S().chatModel, temperature: 0.7, maxTokens: 160, signal: abort.signal,
+      const full = await a.chatStream(msgs, { temperature: 0.7, maxTokens: 160, signal: abort.signal,
         onDelta: (d, all) => {
-          ava.textContent = all; ava.dataset.full = all; scroll(); buf += d;
+          ava.textContent = all; ava.dataset.full = all; capAva.textContent = all; capAva.dataset.full = all; scroll(); buf += d;
           const [done, rest] = splitSentences(buf); buf = rest;
           for (const s of done) released ? voice.say(s) : queued.push(s);
         } });
@@ -309,7 +368,10 @@ async function talk(opts = {}) {
       session.lines.push({ who: 'ava', text: full.trim() });
       turn.reply = full.trim(); store.save();
     } catch (e) {
-      if (e.name !== 'AbortError') { ava.textContent = '(Sorry — I could not answer. ' + e.message + ')'; toast(e.message, 4000); }
+      if (e.name !== 'AbortError') {
+        ava.textContent = capAva.textContent = 'Sorry, I could not answer that. Please say it again. · Dobara boliye.';
+        fail(e, () => respond(text, 0, null));
+      }
     }
     await gate;
     if (!voice.busy) listen();
@@ -321,68 +383,68 @@ async function talk(opts = {}) {
   async function onUtterance(r) {
     if (!alive) return;
     if (voice.busy) voice.stop();
-    setState('thinking', 'Writing down…');
+    setState('thinking', 'Writing down…', 'Aap ki baat likh rahi hoon…');
     try {
-      const t = await api().transcribe(r.audio, { model: S().sttModel, prompt: STT_PROMPT });
-      if (!t.text || t.noSpeech || normWords(t.text).length === 0) { toast('I didn\'t catch that — please say it again'); return listen(); }
+      const t = await api().transcribe(r.audio, { prompt: STT_PROMPT });
+      if (!t.text || t.noSpeech || normWords(t.text).length === 0) { hint.textContent = ''; toast('I didn\'t catch that — say it again · Dobara boliye'); return listen(); }
       await respond(t.text, r.speechMs, t.words);
-    } catch (e) { toast(e.message, 4000); listen(); }
+    } catch (e) { fail(e); listen(); }
   }
 
   // 💡 Help me answer
   $('help').onclick = async () => {
     if (state === 'thinking') return;
-    voice.stop(); mic?.mute(); setState('thinking', 'Finding ideas…');
+    voice.stop(); mic?.mute(); setState('thinking', 'Finding ideas…', 'Aap ke liye jawab soch rahi hoon');
     try {
       const h = await feat.hints(ctx, lastQuestion(), store.level());
-      const c = card(`<b>💡 You could say…</b>${h.answers.map(x => `<button class="say">🔊 ${esc(x)}</button>`).join('')}
-        <div class="muted" style="margin-top:6px">Useful phrases: ${h.phrases.map(esc).join(' · ')}</div><div class="muted">Now say it in your own words.</div>`);
+      const c = card(`<b>💡 You could say… · Aap keh sakte hain</b>${h.answers.map(x => `<button class="say">🔊 ${esc(x)}</button>`).join('')}
+        <div class="muted small" style="margin-top:6px">Phrases: ${h.phrases.map(esc).join(' · ')}</div><div class="muted small">Now say it in your own words · Ab apne alfaaz mein boliye</div>`);
       c.querySelectorAll('.say').forEach((b, i) => (b.onclick = () => { voice.stop(); voice.say(h.answers[i]); }));
-    } catch (e) { toast(e.message, 4000); }
+    } catch (e) { fail(e); }
     listen();
   };
 
-  // 🇵🇰 Say it in Urdu → get the English sentence → try saying it
+  // 🇵🇰 Say it in Urdu → hear the English → say it yourself
   $('urdu').onclick = async () => {
-    if (state === 'thinking' || !mic) return toast('Microphone needed for this');
+    if (state === 'thinking') return;
+    if (!mic) return toast('Microphone needed for this · Mic ki ijazat dein');
     voice.stop();
     setState('hearing', 'Urdu mein boliye…', 'Jo kehna chahte hain Urdu mein kahiye, phir ruk jaiye');
     mic.setPause(1500); mic.setMax(30);
     mic.onEnd = async r => {
       mic.onEnd = onUtterance;
-      setState('thinking', 'Translating…');
+      setState('thinking', 'Translating…', 'English bana rahi hoon');
       try {
-        const t = await api().transcribe(r.audio, { model: S().sttModel });
+        const t = await api().transcribe(r.audio, {});
         const en = t.text ? await feat.urduToEnglish(ctx, t.text) : '';
         if (en) {
-          const c = card(`<b>🇵🇰 → 🇬🇧 Try saying:</b><button class="say">🔊 ${esc(en)}</button><div class="muted">You said: ${esc(t.text)}</div>`);
+          const c = card(`<b>🇵🇰 → 🇬🇧 Say this · Ye boliye:</b><button class="say">🔊 ${esc(en)}</button><div class="muted small">You said: ${esc(t.text)}</div>`);
           c.querySelector('.say').onclick = () => { voice.stop(); voice.say(en); };
-          voice.onStart = () => alive && setState('speaking', 'Ava is speaking');
+          voice.onStart = () => alive && setState('speaking');
           voice.say(`Try saying: ${en}`);
           return;   // onIdle → listen for the learner's attempt
         }
-        toast('I didn\'t catch that');
-      } catch (e) { toast(e.message, 4000); }
+        toast('I didn\'t catch that · Samajh nahi aaya');
+      } catch (e) { fail(e); }
       listen();
     };
     mic.listen();
   };
 
-  // 📞 call mode: hide text, practise listening
-  $('call').onclick = () => {
-    callMode = !callMode;
-    feed.hidden = callMode; $('ct').hidden = !callMode; $('call').classList.toggle('on', callMode);
-    toast(callMode ? 'Call mode: just listen and speak. Tap 📞 again to see the text.' : 'Text visible again');
+  $('log').onclick = () => {
+    showLog = !showLog;
+    feed.hidden = !showLog; $('caps').hidden = showLog; $('log').classList.toggle('on', showLog);
+    if (showLog) scroll();
   };
   const tick = setInterval(() => { if (!alive) return clearInterval(tick); const s = Math.floor((Date.now() - session.t0) / 1000); $('ct') && ($('ct').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`); }, 1000);
 
   orb.onclick = () => {
     if (state === 'speaking' || voice.busy) { voice.stop(); abort?.abort(); return listen(); }
-    paused = !paused; $('pause').textContent = paused ? '▶' : '⏸';
-    if (paused) { mic?.mute(); setState('idle', 'Paused', 'Tap the circle to continue'); } else listen();
+    paused = !paused; $('pi').textContent = paused ? '▶' : '⏸';
+    if (paused) { mic?.mute(); setState('idle', 'Paused', 'Continue: tap the circle · Jaari rakhne ke liye tap karein'); } else listen();
   };
   $('pause').onclick = () => orb.onclick();
-  $('type').onclick = () => { const tb = $('tb'); tb.hidden = !tb.hidden; if (!tb.hidden) $('ti').focus(); };
+  $('type').onclick = () => { const tb = $('tb'); tb.hidden = !tb.hidden; $('type').classList.toggle('on', !tb.hidden); if (!tb.hidden) $('ti').focus(); };
   const sendTyped = () => { const i = $('ti'); const v = i.value.trim(); if (!v || state === 'thinking') return; i.value = ''; voice.stop(); mic?.mute(); respond(v, 0, null); };
   $('send').onclick = sendTyped;
   $('ti').onkeydown = e => e.key === 'Enter' && sendTyped();
@@ -396,22 +458,22 @@ async function talk(opts = {}) {
       onPractise: rec.fixes.length ? () => practice(true) : null, onHome: () => go('home') }));
   };
 
-  cleanup = () => { alive = false; clearInterval(tick); abort?.abort(); voice.stop(); voice.onIdle = voice.onStart = null; if (mic) { mic.mute(); mic.onEnd = mic.onStart = mic.onLevel = null; } };
+  cleanup = () => { alive = false; document.body.classList.remove('incall'); clearInterval(tick); abort?.abort(); voice.stop(); voice.onIdle = voice.onStart = null; if (mic) { mic.mute(); mic.onEnd = mic.onStart = mic.onLevel = null; } };
 
-  try { await ensureMic(); } catch (e) { toast(e.message, 5000); $('tb').hidden = false; }
+  try { await ensureMic(); } catch (e) { toast(e.message, 7000); $('tb').hidden = false; }
   if (mic) {
-    mic.onStart = () => { if (state === 'speaking' && S().headphones) { voice.stop(); abort?.abort(); } if (state !== 'thinking') setState('hearing', state === 'hearing' ? st.textContent : 'Hearing you…', hint.textContent || 'Pause when you\'re done'); };
+    mic.onStart = () => { if (state === 'speaking' && S().headphones) { voice.stop(); abort?.abort(); } if (state !== 'thinking' && st.textContent !== 'Urdu mein boliye…') setState('hearing'); };
     mic.onEnd = onUtterance;
     mic.onLevel = lv => { if (state === 'listening' || state === 'hearing') orb.style.transform = `scale(${1 + Math.min(0.35, lv * 6)})`; else orb.style.transform = ''; };
   }
-  if (opts.scenario) card(`<b>${esc(opts.scenario.icon)} ${esc(opts.scenario.title)}</b><br><span class="muted">${esc(opts.scenario.goal)}</span>`);
+  if (opts.scenario) card(`<b>${esc(opts.scenario.icon)} ${esc(opts.scenario.title)}</b><br><span class="muted small">${esc(opts.scenario.goal)}</span>`);
   const remembered = (store.s.memory || []).length && !opts.scenario;
   const opener = opts.scenario?.opener || opts.opener || (remembered
     ? `Hi ${store.s.profile.name}, good to talk again! What's new since last time?`
     : `Hi ${store.s.profile.name}! ${['How was your day so far?', 'What did you do this morning?', 'What are your plans for this weekend?', 'Tell me about your work or studies.'][new Date().getDate() % 4]}`);
-  const ob = bubble('ava', opener); ob.dataset.full = opener;
+  bubble('ava', opener);
   history.push({ role: 'assistant', content: opener }); session.lines.push({ who: 'ava', text: opener });
-  voice.onStart = () => alive && setState('speaking', 'Ava is speaking', 'Tap the circle to interrupt');
+  voice.onStart = () => alive && setState('speaking');
   voice.say(opener);
   if (!voice.synth) listen();
 }
@@ -624,10 +686,11 @@ function settings() {
       <button class="btn small" id="tv" style="margin-top:10px">🔊 Test voice</button>
       <label>Wait before answering</label><select id="pause">${[[800, 'Quick (0.8 s)'], [1100, 'Normal (1.1 s)'], [1600, 'Patient (1.6 s)'], [2200, 'Very patient (2.2 s)']].map(([v, l]) => `<option value="${v}" ${v === s.pauseMs ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <label class="row" style="color:var(--fg)"><input type="checkbox" id="hp" style="width:auto" ${s.headphones ? 'checked' : ''}> I use headphones (interrupt Ava just by talking)</label></div>
-    <div class="card"><h2>AI</h2><label>Groq API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_..." autocomplete="off">
-      <label>Chat model</label><input id="cm" value="${esc(s.chatModel)}"><label>Checking model</label><input id="km" value="${esc(s.checkModel)}">
-      <label>Speech model</label><input id="sm" value="${esc(s.sttModel)}">
-      <p class="muted small">Free limits apply. If a model stops working, Groq may have renamed it — see console.groq.com/docs/models.</p></div>
+    <div class="card"><h2>AI connection</h2>
+      <p class="small">${s.models?.chat ? '<span class="good">● Connected</span> — Ava picks the best AI your key allows, automatically.' : '<span class="bad">● Not checked yet</span>'}</p>
+      <label>Groq API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn small" id="recheck" style="margin-top:8px">Re-check connection</button>
+      <details class="small" style="margin-top:8px"><summary class="muted">Technical details</summary><p class="muted">Talking: ${esc(s.models?.chat || '—')}<br>Checking: ${esc(s.models?.check || '—')}<br>Listening: ${esc(s.models?.stt || '—')}</p></details></div>
     ${isNative ? `<div class="card"><h2>Daily reminder</h2><label class="row" style="color:var(--fg)"><input type="checkbox" id="rem" style="width:auto" ${s.reminder ? 'checked' : ''}> Remind me to practise every day</label>
       <label>Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}"></div>` : ''}
     ${isNative ? `<div class="card"><h2>App updates</h2><p class="small" id="verinfo">Checking…</p>
@@ -649,10 +712,10 @@ function settings() {
     store.s.profile.name = $('nm').value.trim() || store.s.profile.name;
     store.s.profile.goalMin = Math.max(5, Math.min(120, +$('goal').value || 30));
     Object.assign(s, { voiceURI: $('voice').value, rate: +$('rate').value, pauseMs: +$('pause').value, headphones: $('hp').checked,
-      chatModel: $('cm').value.trim(), checkModel: $('km').value.trim(), sttModel: $('sm').value.trim(), theme: $('theme').value });
+      theme: $('theme').value });
     const k = $('key').value.trim();
     if (k.startsWith('gsk_') && !k.includes('…')) {
-      try { await new Groq(k).testKey(); s.apiKey = k; } catch (e) { return toast(e.message, 4000); }
+      try { s.models = {}; await newClient(k).testKey(); s.apiKey = k; } catch (e) { return toast(e.message, 4000); }
     }
     if (isNative) {
       s.reminder = $('rem').checked; s.reminderTime = $('remt').value || '20:00';
@@ -660,6 +723,11 @@ function settings() {
       if (r === 'denied') { s.reminder = false; toast('Notifications are off for Ava in Android settings.', 4000); }
     }
     store.save(); applyTheme(); toast('Saved');
+  };
+  $('recheck').onclick = async () => {
+    $('recheck').disabled = true; $('recheck').textContent = 'Checking…';
+    try { _api = null; s.models = {}; await api().testKey(); toast('Connected ✓'); settings(); }
+    catch (e) { toast(e.message, 5000); $('recheck').disabled = false; $('recheck').textContent = 'Re-check connection'; }
   };
   $('forget').onclick = () => { store.s.memory = []; store.save(); toast('Ava forgot everything'); settings(); };
   if (isNative) {

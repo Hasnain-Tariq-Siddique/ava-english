@@ -62,27 +62,28 @@ export function renderPlan(ctx, el) {
   el.querySelectorAll('.task').forEach(b => (b.onclick = () => p.tasks[+b.dataset.i].go()));
 }
 
-// ---------------------------------------------------------------- practice hub
+// ---------------------------------------------------------------- practice hub (grouped list: easy to scan, big targets)
 export function hub(ctx) {
   ctx.setCleanup(null); ctx.setTab('practice');
   const st = ctx.store, due = st.dueMistakes().length;
-  const tile = (id, icon, title, sub) => `<button class="tile" id="${id}"><span class="ic">${icon}</span><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></button>`;
-  view(ctx, `<h1>Practice</h1>
-    ${due ? `<div class="card"><div class="row"><div class="grow"><h2>${due} corrections due</h2><div class="muted small">Say them right, then make your own</div></div><button class="btn small primary" id="due">Start</button></div></div>` : ''}
-    <h2 style="margin-top:18px">Learn</h2><div class="tiles">
-      ${tile('les', '📘', 'Lessons', `${Object.values(st.s.lessons).filter(l => l.done).length}/${(ctx.DATA.topics || []).length} done`)}
-      ${tile('wd', '🔤', 'Words of the day', '8 new words')}
-      ${tile('pl', '🎯', 'Placement test', st.s.assessments.some(a => a.kind === 'placement') ? `Level ${st.level()}` : 'Find your level')}
-      ${tile('ie', '🎓', 'IELTS speaking', 'Mock test · band estimate')}
-      ${tile('iw', '✍️', 'IELTS writing', 'Essay & letter · band estimate')}
-      ${tile('il', '🎧', 'IELTS listening', '4 parts · scored by key')}</div>
-    <h2 style="margin-top:18px">Speak</h2><div class="tiles">
-      ${tile('rp', '🎭', 'Role-plays', 'Interview, client call, shop…')}
-      ${tile('md', '🧑‍🏫', 'Talk modes', 'Strict, coach, examiner…')}</div>
-    <h2 style="margin-top:18px">Fluency drills</h2><div class="tiles">
-      ${Object.entries(DRILLS).map(([k, d]) => tile('dr_' + k, d.icon, d.title, d.sub)).join('')}
-      ${tile('pr', '🗣', 'Pronunciation', 'v/w, th, -ed, stress')}
-      ${tile('bm', '📍', 'Benchmark', 'Day 1/15/30/45/60 recording')}</div>`);
+  const li = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
+  view(ctx, `<h1>Practice</h1><p class="muted">Pick one · Koi aik chunein</p>
+    ${due ? `<button class="li hero2" id="due"><span class="ic">🔁</span><span class="grow"><b>${due} corrections due</b><span class="muted small">Say them right, then make your own · Ghaltiyan pakki karein</span></span><span class="chev">›</span></button>` : ''}
+    <h2 class="sect">🗣 Speak · Bolna</h2><div class="list">
+      ${li('rp', '🎭', 'Role-plays', 'Interview, client call, shop — or make your own')}
+      ${li('md', '🧑‍🏫', 'Talk modes', 'Friendly, strict teacher, examiner…')}
+      ${li('pr', '🔊', 'Pronunciation', 'v/w, th, -ed, word stress')}</div>
+    <h2 class="sect">📘 Learn · Seekhna</h2><div class="list">
+      ${li('les', '📘', 'Lessons', `${Object.values(st.s.lessons).filter(l => l.done).length}/${(ctx.DATA.topics || []).length} done`)}
+      ${li('wd', '🔤', 'Words of the day', '8 new words — use them when you talk')}
+      ${li('pl', '🎯', 'Find my level', st.s.assessments.some(a => a.kind === 'placement') ? `Your level: ${st.level()}` : '5-minute speaking test')}</div>
+    <h2 class="sect">⚡ Fluency drills</h2><div class="list">
+      ${Object.entries(DRILLS).map(([k, d]) => li('dr_' + k, d.icon, d.title, d.sub)).join('')}
+      ${li('bm', '📍', 'Benchmark', 'Record yourself on day 1/15/30/45/60')}</div>
+    <h2 class="sect">🎓 IELTS</h2><div class="list">
+      ${li('ie', '🎙', 'Speaking test', 'Full mock · band estimate')}
+      ${li('iw', '✍️', 'Writing', 'Essay & letter · band estimate')}
+      ${li('il', '🎧', 'Listening', '4 parts · scored by answer key')}</div>`);
   $('pr').onclick = () => ctx.feat.pronunciation(ctx, ctx.DATA.pronunciation, () => hub(ctx));
   if (due) $('due').onclick = () => ctx.practiceCards();
   $('les').onclick = () => lessons(ctx);
@@ -97,32 +98,15 @@ export function hub(ctx) {
   for (const k of Object.keys(DRILLS)) $('dr_' + k).onclick = () => DRILLS[k].run(ctx);
 }
 
-// ---------------------------------------------------------------- talk start: mode + confidence rating
-function ratingHtml(prefix) {
-  const scale = (id, a, b) => `<div class="scale" id="${id}">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div><div class="row muted small"><span class="grow">${a}</span><span>${b}</span></div>`;
-  return `<label>How nervous do you feel ${prefix}?</label>${scale('nv', 'calm', 'very nervous')}<label>How confident do you feel?</label>${scale('cf', 'not at all', 'very')}`;
-}
-function bindScales() {
-  const val = {};
-  for (const id of ['nv', 'cf']) $(id).querySelectorAll('button').forEach(b => (b.onclick = () => {
-    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); val[id] = +b.dataset.v;
-  }));
-  return val;
-}
-
+// ---------------------------------------------------------------- talk start: mode picker
+// No screens before a call (one tap → talking). Modes are chosen only when the learner asks.
 export function talkStart(ctx, showModes = false) {
   ctx.setTab('talk');
-  const st = ctx.store, rated = st.s.ratings.some(r => r.at.slice(0, 10) === today() && r.moment === 'before');
-  if (rated && !showModes) return ctx.talk({ mode: st.s.settings.mode || 'partner' });
-  view(ctx, `<h1>Before we talk</h1>
-    ${!rated ? `<div class="card">${ratingHtml('speaking English right now')}<p class="muted small">Tracked over time so you can see your confidence grow.</p></div>` : ''}
-    <div class="card"><h2>How should Ava teach today?</h2>${Object.entries(MODES).map(([k, m]) => `<button class="task" data-m="${k}"><span class="tick">${(st.s.settings.mode || 'partner') === k ? '●' : ''}</span><span class="grow"><b>${esc(m.title)}</b><br><span class="muted small">${esc(m.text)}</span></span></button>`).join('')}</div>`);
-  const val = rated ? {} : bindScales();
+  const st = ctx.store;
+  if (!showModes) return ctx.talk({ mode: st.s.settings.mode || 'partner' });
+  view(ctx, `<h1>How should Ava teach?</h1><p class="muted">Ava kaise sikhaye? Aap kabhi bhi badal sakte hain.</p>
+    <div class="list">${Object.entries(MODES).map(([k, m]) => `<button class="li ${(st.s.settings.mode || 'partner') === k ? 'sel' : ''}" data-m="${k}"><span class="ic">${(st.s.settings.mode || 'partner') === k ? '●' : '○'}</span><span class="grow"><b>${esc(m.title)}</b><span class="muted small">${esc(m.text)}</span></span></button>`).join('')}</div>`);
   ctx.view.querySelectorAll('[data-m]').forEach(b => (b.onclick = () => {
-    if (!rated) {
-      if (!val.nv || !val.cf) return ctx.toast('Tap a number for both questions first');
-      st.s.ratings.push({ at: new Date().toISOString(), moment: 'before', nervous: val.nv, confident: val.cf });
-    }
     st.s.settings.mode = b.dataset.m; st.save();
     ctx.talk({ mode: b.dataset.m });
   }));
@@ -130,12 +114,13 @@ export function talkStart(ctx, showModes = false) {
 
 export function afterSession(ctx, session, next) {
   if (session.answers < 2) return next();
-  view(ctx, `<h1>Quick check</h1><div class="card">${ratingHtml('now, after speaking')}</div><button class="btn primary" id="ok">Save</button><button class="btn ghost" id="sk">Skip</button>`);
-  const val = bindScales();
-  $('ok').onclick = () => {
-    if (!val.nv || !val.cf) return ctx.toast('Tap a number for both');
-    ctx.store.s.ratings.push({ at: new Date().toISOString(), moment: 'after', nervous: val.nv, confident: val.cf }); ctx.store.save(); next();
-  };
+  view(ctx, `<h1>Nice work! 👏</h1><div class="card center"><h2>How confident do you feel now?</h2><p class="muted small">Ab kitna confident mehsoos kar rahe hain?</p>
+    <div class="emo" id="emo">${['😟', '😕', '😐', '🙂', '😄'].map((e, i) => `<button data-v="${i + 1}" aria-label="${i + 1} of 5">${e}</button>`).join('')}</div></div>
+    <button class="btn ghost" id="sk">Skip · See my report</button>`);
+  ctx.view.querySelectorAll('#emo button').forEach(b => (b.onclick = () => {
+    const v = +b.dataset.v;
+    ctx.store.s.ratings.push({ at: new Date().toISOString(), moment: 'after', nervous: 6 - v, confident: v }); ctx.store.save(); next();
+  }));
   $('sk').onclick = next;
 }
 
@@ -501,5 +486,5 @@ export function progressExtra(ctx, el) {
       ${[['wpm', 'Words/min'], ['longPauses', 'Pauses > 2 s'], ['fillersPerMin', 'Fillers/min'], ['startS', 'Start (s)'], ['longestRunS', 'Longest run (s)'], ['errPer100', 'Errors/100 words']]
         .map(([k, n]) => `<tr><td>${n}</td>${days.map(d => { const v = avg(d, k); return `<td>${v == null ? '—' : v.toFixed(1)}</td>`; }).join('')}</tr>`).join('')}</table>`
       : '<p class="muted">Not recorded yet — do the Day 1 benchmark in Practice.</p>'}</div>
-    <div class="card"><h2>Confidence</h2>${ratings.length ? ratings.map(r => `<div class="row small"><span class="grow">${esc(r.at.slice(5, 10))} ${esc(r.moment)}</span><span>nervous ${r.nervous}/5 · confident ${r.confident}/5</span></div>`).join('') : '<p class="muted">Rated before and after each talk session.</p>'}</div>`;
+    <div class="card"><h2>Confidence</h2>${ratings.length ? ratings.map(r => `<div class="row small"><span class="grow">${esc(r.at.slice(5, 10))} ${esc(r.moment)}</span><span>nervous ${r.nervous}/5 · confident ${r.confident}/5</span></div>`).join('') : '<p class="muted">Rated after each talk session.</p>'}</div>`;
 }

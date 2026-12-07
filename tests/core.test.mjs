@@ -101,10 +101,10 @@ test('SSE parser handles split lines and [DONE]', () => {
 
 test('Groq client: friendly errors and auth header', async () => {
   let seen;
-  const g = new Groq('gsk_x', async (url, opt) => { seen = opt; return new Response('{"error":{"message":"bad"}}', { status: 401 }); });
+  const g = new Groq('gsk_x', { fetchImpl: async (url, opt) => { seen = opt; return new Response('{"error":{"message":"bad"}}', { status: 401 }); } });
   await assert.rejects(() => g.testKey(), /key was not accepted/);
   assert.equal(seen.headers.Authorization, 'Bearer gsk_x');
-  const g2 = new Groq('k', async () => new Response('x', { status: 429, headers: { 'retry-after': '7' } }));
+  const g2 = new Groq('k', { fetchImpl: async () => new Response('x', { status: 429, headers: { 'retry-after': '7' } }) });
   await assert.rejects(() => g2.testKey(), e => e.status === 429 && e.retryAfter === 7);
 });
 
@@ -227,4 +227,42 @@ test('content sizes', () => {
   assert.ok(words.length >= 190 && new Set(words.map(w => w.word)).size === words.length);
   assert.ok(topics.length >= 19);
   for (const t of topics) { assert.ok(t.examples.length >= 5, t.id); for (const p of t.prereqs) assert.ok(topics.some(x => x.id === p), `${t.id} → ${p}`); }
+});
+
+import { pickModels, extractJson } from '../js/groq.js';
+
+test('model choice: best available for this key, never a non-chat model', () => {
+  const ids = ['whisper-large-v3-turbo', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'meta-llama/llama-guard-4-12b', 'playai-tts'];
+  assert.deepEqual(pickModels(ids), { chat: 'openai/gpt-oss-20b', check: 'openai/gpt-oss-120b', stt: 'whisper-large-v3-turbo' });
+  assert.equal(pickModels(['some-new-model', 'whisper-large-v3']).chat, 'some-new-model');
+  assert.equal(pickModels(ids, ['openai/gpt-oss-20b']).chat, 'openai/gpt-oss-120b');
+});
+
+test('self-healing: a model that is "not available" is replaced automatically', async () => {
+  const calls = [];
+  let saved = null;
+  const fetchImpl = async (url, opt) => {
+    if (url.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'llama-3.3-70b-versatile' }, { id: 'openai/gpt-oss-20b' }, { id: 'whisper-large-v3-turbo' }] }));
+    const body = JSON.parse(opt.body); calls.push(body.model);
+    if (body.model === 'llama-3.3-70b-versatile') return new Response('{"error":{"message":"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it."}}', { status: 404 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '```json\n{"ok": true}\n```' } }] }));
+  };
+  const g = new Groq('k', { fetchImpl, models: { chat: 'llama-3.3-70b-versatile', check: 'llama-3.3-70b-versatile' }, onModels: m => (saved = m) });
+  const r = await g.chatJson([{ role: 'user', content: 'x' }]);
+  assert.deepEqual(r, { ok: true });
+  assert.deepEqual(calls, ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b']);
+  assert.equal(saved.check, 'openai/gpt-oss-20b');
+});
+
+test('extra settings are dropped if a model rejects them', async () => {
+  const bodies = [];
+  const fetchImpl = async (url, opt) => {
+    const b = JSON.parse(opt.body); bodies.push(b);
+    if (b.reasoning_effort) return new Response('{"error":{"message":"property reasoning_effort is unsupported"}}', { status: 400 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"a":1}' } }] }));
+  };
+  const g = new Groq('k', { fetchImpl, models: { check: 'openai/gpt-oss-120b' } });
+  assert.deepEqual(await g.chatJson([{ role: 'user', content: 'x' }]), { a: 1 });
+  assert.ok(bodies[0].reasoning_effort && !bodies[1].reasoning_effort && !bodies[1].response_format);
+  assert.throws(() => extractJson('no json here'), /valid data/);
 });

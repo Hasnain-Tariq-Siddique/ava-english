@@ -2,6 +2,15 @@
   "appId": "app.ava.english",
   "appName": "Ava English",
   "webDir": "www",
-  "android": { "allowMixedContent": false },
-  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_ava", "iconColor": "#7C8CFF" } }
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ava",
+      "iconColor": "#7C8CFF"
+    }
+  }
 }

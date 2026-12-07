@@ -17,8 +17,8 @@ export function addDays(iso, n) {
 export const defaultState = () => ({
   version: 1,
   profile: { name: '', goalMin: 30, createdAt: today() },
-  settings: { apiKey: '', chatModel: 'llama-3.3-70b-versatile', checkModel: 'llama-3.3-70b-versatile',
-    sttModel: 'whisper-large-v3-turbo', voiceURI: '', rate: 1.0, pauseMs: 1100, headphones: false, theme: 'dark' },
+  // models: chosen automatically from what the user's key can use ({ chat, check, stt })
+  settings: { apiKey: '', models: {}, voiceURI: '', rate: 1.0, pauseMs: 1100, headphones: false, theme: 'dark' },
   days: {},        // { 'YYYY-MM-DD': { speakS, answers, wpmSum, wpmN } }
   turns: [],       // last 300: { at, text, reply, wpm, mistakes:[ids] }
   mistakes: [],    // { id, at, original, correct, corrected, natural, category, explanation, source, repeatOk, practiceOk, due, step, fixed }
