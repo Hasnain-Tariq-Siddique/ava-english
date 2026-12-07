@@ -14,6 +14,14 @@ export const GOALS = {
   abroad: { icon: '✈️', title: 'Living abroad', ur: 'Bahar mulk rehna' },
 };
 
+// Each learner sets their own speed. A slow learner can repeat a week; a fast one can do the next day
+// right away or jump ahead to any week.
+export const PACES = {
+  light: { icon: '🐢', title: 'Light', ur: 'Aahista', min: 10, sub: 'About 10 min a day · Thora thora roz' },
+  standard: { icon: '🚶', title: 'Normal', ur: 'Darmiyana', min: 20, sub: 'About 20 min a day · Behtareen balance' },
+  intensive: { icon: '🚀', title: 'Intensive', ur: 'Tez', min: 30, sub: 'About 30 min a day · Jaldi aage' },
+};
+
 // ---------------------------------------------------------------- pure logic (unit-tested)
 export function prog(s) {
   return (s.program ||= { start: '', completed: 0, days: {}, cando: {} });
@@ -27,7 +35,7 @@ export function programDay(s, d = today()) {
 
 export function weekOf(n) { return Math.min(12, Math.ceil(n / 7)); }
 
-export function buildSteps({ n, week, goal = 'daily', hasPlacement = true, due = 0 }) {
+export function buildSteps({ n, week, goal = 'daily', hasPlacement = true, due = 0, pace = 'standard' }) {
   const di = (n - 1) % 7, steps = [];
   const sc = week.scenarios[goal] || week.scenarios.default;
   const add = (id, kind, title, sub, min, icon, ref = null) => steps.push({ id, kind, title, sub, min, icon, ref });
@@ -46,9 +54,16 @@ export function buildSteps({ n, week, goal = 'daily', hasPlacement = true, due =
       add('drill', 'drill', null, null, 3, null, dr);
     }
   }
+  if (pace === 'light') { const i = steps.findIndex(x => x.id === 'drill'); if (i >= 0) steps.splice(i, 1); }   // keep the learning step, drop the extra drill
+  if (pace === 'intensive' && di !== 6) {
+    const used = steps.filter(x => x.kind === 'drill').map(x => x.ref);
+    const ex = [...week.drills, 'quick_fire', 'shadowing', 'urdu'].find(x => !used.includes(x));
+    if (ex) add('drill2', 'drill', null, null, 3, null, ex);
+  }
+  const talkMin = { light: 5, standard: 6, intensive: 8 }[pace] || 6;
   if (di === 6) add('check', 'check', `Weekly check: ${week.title}`, week.canDo, 5, '✅');
   else if (di === 2 || di === 5) add('roleplay', 'roleplay', null, 'Role-play · Asal situation ki practice', 5, '🎭', sc[(di === 5 ? 1 : 0) % sc.length]);
-  else add('talk', 'talk', `Talk: ${week.title}`, week.talks[di], 6, '🗣');
+  else add('talk', 'talk', `Talk: ${week.title}`, week.talks[di], talkMin, '🗣');
   return steps;
 }
 
@@ -58,8 +73,9 @@ export function todaySession(ctx) {
   if (!p.start) p.start = d;
   if (!p.days[d]) {
     const n = programDay(s, d), week = P.weeks[weekOf(n) - 1];
-    p.days[d] = { n, steps: buildSteps({ n, week, goal: s.profile.goal || 'daily',
-      hasPlacement: s.assessments.some(a => a.kind === 'placement'), due: ctx.store.dueMistakes().length }) };
+    p.days[d] = { n, since: p.nextSince || new Date(d + 'T00:00:00').toISOString(), steps: buildSteps({ n, week, goal: s.profile.goal || 'daily',
+      hasPlacement: s.assessments.some(a => a.kind === 'placement'), due: ctx.store.dueMistakes().length, pace: s.profile.pace || 'standard' }) };
+    delete p.nextSince;
     ctx.store.save();
   }
   const day = p.days[d], week = P.weeks[weekOf(day.n) - 1];
@@ -72,7 +88,7 @@ export function todaySession(ctx) {
 function scenarioById(ctx, id) { return ctx.DATA.scenarios.find(x => x.id === id); }
 
 export function talkScenario(week, n) {
-  return { id: `w${week.week}d${n}`, title: `Week ${week.week}: ${week.title}`, icon: '🗣', opener: week.talks[(n - 1) % 7],
+  return { id: `w${week.week}d${n}`, title: `Day ${n}: ${week.title}`, icon: '🗣', opener: week.talks[(n - 1) % 7],
     role: `Ava, a warm, curious English speaking coach chatting with the learner about "${week.title}". Ask one short follow-up question at a time about the learner's own life and opinions. Keep your turns to 1-3 sentences so the learner speaks most.`,
     goal: week.canDo };
 }
@@ -84,9 +100,10 @@ export function checkScenario(week) {
 
 function decorate(ctx, st, week, n) {
   const s = ctx.store.s, d = today(), D = ctx.DATA;
-  const talkedAs = title => (s.sessions || []).some(x => x.at.slice(0, 10) === d && x.scenario === title && x.answers >= 3);
-  const drillToday = kind => s.drills.some(x => x.kind === kind && x.at.slice(0, 10) === d);
   const day = prog(s).days[d];
+  const since = day.since || new Date(d + 'T00:00:00').toISOString(), after = at => !!at && at >= since;
+  const talkedAs = title => (s.sessions || []).some(x => after(x.at) && x.scenario === title && x.answers >= 3);
+  const drillToday = kind => s.drills.some(x => x.kind === kind && after(x.at));
   const o = { ...st };
   switch (st.kind) {
     case 'level': o.done = s.assessments.some(a => a.kind === 'placement'); o.go = () => ctx.more.placement(ctx); break;
@@ -94,13 +111,13 @@ function decorate(ctx, st, week, n) {
     case 'review': o.done = ctx.store.dueMistakes().length === 0; o.go = () => ctx.practiceCards(); break;
     case 'lesson': {
       const t = (D.topics || []).find(x => x.id === st.ref);
-      o.title = `Lesson: ${t?.title || 'grammar'}`; o.done = s.lessons[st.ref]?.at?.slice(0, 10) === d; o.go = () => ctx.more.lesson(ctx, t); break;
+      o.title = `Lesson: ${t?.title || 'grammar'}`; o.done = after(s.lessons[st.ref]?.at); o.go = () => ctx.more.lesson(ctx, t); break;
     }
     case 'words': o.done = (day.marks || []).includes('words'); o.go = () => { mark(ctx, 'words'); ctx.more.wordsView(ctx); }; break;
     case 'drill': {
       const dr = ctx.more.DRILLS[st.ref];
-      if (st.id === 'drill') { o.title = dr.title; o.sub = dr.sub; o.icon = dr.icon; }
-      o.done = st.ref === 'roleplay' ? (s.sessions || []).some(x => x.at.slice(0, 10) === d && x.scenario) : drillToday(dr.kind);
+      if (st.id !== 'chunks') { o.title = dr.title; o.sub = dr.sub; o.icon = dr.icon; }
+      o.done = st.ref === 'roleplay' ? (s.sessions || []).some(x => after(x.at) && x.scenario) : drillToday(dr.kind);
       o.go = () => dr.run(ctx); break;
     }
     case 'roleplay': {
@@ -111,6 +128,29 @@ function decorate(ctx, st, week, n) {
     case 'check': { const sc = checkScenario(week); o.done = talkedAs(sc.title); o.go = () => ctx.talk({ scenario: sc }); break; }
   }
   return o;
+}
+
+// fast learners: finish today's session, then start the next program day straight away
+export function startNextDay(ctx) {
+  const p = prog(ctx.store.s), d = today();
+  if (p.days[d]) { p.days[`${d}#${Date.now()}`] = p.days[d]; delete p.days[d]; }
+  p.nextSince = new Date().toISOString();
+  ctx.store.save();
+}
+// slow or fast: move the plan to the start of any week (repeat or skip)
+export function jumpToWeek(ctx, k) {
+  const p = prog(ctx.store.s), d = today();
+  p.completed = (k - 1) * 7;
+  const day = p.days[d];
+  if (day && !day.complete) { delete p.days[d]; p.nextSince = day.since; }
+  ctx.store.save();
+}
+export function setPace(ctx, pace) {
+  const s = ctx.store.s, p = prog(s), d = today();
+  s.profile.pace = pace; s.profile.goalMin = PACES[pace].min;
+  const day = p.days[d];
+  if (day && !day.complete) { delete p.days[d]; p.nextSince = day.since; }   // rebuild today's steps at the new pace
+  ctx.store.save();
 }
 
 function mark(ctx, id) {
@@ -132,29 +172,46 @@ export function sessionCard(ctx) {
       <span class="t">${t.complete ? 'Free talk with Ava' : t.done ? 'Continue today\'s session' : 'Start today\'s session'}</span>
       <span class="s">${t.complete ? 'Today\'s session is done 🎉 · Aaj ka kaam mukammal' : `Next: ${esc(next.title)} · about ${mins} min left`}</span></button>
     <div class="list">${t.steps.map((x, i) => `<button class="li step ${x.done ? 'done' : ''}" data-step="${i}"><span class="ic">${x.done ? '✓' : x.icon}</span>
-      <span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub || '')}</span></span><span class="muted small">${x.min}m</span></button>`).join('')}</div></div>` };
+      <span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub || '')}</span></span><span class="muted small">${x.min}m</span></button>`).join('')}</div>
+    ${t.complete && t.n < TOTAL_DAYS ? `<button class="li solo" id="nextday"><span class="ic">🚀</span><span class="grow"><b>Want more? Start day ${t.n + 1} now</b><span class="muted small">Agla din abhi shuru karein — jaldi seekhne walon ke liye</span></span><span class="chev">›</span></button>` : ''}</div>` };
 }
 
 export function bindSession(ctx, root, sc) {
   root.querySelector('#go').onclick = () => (sc.next ? sc.next.go() : ctx.go('talk'));
   root.querySelectorAll('[data-step]').forEach(b => (b.onclick = () => sc.t.steps[+b.dataset.step].go()));
+  const nd = root.querySelector('#nextday');
+  if (nd) nd.onclick = () => { startNextDay(ctx); ctx.toast(`Day ${sc.t.n + 1} started 🚀`, 2500); ctx.go('home'); };
 }
 
-// after a weekly check: "Can you do this now?" (self-assessment against the can-do goal)
+// after a weekly check: "Can you do this now?" Not yet → repeat the week or move on (learner decides).
+function candoAt(v) { return !v ? '' : typeof v === 'string' ? '9999' : v.at; }
+export function candoValue(v) { return typeof v === 'string' ? v : v?.v; }
 export function candoCard(ctx) {
   const s = ctx.store.s, p = prog(s), P = ctx.DATA.program;
-  const w = P.weeks.find(w => (s.sessions || []).some(x => x.scenario === `Weekly check: ${w.title}`) && !p.cando[w.week]);
+  const w = P.weeks.find(w => (s.sessions || []).some(x => x.scenario === `Weekly check: ${w.title}` && x.at > candoAt(p.cando[w.week])));
   if (!w) return '';
   return `<div class="card upd" id="cando" data-w="${w.week}"><b>Week ${w.week} goal — can you do this now?</b><p class="small">${esc(w.canDo)}</p>
-    <p class="ur">Kya ab aap ye kar sakte hain?</p><div class="seg"><button data-v="yes">Yes ✓ · Haan</button><button data-v="notyet">Not yet · Abhi nahi</button></div></div>`;
+    <p class="ur">Kya ab aap ye kar sakte hain?</p><button class="btn primary" data-v="yes">Yes, I can ✓ · Haan</button>
+    <div class="seg" style="margin-top:8px"><button data-v="repeat">Not yet — repeat week<br><small>Hafta dobara</small></button><button data-v="notyet">Not yet — move on<br><small>Aage chalein</small></button></div></div>`;
 }
 export function bindCando(ctx, root, rerender) {
   const c = root.querySelector('#cando'); if (!c) return;
   c.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => {
-    prog(ctx.store.s).cando[+c.dataset.w] = b.dataset.v; ctx.store.save();
-    ctx.toast(b.dataset.v === 'yes' ? 'Great — goal reached! 🎉' : 'No problem — it comes back in your talks · Practice jaari rahegi', 3500);
+    const w = +c.dataset.w, v = b.dataset.v;
+    prog(ctx.store.s).cando[w] = { v, at: new Date().toISOString() };
+    if (v === 'repeat') jumpToWeek(ctx, w); else ctx.store.save();
+    ctx.toast(v === 'yes' ? 'Great — goal reached! 🎉' : v === 'repeat' ? `Week ${w} starts again with your next session · Hafta dobara shuru` : 'No problem — it comes back in your talks · Practice jaari rahegi', 4000);
     rerender();
   }));
+}
+
+export function pacePicker(ctx, onDone) {
+  const cur = ctx.store.s.profile.pace || 'standard';
+  ctx.view.innerHTML = `<h1>Your pace</h1><p class="muted">Har koi apni raftaar se seekhta hai. Change it any time — your progress stays.</p>
+    <div class="list">${Object.entries(PACES).map(([k, x]) => `<button class="li ${cur === k ? 'sel' : ''}" data-p="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)} · ${esc(x.ur)}</b><span class="muted small">${esc(x.sub)}</span></span></button>`).join('')}</div>
+    <p class="muted small" style="margin-top:12px">Light: fewer steps a day. Intensive: an extra drill and longer talks. Any pace: finish early and tap “Start the next day now”.</p>`;
+  ctx.view.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => { setPace(ctx, b.dataset.p); onDone(); }));
+  window.scrollTo(0, 0);
 }
 
 export function goalPicker(ctx, onDone) {
@@ -187,11 +244,20 @@ export function roadmap(ctx, back) {
     <div class="grid2"><div class="card"><div class="muted small">Start level</div><div class="stat">${esc(start)}</div></div>
       <div class="card"><div class="muted small">Level now</div><div class="stat">${esc(ctx.store.level())}</div></div></div>
     <button class="li solo" id="goal"><span class="ic">${(GOALS[s.profile.goal] || GOALS.daily).icon}</span><span class="grow"><b>Goal: ${esc((GOALS[s.profile.goal] || GOALS.daily).title)}</b><span class="muted small">Tap to change · Badalne ke liye tap karein</span></span><span class="chev">›</span></button>
+    <button class="li solo" id="pace"><span class="ic">${(PACES[s.profile.pace] || PACES.standard).icon}</span><span class="grow"><b>Pace: ${esc((PACES[s.profile.pace] || PACES.standard).title)}</b><span class="muted small">${esc((PACES[s.profile.pace] || PACES.standard).sub)}</span></span><span class="chev">›</span></button>
+    <p class="muted small" style="margin-top:12px">Tap any week to repeat it or jump to it · Kisi bhi hafte par tap karke wahan jaayein</p>
     ${P.phases.map(ph => `<h2 class="sect">${esc(ph.title)} · ${esc(ph.ur)} <span class="muted small">— ${esc(ph.aim)}</span></h2><div class="list">
-      ${ph.weeks.map(k => { const wk = P.weeks[k - 1], st = p.cando[k] === 'yes' ? '✓' : k < w ? '↻' : k === w ? '▶' : String(k);
-        return `<div class="li ${k === w ? 'sel' : ''}" style="cursor:default"><span class="ic">${st}</span><span class="grow"><b>Week ${k}: ${esc(wk.title)}</b><span class="muted small">${esc(wk.canDo)}</span></span></div>`; }).join('')}</div>`).join('')}
+      ${ph.weeks.map(k => { const wk = P.weeks[k - 1], st = candoValue(p.cando[k]) === 'yes' ? '✓' : k < w ? '↻' : k === w ? '▶' : String(k);
+        return `<button class="li ${k === w ? 'sel' : ''}" data-k="${k}"><span class="ic">${st}</span><span class="grow"><b>Week ${k}: ${esc(wk.title)}</b><span class="muted small">${esc(wk.canDo)}</span></span><span class="chev">›</span></button>`; }).join('')}</div>`).join('')}
     <p class="muted small" style="margin-top:14px">✓ goal reached · ↻ keep practising (it comes back in your talks) · 📍 check-up recordings on days ${CHECKPOINTS.join(', ')}</p>`;
   ctx.view.querySelector('#bk').onclick = back;
   ctx.view.querySelector('#goal').onclick = () => goalPicker(ctx, () => roadmap(ctx, back));
+  ctx.view.querySelector('#pace').onclick = () => pacePicker(ctx, () => roadmap(ctx, back));
+  ctx.view.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => {
+    const k = +b.dataset.k;
+    if (k === w) return ctx.toast(`You are in week ${k} now · Aap abhi isi hafte mein hain`);
+    if (!confirm(k < w ? `Go back and repeat week ${k}? Your progress and history stay saved.` : `Skip ahead to week ${k}? You can come back any time.`)) return;
+    jumpToWeek(ctx, k); ctx.toast(`Week ${k} starts with your next session`, 3000); roadmap(ctx, back);
+  }));
   window.scrollTo(0, 0);
 }

@@ -9,7 +9,7 @@ import * as feat from './features.js';
 import * as hw from './homework.js';
 import * as ielts2 from './ielts2.js';
 import * as program from './program.js';
-import { NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
+import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
 
@@ -152,11 +152,12 @@ function onboarding(step = 0) {
       <label for="nm">Your name · Aap ka naam</label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="e.g. Ali">
       <label>Your goal · Aap ka maqsad</label><div class="chips" id="gl">${Object.entries(program.GOALS).map(([k, g]) => `<button data-v="${k}" class="${(p.goal || 'daily') === k ? 'on' : ''}">${g.icon} ${esc(g.title)}</button>`).join('')}</div>
       <label>Your English now · Abhi aap ki English</label><div class="seg" id="lv">${[['A2', 'Beginner', 'Thori si'], ['B1', 'Some', 'Guzara'], ['B2', 'Good', 'Achi']].map(([v, a, b]) => `<button data-v="${v}" class="${(p.startLevel || 'B1') === v ? 'on' : ''}">${a}<br><small>${b}</small></button>`).join('')}</div>
-      <label>Daily speaking goal · Rozana kitni der?</label><div class="seg" id="goal">${[10, 15, 20, 30].map(m => `<button data-v="${m}" class="${m === p.goalMin ? 'on' : ''}">${m} min</button>`).join('')}</div>
+      <label>Your pace · Aap ki raftaar</label><div class="seg" id="pc">${Object.entries(program.PACES).map(([k, x]) => `<button data-v="${k}" class="${(p.pace || 'standard') === k ? 'on' : ''}">${x.icon} ${x.title}<br><small>${x.min} min/day</small></button>`).join('')}</div>
+      <p class="muted small">You can change goal and pace any time · Baad mein kabhi bhi badal sakte hain</p>
       <div class="foot"><button class="btn primary big" id="n">Continue · Aage</button>
       <label class="btn ghost" style="text-align:center">♻ I used Ava before — restore my progress<input type="file" id="imp0" accept="application/json,.json" hidden></label>
       <p class="muted small center">Backups are saved daily in Documents/AvaEnglish on your phone.</p></div>`;
-    let goal = [10, 15, 20, 30].includes(p.goalMin) ? p.goalMin : 15, aim = p.goal || 'daily', lv = p.startLevel || 'B1';
+    let pace = p.pace || 'standard', aim = p.goal || 'daily', lv = p.startLevel || 'B1';
     const pick = (id, set) => document.querySelectorAll(`#${id} button`).forEach(b => (b.onclick = () => { set(b.dataset.v); document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); }));
     pick('gl', v => (aim = v)); pick('lv', v => (lv = v));
     document.getElementById('imp0').onchange = async e => {
@@ -164,20 +165,21 @@ function onboarding(step = 0) {
       try { store.importJson(await f.text()); toast('Progress restored ✓ · Purani progress wapas aa gayi', 4000); onboarding(store.s.settings.apiKey || MOCK ? 2 : 1); }
       catch (err) { toast(err.message, 5000); }
     };
-    document.querySelectorAll('#goal button').forEach(b => (b.onclick = () => { goal = +b.dataset.v; document.querySelectorAll('#goal button').forEach(x => x.classList.toggle('on', x === b)); }));
+    pick('pc', v => (pace = v));
     document.getElementById('n').onclick = () => {
       const n = document.getElementById('nm').value.trim();
       if (!n) { document.getElementById('nm').focus(); return toast('Please type your name · Naam likhiye'); }
-      p.name = n; p.goalMin = goal; p.goal = aim; p.startLevel = lv; store.save();
+      p.name = n; p.pace = pace; p.goalMin = program.PACES[pace].min; p.goal = aim; p.startLevel = lv; store.save();
       onboarding(MOCK ? 2 : 1);
     };
   } else if (step === 1) {
     $view.innerHTML = `${dots(1)}<h1>Connect the free AI</h1>
       <p class="muted">Ava uses Groq's free AI. You need a free key once — 2 minutes, no card.<br><span class="ur">Sirf aik dafa free key chahiye — 2 minute, koi card nahi.</span></p>
       <div class="card"><ol class="steps">
-        <li>Tap <b>Get my free key</b> below and sign in with Google.</li>
-        <li>Tap <b>Create API Key</b> → any name → <b>Submit</b>.</li>
-        <li>Tap <b>Copy</b>, come back, tap <b>Paste</b>.</li></ol>
+        <li>Tap <b>Get my free key</b> below and sign in with your Google account.<span class="ur">Neeche button dabayein, Google account se sign in karein.</span></li>
+        <li>Tap <b>Create API Key</b>, type any name (e.g. <i>ava</i>), tap <b>Submit</b>.<span class="ur">"Create API Key" dabayein, koi bhi naam likhein, "Submit".</span></li>
+        <li>Tap <b>Copy</b>, come back to this app, tap <b>Paste</b>, then <b>Connect</b>.<span class="ur">"Copy" dabayein, wapas is app mein aa kar "Paste" aur phir "Connect".</span></li></ol>
+      <p class="muted small">Why? Every learner uses their own free key, so the app stays free for everyone.<span class="ur">Har user ki apni free key — is liye app sab ke liye muft hai.</span></p>
         <a class="btn" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">🔑 Get my free key</a></div>
       <label for="key">Your key · Apni key</label><div class="row"><input id="key" class="keybox grow" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn small" id="paste">Paste</button></div>
       <p class="muted small">🔒 Saved only on this phone. Your voice goes to Groq only to be understood.</p>
@@ -690,6 +692,13 @@ function settings() {
   $view.innerHTML = `<h1>Settings</h1>
     <div class="card"><label>Name</label><input id="nm" value="${esc(store.s.profile.name)}">
       <label>Daily speaking goal (minutes)</label><input id="goal" type="number" min="5" max="120" value="${store.s.profile.goalMin}"></div>
+    ${ctx.DATA.program ? `<h2 class="sect">My plan · Mera plan</h2><div class="list">
+      <button class="li" id="sgoal"><span class="ic">${(program.GOALS[store.s.profile.goal] || program.GOALS.daily).icon}</span><span class="grow"><b>Goal: ${esc((program.GOALS[store.s.profile.goal] || program.GOALS.daily).title)}</b><span class="muted small">Role-plays follow your goal</span></span><span class="chev">›</span></button>
+      <button class="li" id="space"><span class="ic">${(program.PACES[store.s.profile.pace] || program.PACES.standard).icon}</span><span class="grow"><b>Pace: ${esc((program.PACES[store.s.profile.pace] || program.PACES.standard).title)}</b><span class="muted small">${esc((program.PACES[store.s.profile.pace] || program.PACES.standard).sub)}</span></span><span class="chev">›</span></button>
+      <button class="li" id="sroad"><span class="ic">🗺</span><span class="grow"><b>Roadmap</b><span class="muted small">Repeat or jump to any week</span></span><span class="chev">›</span></button></div>` : ''}
+    <h2 class="sect">Share Ava · Doston ko bhejein</h2><div class="list">
+      <button class="li" id="wa"><span class="ic">💬</span><span class="grow"><b>Send on WhatsApp</b><span class="muted small">Free for everyone · Sab ke liye muft</span></span><span class="chev">›</span></button>
+      <button class="li" id="cpl"><span class="ic">🔗</span><span class="grow"><b>Copy download link</b><span class="muted small">Android phones</span></span></button></div>
     <div class="card"><h2>Voice</h2><label>Ava's voice</label><select id="voice">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option>Default</option>'}</select>
       <label>Speed: <span id="rv">${s.rate.toFixed(1)}</span></label><input id="rate" type="range" min="0.7" max="1.3" step="0.1" value="${s.rate}">
       <button class="btn small" id="tv" style="margin-top:10px">🔊 Test voice</button>
@@ -716,6 +725,14 @@ function settings() {
       <button class="btn" id="wipe" style="color:var(--bad)">Delete everything</button></div>`;
   const $ = id => document.getElementById(id);
   $('rate').oninput = e => ($('rv').textContent = (+e.target.value).toFixed(1));
+  if ($('sgoal')) {
+    $('sgoal').onclick = () => program.goalPicker(ctx, () => go('settings'));
+    $('space').onclick = () => program.pacePicker(ctx, () => go('settings'));
+    $('sroad').onclick = () => program.roadmap(ctx, () => go('settings'));
+  }
+  const shareText = `Ava app se English bolna seekhein — free AI teacher jo awaaz mein baat karti hai aur ghaltiyan theek karti hai. 3 mahine ka plan, apni raftaar se. Android ke liye download karein: ${APK_URL}`;
+  $('wa').onclick = () => { location.href = 'https://wa.me/?text=' + encodeURIComponent(shareText); };
+  $('cpl').onclick = async () => { try { await navigator.clipboard.writeText(APK_URL); toast('Link copied ✓ · Link copy ho gaya'); } catch { toast(APK_URL, 8000); } };
   $('tv').onclick = () => { voice.stop(); voice.rate = +$('rate').value; voice.pick($('voice').value); voice.say('Hi! This is how I will sound when we talk.'); };
   $('save').onclick = async () => {
     store.s.profile.name = $('nm').value.trim() || store.s.profile.name;

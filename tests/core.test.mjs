@@ -296,17 +296,23 @@ test('program: a day only advances when the previous session is finished', () =>
 
 test('program: every day of 84 has a speaking step, no duplicate steps, check-ups on schedule', () => {
   for (let n = 1; n <= 84; n++) {
-    for (const goal of ['daily', 'job', 'office', 'ielts', 'abroad']) {
-      const st = buildSteps({ n, week: PROGRAM.weeks[weekOf(n) - 1], goal, hasPlacement: n > 1, due: 2 });
+    for (const [goal, pace] of [['daily', 'standard'], ['job', 'light'], ['office', 'intensive'], ['ielts', 'standard'], ['abroad', 'light'], ['daily', 'intensive']]) {
+      const st = buildSteps({ n, week: PROGRAM.weeks[weekOf(n) - 1], goal, hasPlacement: n > 1, due: 2, pace });
       assert.ok(st.some(x => ['talk', 'roleplay', 'check'].includes(x.kind)), `day ${n}`);
       assert.equal(new Set(st.map(x => x.id)).size, st.length, `dup on day ${n}`);
       const refs = st.filter(x => x.kind === 'drill').map(x => x.ref);
       assert.equal(new Set(refs).size, refs.length, `same drill twice on day ${n}`);
       assert.equal(st.some(x => x.kind === 'bench'), CHECKPOINTS.includes(n));
-      assert.ok(st.length <= 5, `day ${n} too long`);
+      assert.ok(st.length <= { light: 4, standard: 5, intensive: 6 }[pace], `day ${n} too long at ${pace}`);
+      if (pace === 'light') assert.ok(!st.some(x => x.id === 'drill'), `light day ${n} has an extra drill`);
     }
   }
   const d1 = buildSteps({ n: 1, week: PROGRAM.weeks[0], hasPlacement: false });
   assert.deepEqual(d1.map(x => x.kind), ['level', 'bench', 'talk']);
   assert.equal(buildSteps({ n: 7, week: PROGRAM.weeks[0] }).slice(-1)[0].kind, 'check');
+});
+
+test('program: pace changes the size of a day', () => {
+  const w = PROGRAM.weeks[1], len = pace => buildSteps({ n: 9, week: w, pace }).length;
+  assert.ok(len('light') < len('standard') && len('standard') < len('intensive'));
 });
