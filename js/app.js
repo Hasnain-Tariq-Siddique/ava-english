@@ -2,8 +2,9 @@ import { escapeHtml as esc, fixWords, fluency, normWords, repeatMatches, stripFi
 import { Groq } from './groq.js';
 import { Mic } from './mic.js';
 import { Store, addDays, today } from './store.js';
-import { MockApi, checkAnswer, checkPractice, systemPrompt } from './tutor.js';
+import { MODES, MockApi, checkAnswer, checkPractice, systemPrompt } from './tutor.js';
 import { Voice, splitSentences } from './tts.js';
+import * as more from './more.js';
 
 const MOCK = new URLSearchParams(location.search).has('mock');
 const store = new Store();
@@ -40,9 +41,49 @@ function go(tab) {
   voice.stop();
   mic?.mute();
   [...$tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  ({ home, talk, practice, progress, settings }[tab] || home)();
+  ({ home, talk: () => more.talkStart(ctx), practice: () => more.hub(ctx), progress, settings }[tab] || home)();
   window.scrollTo(0, 0);
 }
+
+// One spoken answer → transcript. Shared by lessons, drills, placement, IELTS.
+// Returns {text, words, speechMs, startS} or null (stopped / no speech).
+function listenOnce({ status, pauseMs = 1300, maxS = 40, language, onStart } = {}) {
+  return new Promise(async resolve => {
+    if (MOCK) { await new Promise(r => setTimeout(r, 400)); const t = await api().transcribe(); return resolve({ ...t, speechMs: 3000, startS: 1.2 }); }
+    try { await ensureMic(); } catch (e) { toast(e.message, 5000); return resolve(null); }
+    voice.stop();
+    if (status) status.textContent = 'Listening… speak now';
+    mic.setPause(pauseMs); mic.setMax(maxS);
+    const t0 = performance.now();
+    let startS = null;
+    mic.onStart = () => { startS = Math.max(0, (performance.now() - t0 - 180) / 1000); if (status) status.textContent = 'Hearing you… pause when you\'re done'; onStart?.(startS); };
+    mic.onEnd = async r => {
+      mic.onStart = mic.onEnd = null;
+      if (status) status.textContent = 'Writing down…';
+      try {
+        const t = await api().transcribe(r.audio, { model: S().sttModel, prompt: STT_PROMPT, language });
+        if (!t.text || t.noSpeech) { if (status) status.textContent = 'I didn\'t catch that.'; return resolve({ text: '', words: [], speechMs: r.speechMs, startS }); }
+        store.addTurn({ text: t.text, reply: '', speakS: r.speechMs / 1000, wpm: fluency(t.words || []).wpm || null });
+        resolve({ ...t, speechMs: r.speechMs, startS, audio: r.audio });
+      } catch (e) { toast(e.message, 4000); resolve(null); }
+    };
+    ctx.stopListening = () => { mic.mute(); mic.onStart = mic.onEnd = null; resolve(null); };
+    ctx.finishListening = () => mic.finishNow();
+    mic.listen();
+  });
+}
+
+const ctx = {
+  store, voice, api, S, toast, esc, go, listenOnce, ensureMic, MOCK, STT_PROMPT, DATA: {},
+  get view() { return $view; },
+  get mic() { return mic; },
+  setCleanup(f) { cleanup?.(); cleanup = f; },
+  setTab(tab) { [...$tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); },
+  talk: opts => talk(opts),
+  practiceCards: fromSession => practice(fromSession),
+  quickFire: () => quickFire(),
+  urduDrill: () => urduDrill(),
+};
 $tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); });
 
 // ---------------------------------------------------------------- onboarding
@@ -108,6 +149,7 @@ function home() {
     <div class="card center"><div class="ring">${ringSvg(mins / p.goalMin)}<div class="lbl"><div class="stat">${mins.toFixed(1)}</div><div class="muted small">of ${p.goalMin} min spoken</div></div></div>
       <div class="muted small">Counted from your actual speech today</div>
       <button class="btn primary" id="talk" style="margin-top:12px">🎙 Start talking</button></div>
+    <div id="plan"></div>
     <div class="grid2"><div class="card"><div class="muted small">Streak</div><div class="stat">${store.streak()} 🔥</div><div class="muted small">days with 1+ min</div></div>
       <div class="card"><div class="muted small">Answers today</div><div class="stat">${d.answers}</div><div class="muted small">${d.wpmN ? Math.round(d.wpmSum / d.wpmN) + ' words/min avg' : 'speak to see speed'}</div></div></div>
     <div class="card"><div class="row"><div class="grow"><h2>Practise your mistakes</h2><div class="muted small">${due ? `${due} ready to practise` : 'Nothing due — talk more to find mistakes'}</div></div>
@@ -116,12 +158,14 @@ function home() {
     <div class="card"><div class="row"><div class="grow"><h2>⚡ Quick-fire</h2><div class="muted small">10 questions · start answering within 3 seconds</div></div>
       <button class="btn small" id="qf">Start</button></div></div>`;
   document.getElementById('talk').onclick = () => go('talk');
-  document.getElementById('prac').onclick = () => go('practice');
+  document.getElementById('prac').onclick = () => practice();
+  more.renderPlan(ctx, document.getElementById('plan'));
   document.getElementById('qf').onclick = () => quickFire();
 }
 
 // ---------------------------------------------------------------- talk (live voice)
-async function talk() {
+async function talk(opts = {}) {
+  ctx.setTab('talk');
   $view.innerHTML = `<div class="talk"><div class="feed" id="feed"></div>
     <div class="stage"><button class="orb" id="orb" aria-label="Tap to pause or interrupt"></button>
       <div class="state" id="st">Starting…</div><div class="hint" id="hint"></div></div>
@@ -155,7 +199,7 @@ async function talk() {
     session.speakS += speechMs / 1000; session.answers++;
     const q = history.filter(h => h.role === 'assistant').slice(-1)[0]?.content;
     history.push({ role: 'user', content: `<learner>${text}</learner>` });
-    const msgs = [{ role: 'system', content: systemPrompt({ name: store.s.profile.name, focus }) }, ...history.slice(-12)];
+    const msgs = [{ role: 'system', content: systemPrompt({ name: store.s.profile.name, focus, mode: opts.mode, scenario: opts.scenario }) }, ...history.slice(-12)];
     const a = api();
     abort = new AbortController();
     // 1) verified correction (AI proposes, code checks) — spoken first, like a teacher
@@ -216,7 +260,7 @@ async function talk() {
   const sendTyped = () => { const i = document.getElementById('ti'); const v = i.value.trim(); if (!v || state === 'thinking') return; i.value = ''; voice.stop(); mic?.mute(); respond(v, 0, null); };
   document.getElementById('send').onclick = sendTyped;
   document.getElementById('ti').onkeydown = e => e.key === 'Enter' && sendTyped();
-  document.getElementById('end').onclick = () => summary(session);
+  document.getElementById('end').onclick = () => { cleanup?.(); cleanup = null; more.afterSession(ctx, session, () => summary(session)); };
 
   cleanup = () => { alive = false; abort?.abort(); voice.stop(); voice.onIdle = voice.onStart = null; if (mic) { mic.mute(); mic.onEnd = mic.onStart = mic.onLevel = null; } };
 
@@ -226,7 +270,9 @@ async function talk() {
     mic.onEnd = onUtterance;
     mic.onLevel = lv => { if (state === 'listening' || state === 'hearing') orb.style.transform = `scale(${1 + Math.min(0.35, lv * 6)})`; else orb.style.transform = ''; };
   }
-  const opener = history.length ? null : `Hi ${store.s.profile.name}! ${['How was your day so far?', 'What did you do this morning?', 'What are your plans for this weekend?', 'Tell me about your work or studies.'][new Date().getDate() % 4]}`;
+  if (opts.scenario) { const h = document.createElement('div'); h.className = 'card small'; h.innerHTML = `<b>${esc(opts.scenario.icon)} ${esc(opts.scenario.title)}</b><br><span class="muted">${esc(opts.scenario.goal)}</span>`; feed.appendChild(h); }
+  else if (opts.mode && opts.mode !== 'partner') { const h = document.createElement('div'); h.className = 'pill'; h.textContent = (MODES[opts.mode] || MODES.partner).title; feed.appendChild(h); }
+  const opener = opts.scenario?.opener || opts.opener || `Hi ${store.s.profile.name}! ${['How was your day so far?', 'What did you do this morning?', 'What are your plans for this weekend?', 'Tell me about your work or studies.'][new Date().getDate() % 4]}`;
   bubble('ava', opener); history.push({ role: 'assistant', content: opener });
   voice.onStart = () => alive && setState('speaking', 'Ava is speaking', 'Tap the circle to interrupt');
   voice.say(opener);
@@ -429,7 +475,9 @@ function progress() {
     <div class="card"><h2>Speaking speed</h2>${wpm.length >= 2 ? `<p><span class="stat">${Math.round(wpm[wpm.length - 1])}</span> <span class="muted">words/min (latest day) · first: ${Math.round(wpm[0])}</span></p><p class="muted small">Natural conversation is usually 110–150 words/min.</p>` : '<p class="muted">Not enough data yet.</p>'}</div>
     <div class="card"><h2>Mistakes</h2><p><b>${total}</b> found · <b>${fixed}</b> fixed (correct in 4 spaced reviews)</p>
       ${cats.length ? cats.slice(0, 6).map(([c, n]) => `<div class="small">${esc((RULES[c] || RULES.other).title)} · ${n}</div><div class="hbar"><div style="width:${(n / cats[0][1]) * 100}%"></div></div>`).join('') : '<p class="muted">Not enough data yet.</p>'}
-      <p class="muted small">Activity (minutes, streak) is not the same as improvement — improvement shows when the same mistake types get fewer.</p></div>`;
+      <p class="muted small">Activity (minutes, streak) is not the same as improvement — improvement shows when the same mistake types get fewer.</p></div>
+    <div id="more"></div>`;
+  more.progressExtra(ctx, document.getElementById('more'));
 }
 
 // ---------------------------------------------------------------- settings
@@ -450,7 +498,9 @@ function settings() {
     <div class="card"><h2>Look</h2><select id="theme"><option value="dark" ${s.theme === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${s.theme === 'light' ? 'selected' : ''}>Light</option></select></div>
     <button class="btn primary" id="save">Save</button>
     <div class="card"><h2>Your data</h2><p class="muted small">Progress and mistakes are stored only on this phone. Speech and text are sent to Groq to be understood and answered.</p>
-      <button class="btn" id="exp">Export my data</button><button class="btn" id="wipe" style="color:var(--bad)">Delete everything</button></div>`;
+      <button class="btn" id="exp">Back up my progress (download file)</button>
+      <label class="btn" style="text-align:center;margin-top:10px">Restore from a backup file<input type="file" id="imp" accept="application/json,.json" hidden></label>
+      <button class="btn" id="wipe" style="color:var(--bad)">Delete everything</button></div>`;
   const $ = id => document.getElementById(id);
   $('rate').oninput = e => ($('rv').textContent = (+e.target.value).toFixed(1));
   $('tv').onclick = () => { voice.stop(); voice.rate = +$('rate').value; voice.pick($('voice').value); voice.say('Hi! This is how I will sound when we talk.'); };
@@ -466,6 +516,11 @@ function settings() {
     store.save(); applyTheme(); toast('Saved');
   };
   $('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' })); a.download = `ava-progress-${today()}.json`; a.click(); };
+  $('imp').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const txt = await f.text(); if (!confirm('Replace your current progress on this phone with this backup?')) return; store.importJson(txt); toast('Backup restored'); go('home'); }
+    catch (err) { toast(err.message, 4000); }
+  };
   $('wipe').onclick = () => { if (confirm('Delete all progress, mistakes and your key from this phone? This cannot be undone.')) { store.wipe(); location.reload(); } };
 }
 
@@ -476,6 +531,10 @@ async function boot() {
   try {
     [RULES, QUICK, URDU] = await Promise.all([load('data/grammar_rules.json'), load('data/quickfire.json').then(j => j.questions),
       load('data/urdu_english.json').then(j => j.items)]);
+    const [topics, words, chunks, shadowing, benchmark, placement, scenarios, ielts] = await Promise.all(
+      ['topics', 'words', 'chunks', 'shadowing', 'benchmark', 'placement', 'scenarios', 'ielts'].map(n => load(`data/${n}.json`)));
+    Object.assign(ctx.DATA, { RULES, topics, words: words.words, chunks: chunks.chunks, shadowing: shadowing.sentences,
+      benchmark, placement, scenarios: scenarios.scenarios, ielts });
   } catch { toast('Could not load lesson data'); }
   if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => voice.pick(S().voiceURI);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

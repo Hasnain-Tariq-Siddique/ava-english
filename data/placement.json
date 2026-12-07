@@ -1,0 +1,47 @@
+{
+  "_meta": {
+    "version": 1,
+    "status": "draft",
+    "author": "Claude Code — original items written for this project (no copied test material). Needs learner/teacher review.",
+    "levels_note": "Item CEFR levels are the author's estimate against public CEFR descriptors; treat the placement result as an estimate."
+  },
+  "grammar": [
+    {"id": "g1", "level": "A1", "q": "She ___ a teacher.", "options": ["am", "is", "are", "be"], "answer": 1},
+    {"id": "g2", "level": "A1", "q": "I ___ to work by bus every day.", "options": ["goes", "going", "go", "gone"], "answer": 2},
+    {"id": "g3", "level": "A2", "q": "Yesterday we ___ dinner at my uncle's house.", "options": ["have", "had", "has", "having"], "answer": 1},
+    {"id": "g4", "level": "A2", "q": "There aren't ___ chairs in this room.", "options": ["much", "any", "a", "some of"], "answer": 1},
+    {"id": "g5", "level": "B1", "q": "I ___ in Lahore since 2018.", "options": ["live", "am living", "have lived", "lived"], "answer": 2},
+    {"id": "g6", "level": "B1", "q": "If it rains tomorrow, we ___ at home.", "options": ["stay", "will stay", "would stay", "stayed"], "answer": 1},
+    {"id": "g7", "level": "B1", "q": "The report ___ by the team last night.", "options": ["finished", "was finished", "has finish", "is finishing"], "answer": 1},
+    {"id": "g8", "level": "B2", "q": "If I ___ about the problem earlier, I would have fixed it.", "options": ["knew", "had known", "have known", "would know"], "answer": 1},
+    {"id": "g9", "level": "B2", "q": "She asked me where I ___.", "options": ["work", "do work", "worked", "did work"], "answer": 2},
+    {"id": "g10", "level": "C1", "q": "Not only ___ late, but he also forgot the slides.", "options": ["he arrived", "did he arrive", "he did arrive", "arrived he"], "answer": 1}
+  ],
+  "reorder": [
+    {"id": "r1", "level": "A2", "words": ["every", "I", "the", "morning", "check", "emails"], "answer": "I check the emails every morning", "accept": ["Every morning I check the emails", "I check emails every morning"]},
+    {"id": "r2", "level": "B1", "words": ["you", "where", "did", "go", "last", "weekend"], "answer": "Where did you go last weekend", "accept": []},
+    {"id": "r3", "level": "B2", "words": ["been", "has", "the", "fixed", "bug", "already"], "answer": "The bug has already been fixed", "accept": ["The bug has been fixed already"]}
+  ],
+  "vocab": [
+    {"id": "v1", "level": "A1", "word": "busy", "options": ["having a lot to do", "very tired", "very happy", "far away"], "answer": 0},
+    {"id": "v2", "level": "A2", "word": "borrow", "options": ["to give something forever", "to take something and give it back later", "to sell", "to lose"], "answer": 1},
+    {"id": "v3", "level": "B1", "word": "deadline", "options": ["the last line of a page", "the time by which work must be finished", "a broken phone line", "a long meeting"], "answer": 1},
+    {"id": "v4", "level": "B1", "word": "reliable", "options": ["can be trusted to work well", "very expensive", "easy to break", "very new"], "answer": 0},
+    {"id": "v5", "level": "B2", "word": "postpone", "options": ["to cancel forever", "to move to a later time", "to send by post", "to finish early"], "answer": 1},
+    {"id": "v6", "level": "B2", "word": "drawback", "options": ["a disadvantage", "a drawing", "a refund", "a reward"], "answer": 0},
+    {"id": "v7", "level": "C1", "word": "meticulous", "options": ["very careful about details", "very fast", "slightly angry", "easily bored"], "answer": 0},
+    {"id": "v8", "level": "C1", "word": "to mitigate", "options": ["to make something less serious", "to measure", "to move to another country", "to ignore"], "answer": 0}
+  ],
+  "listening": [
+    {"id": "l1", "level": "A2", "audio": "Hi Sara, the meeting is not at ten anymore. It is at eleven thirty, in room four.", "q": "When is the meeting now?", "options": ["10:00", "11:30", "4:00", "10:30"], "answer": 1},
+    {"id": "l2", "level": "B1", "audio": "I was going to drive to work, but my car wouldn't start, so I took a taxi and arrived twenty minutes late.", "q": "Why was the speaker late?", "options": ["There was traffic", "The car did not start", "The taxi was late", "They woke up late"], "answer": 1},
+    {"id": "l3", "level": "B2", "audio": "Although the new system is faster, most of the team prefer the old one because it rarely crashes and they already know how to use it.", "q": "Why does the team prefer the old system?", "options": ["It is faster", "It is newer", "It is stable and familiar", "It is cheaper"], "answer": 2}
+  ],
+  "speaking": [
+    {"id": "s1", "skill": "fluency", "prompt": "Please introduce yourself. Talk about your name, where you live and what you do. Speak for about 45 seconds.", "target_s": 45},
+    {"id": "s2", "skill": "explaining", "prompt": "Describe a normal working day for you, from morning to evening. Speak for about one minute.", "target_s": 60},
+    {"id": "s3", "skill": "response_speed", "prompt": "Answer quickly: What did you eat yesterday evening?", "target_s": 15},
+    {"id": "s4", "skill": "professional", "prompt": "Your manager asks why a task is late. Explain the reason politely and say when it will be finished.", "target_s": 45},
+    {"id": "s5", "skill": "pronunciation", "prompt": "Read this sentence aloud: “The development team will deploy the new version on Wednesday evening.”", "read_aloud": "The development team will deploy the new version on Wednesday evening.", "target_s": 10}
+  ]
+}

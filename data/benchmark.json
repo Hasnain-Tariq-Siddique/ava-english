@@ -1,0 +1,31 @@
+{
+ "_meta": {
+  "status": "draft",
+  "author": "Claude Code (original)",
+  "note": "Same 3 prompts on sprint days 1, 15, 30, 45, 60 (SPEC §4F)."
+ },
+ "prompts": [
+  {
+   "id": "b_personal",
+   "type": "personal",
+   "prompt": "Describe your typical day, from the morning to the evening. Speak for about one minute."
+  },
+  {
+   "id": "b_opinion",
+   "type": "opinion",
+   "prompt": "Is it better to live in a big city or a small town? Give your opinion with reasons. Speak for about one minute."
+  },
+  {
+   "id": "b_explain",
+   "type": "explanation",
+   "prompt": "Explain how to do something you know well, step by step — for example cooking a dish or fixing a common problem at work. Speak for about one minute."
+  }
+ ],
+ "checkpoints": [
+  1,
+  15,
+  30,
+  45,
+  60
+ ]
+}

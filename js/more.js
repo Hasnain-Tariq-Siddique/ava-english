@@ -1,0 +1,476 @@
+// Feature screens: daily plan, lessons, words, drills, role-plays, placement, IELTS, ratings, weekly report.
+import { escapeHtml as esc, fluency, normWords, repeatMatches, similarity } from './check.js';
+import { addDays, today } from './store.js';
+import { MODES, checkAnswer, combineLevels, objectiveLevel, scoreIelts, speakingLevel } from './tutor.js';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const L = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+function view(ctx, html) { ctx.view.innerHTML = html; window.scrollTo(0, 0); }
+function back(ctx, label = '← Back', to = () => hub(ctx)) {
+  const b = document.createElement('button'); b.className = 'btn ghost small'; b.textContent = label; b.onclick = to;
+  ctx.view.prepend(b);
+}
+function say(ctx, text) { ctx.voice.stop(); ctx.voice.rate = ctx.S().rate; ctx.voice.pick(ctx.S().voiceURI); ctx.voice.say(text); }
+function sayThen(ctx, text) {
+  return new Promise(res => {
+    if (!ctx.voice.synth) return res();
+    say(ctx, text);
+    ctx.voice.onIdle = () => { ctx.voice.onIdle = null; res(); };
+  });
+}
+function drillDoneToday(ctx, kind) { return ctx.store.s.drills.some(d => d.kind === kind && d.at.slice(0, 10) === today()); }
+
+// ---------------------------------------------------------------- daily plan (home card)
+export function todayPlan(ctx) {
+  const st = ctx.store, D = ctx.DATA, day = st.sprintDay();
+  const level = st.level();
+  const focus = st.categoryCounts()[0]?.[0];
+  const topics = D.topics || [];
+  const notDone = topics.filter(t => !st.s.lessons[t.id]?.done && L.indexOf(t.cefr) <= L.indexOf(level) + 1);
+  const topic = notDone.find(t => focus && t.mistake_category === focus) || notDone[0] || topics[0];
+  const words = st.pickDaily('word', D.words || [], 8, level);
+  const chunks = st.pickDaily('chunk', D.chunks || [], 4, level);
+  const week = Math.ceil(Math.min(day, 60) / 7);
+  const rota = week <= 2 ? ['quick_fire', 'chunks', 'shadowing', 'urdu'] : week <= 4 ? ['f432', 'chunks', 'quick_fire', 'urdu']
+    : week <= 6 ? ['roleplay', 'f432', 'chunks', 'shadowing'] : ['f432', 'roleplay', 'quick_fire', 'chunks'];
+  const k = (day - 1) % rota.length;
+  const drills = [...rota.slice(k), ...rota.slice(0, k)].slice(0, 2);
+  const benchDue = (D.benchmark?.checkpoints || []).filter(c => c <= day).slice(-1)[0];
+  const benchNeeded = benchDue && !st.s.benchmarks.some(b => b.day === benchDue);
+  const spoken = (st.s.days[today()]?.speakS || 0) / 60;
+  return { day, level, focus, topic, words, chunks, drills, benchNeeded, benchDue, revision: day % 3 === 0,
+    tasks: [
+      { id: 'talk', label: `Speak ${st.s.profile.goalMin} min with Ava`, done: spoken >= st.s.profile.goalMin, go: () => ctx.go('talk') },
+      topic && { id: 'lesson', label: `Lesson: ${topic.title}`, done: st.s.lessons[topic.id]?.at?.slice(0, 10) === today(), go: () => lesson(ctx, topic) },
+      { id: 'words', label: '8 new words', done: words.length > 0 && words.every(w => (st.s.vocab[w.id]?.used || 0) > 0), go: () => wordsView(ctx) },
+      ...drills.map(d => ({ id: d, label: DRILLS[d].title, done: drillDoneToday(ctx, DRILLS[d].kind), go: () => DRILLS[d].run(ctx) })),
+      st.dueMistakes().length && { id: 'review', label: `${st.dueMistakes().length} corrections to practise${day % 3 === 0 ? ' (revision day)' : ''}`, done: false, go: () => ctx.practiceCards() },
+      benchNeeded && { id: 'bench', label: `Day ${benchDue} benchmark recording`, done: false, go: () => benchmark(ctx) },
+    ].filter(Boolean) };
+}
+
+export function renderPlan(ctx, el) {
+  if (!ctx.DATA.topics) return;
+  const p = todayPlan(ctx);
+  const done = p.tasks.filter(t => t.done).length;
+  el.innerHTML = `<div class="card"><div class="row"><div class="grow"><h2>Today · Day ${Math.min(p.day, 60)} of 60</h2>
+    <div class="muted small">${done}/${p.tasks.length} done${p.focus ? ` · focus: ${esc((ctx.DATA.RULES[p.focus] || ctx.DATA.RULES.other).title)}` : ''}</div></div>
+    <span class="pill">${esc(p.level)}</span></div>
+    ${p.tasks.map((t, i) => `<button class="task ${t.done ? 'done' : ''}" data-i="${i}"><span class="tick">${t.done ? '✓' : ''}</span><span class="grow">${esc(t.label)}</span><span class="muted">›</span></button>`).join('')}</div>`;
+  el.querySelectorAll('.task').forEach(b => (b.onclick = () => p.tasks[+b.dataset.i].go()));
+}
+
+// ---------------------------------------------------------------- practice hub
+export function hub(ctx) {
+  ctx.setCleanup(null); ctx.setTab('practice');
+  const st = ctx.store, due = st.dueMistakes().length;
+  const tile = (id, icon, title, sub) => `<button class="tile" id="${id}"><span class="ic">${icon}</span><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></button>`;
+  view(ctx, `<h1>Practice</h1>
+    ${due ? `<div class="card"><div class="row"><div class="grow"><h2>${due} corrections due</h2><div class="muted small">Say them right, then make your own</div></div><button class="btn small primary" id="due">Start</button></div></div>` : ''}
+    <h2 style="margin-top:18px">Learn</h2><div class="tiles">
+      ${tile('les', '📘', 'Lessons', `${Object.values(st.s.lessons).filter(l => l.done).length}/${(ctx.DATA.topics || []).length} done`)}
+      ${tile('wd', '🔤', 'Words of the day', '8 new words')}
+      ${tile('pl', '🎯', 'Placement test', st.s.assessments.some(a => a.kind === 'placement') ? `Level ${st.level()}` : 'Find your level')}
+      ${tile('ie', '🎓', 'IELTS speaking', 'Mock test · band estimate')}</div>
+    <h2 style="margin-top:18px">Speak</h2><div class="tiles">
+      ${tile('rp', '🎭', 'Role-plays', 'Interview, client call, shop…')}
+      ${tile('md', '🧑‍🏫', 'Talk modes', 'Strict, coach, examiner…')}</div>
+    <h2 style="margin-top:18px">Fluency drills</h2><div class="tiles">
+      ${Object.entries(DRILLS).map(([k, d]) => tile('dr_' + k, d.icon, d.title, d.sub)).join('')}
+      ${tile('bm', '📍', 'Benchmark', 'Day 1/15/30/45/60 recording')}</div>`);
+  if (due) $('due').onclick = () => ctx.practiceCards();
+  $('les').onclick = () => lessons(ctx);
+  $('wd').onclick = () => wordsView(ctx);
+  $('pl').onclick = () => placement(ctx);
+  $('ie').onclick = () => ielts(ctx);
+  $('rp').onclick = () => roleplays(ctx);
+  $('md').onclick = () => talkStart(ctx, true);
+  $('bm').onclick = () => benchmark(ctx);
+  for (const k of Object.keys(DRILLS)) $('dr_' + k).onclick = () => DRILLS[k].run(ctx);
+}
+
+// ---------------------------------------------------------------- talk start: mode + confidence rating
+function ratingHtml(prefix) {
+  const scale = (id, a, b) => `<div class="scale" id="${id}">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}">${n}</button>`).join('')}</div><div class="row muted small"><span class="grow">${a}</span><span>${b}</span></div>`;
+  return `<label>How nervous do you feel ${prefix}?</label>${scale('nv', 'calm', 'very nervous')}<label>How confident do you feel?</label>${scale('cf', 'not at all', 'very')}`;
+}
+function bindScales() {
+  const val = {};
+  for (const id of ['nv', 'cf']) $(id).querySelectorAll('button').forEach(b => (b.onclick = () => {
+    $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); val[id] = +b.dataset.v;
+  }));
+  return val;
+}
+
+export function talkStart(ctx, showModes = false) {
+  ctx.setTab('talk');
+  const st = ctx.store, rated = st.s.ratings.some(r => r.at.slice(0, 10) === today() && r.moment === 'before');
+  if (rated && !showModes) return ctx.talk({ mode: st.s.settings.mode || 'partner' });
+  view(ctx, `<h1>Before we talk</h1>
+    ${!rated ? `<div class="card">${ratingHtml('speaking English right now')}<p class="muted small">Tracked over time so you can see your confidence grow.</p></div>` : ''}
+    <div class="card"><h2>How should Ava teach today?</h2>${Object.entries(MODES).map(([k, m]) => `<button class="task" data-m="${k}"><span class="tick">${(st.s.settings.mode || 'partner') === k ? '●' : ''}</span><span class="grow"><b>${esc(m.title)}</b><br><span class="muted small">${esc(m.text)}</span></span></button>`).join('')}</div>`);
+  const val = rated ? {} : bindScales();
+  ctx.view.querySelectorAll('[data-m]').forEach(b => (b.onclick = () => {
+    if (!rated) {
+      if (!val.nv || !val.cf) return ctx.toast('Tap a number for both questions first');
+      st.s.ratings.push({ at: new Date().toISOString(), moment: 'before', nervous: val.nv, confident: val.cf });
+    }
+    st.s.settings.mode = b.dataset.m; st.save();
+    ctx.talk({ mode: b.dataset.m });
+  }));
+}
+
+export function afterSession(ctx, session, next) {
+  if (session.answers < 2) return next();
+  view(ctx, `<h1>Quick check</h1><div class="card">${ratingHtml('now, after speaking')}</div><button class="btn primary" id="ok">Save</button><button class="btn ghost" id="sk">Skip</button>`);
+  const val = bindScales();
+  $('ok').onclick = () => {
+    if (!val.nv || !val.cf) return ctx.toast('Tap a number for both');
+    ctx.store.s.ratings.push({ at: new Date().toISOString(), moment: 'after', nervous: val.nv, confident: val.cf }); ctx.store.save(); next();
+  };
+  $('sk').onclick = next;
+}
+
+// ---------------------------------------------------------------- role-plays
+function roleplays(ctx) {
+  view(ctx, `<h1>Role-plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
+    ${ctx.DATA.scenarios.map((s, i) => `<button class="task" data-i="${i}"><span class="tick">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
+  back(ctx);
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: ctx.DATA.scenarios[+b.dataset.i] })));
+}
+
+// ---------------------------------------------------------------- lessons
+function lessons(ctx) {
+  const st = ctx.store, lv = st.level();
+  view(ctx, `<h1>Lessons</h1><p class="muted">Grammar for speaking, A2–B1. Your level: <b>${esc(lv)}</b>. Lessons that fix your most frequent mistakes come first on the Today plan.</p>
+    ${ctx.DATA.topics.map((t, i) => { const p = st.s.lessons[t.id]; return `<button class="task ${p?.done ? 'done' : ''}" data-i="${i}"><span class="tick">${p?.done ? '✓' : esc(t.cefr)}</span><span class="grow"><b>${esc(t.title)}</b><br><span class="muted small">${p ? `last score ${p.score}%` : esc(t.objective)}</span></span><span class="muted">›</span></button>`; }).join('')}
+    <p class="muted small">Lesson texts are drafts written for this app (not copied) — tell us if something looks wrong.</p>`);
+  back(ctx);
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => lesson(ctx, ctx.DATA.topics[+b.dataset.i])));
+}
+
+function checkKey(ex, answer) {
+  const n = s => String(s || '').toLowerCase().replace(/[’]/g, "'").replace(/[.?!,]/g, ' ').replace(/\s+/g, ' ').trim();
+  return [ex.key, ...(ex.alt || [])].filter(Boolean).map(n).includes(n(answer));
+}
+
+function lesson(ctx, t) {
+  const gaps = [...t.exercises, ...t.assessment].filter(e => e.type !== 'speak');
+  const speaks = [...t.exercises, ...t.assessment].filter(e => e.type === 'speak');
+  view(ctx, `<p class="muted"><span class="pill">${esc(t.cefr)}</span> Lesson</p><h1>${esc(t.title)}</h1>
+    <div class="card"><div class="lbl2">Goal</div><p>${esc(t.objective)}</p>
+      <div class="lbl2">Explanation</div><p>${esc(t.explanation)}</p>
+      <details><summary class="muted small">Urdu mein samjhao</summary><p class="small">${esc(t.urdu_explanation)}</p></details></div>
+    <div class="card"><div class="lbl2">Examples — tap to hear</div>${t.examples.map((e, i) => `<button class="ex" data-i="${i}">🔊 ${esc(e)}</button>`).join('')}
+      <div class="lbl2">Common mistakes</div>${t.common_mistakes.map(m => `<p class="small"><span class="strike">${esc(m.wrong)}</span> → <span class="good">${esc(m.right)}</span></p>`).join('')}</div>
+    <div class="card"><div class="lbl2">Exercises</div>${gaps.map((e, i) => `<div class="exq"><div class="small">${i + 1}. ${esc(e.q)}</div><div class="typebar"><input data-g="${i}" autocomplete="off" autocapitalize="off"><span class="res" id="gr${i}"></span></div></div>`).join('')}
+      <button class="btn primary" id="chk" style="margin-top:12px">Check answers</button><div id="gsum" class="small"></div></div>
+    <div class="card"><div class="lbl2">Speak</div>${speaks.map((e, i) => `<div class="exq"><p>${esc(e.q)}</p><button class="btn" data-s="${i}">🎙 Answer by voice</button><div class="small" id="sr${i}"></div></div>`).join('')}</div>
+    <button class="btn primary" id="fin">Finish lesson</button>`);
+  back(ctx, '← Lessons', () => lessons(ctx));
+  ctx.view.querySelectorAll('.ex').forEach(b => (b.onclick = () => say(ctx, t.examples[+b.dataset.i])));
+  let gapScore = null, spoke = 0;
+  $('chk').onclick = () => {
+    let ok = 0;
+    gaps.forEach((e, i) => {
+      const v = ctx.view.querySelector(`[data-g="${i}"]`).value, good = checkKey(e, v); ok += good;
+      $('gr' + i).innerHTML = good ? '<span class="good">✓</span>' : `<span class="bad">✗</span> <span class="small">${esc(e.key)}</span>`;
+    });
+    gapScore = Math.round((ok / gaps.length) * 100);
+    $('gsum').innerHTML = `<p><b>${ok}/${gaps.length}</b> correct (${gapScore}%).</p>`;
+  };
+  ctx.setCleanup(() => ctx.stopListening?.());
+  ctx.view.querySelectorAll('[data-s]').forEach(b => (b.onclick = async () => {
+    const i = +b.dataset.s, out = $('sr' + i);
+    b.disabled = true;
+    const r = await ctx.listenOnce({ status: out, maxS: 60, pauseMs: 1800 });
+    b.disabled = false;
+    if (!r || !r.text) return;
+    out.innerHTML = `I heard: “${esc(r.text)}”<br><span class="muted">Checking…</span>`;
+    try {
+      const c = await checkAnswer(ctx.api(), ctx.S().checkModel, r.text, speaks[i].q);
+      if (c.mistakes.length) ctx.store.addMistakes(null, c.mistakes);
+      spoke++;
+      out.innerHTML = `I heard: “${esc(r.text)}”<br>` + (c.mistakes.length
+        ? c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span>`).join('<br>') + '<br><span class="muted">Saved to your practice list.</span>'
+        : '<span class="good">✓ No clear mistakes.</span>');
+    } catch (e) { out.textContent = e.message; }
+  }));
+  $('fin').onclick = () => {
+    if (gapScore == null) return ctx.toast('Check your exercise answers first');
+    const done = gapScore >= 80 && spoke > 0;
+    ctx.store.s.lessons[t.id] = { at: new Date().toISOString(), score: gapScore, done: done || ctx.store.s.lessons[t.id]?.done || false };
+    ctx.store.save();
+    ctx.toast(done ? 'Lesson complete ✓' : 'Saved. To complete: 80% exercises + at least one spoken answer.', 3500);
+    lessons(ctx);
+  };
+}
+
+// ---------------------------------------------------------------- words of the day
+function wordsView(ctx) {
+  const st = ctx.store, words = st.pickDaily('word', ctx.DATA.words, 8, st.level());
+  view(ctx, `<h1>Words of the day</h1><p class="muted">Learn them, then use each one in your own spoken sentence. A word counts as learned only when you use it while speaking.</p>
+    ${words.map((w, i) => { const used = st.s.vocab[w.id]?.used > 0; return `<div class="card"><div class="row"><div class="grow"><span class="big">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)} · ${esc(w.level)}</span></div>${used ? '<span class="pill ok">used ✓</span>' : ''}</div>
+      <p>${esc(w.meaning)}</p><p class="muted small">Urdu: ${esc(w.urdu)} · say: <b>${esc(w.stress)}</b></p>
+      <p class="small">“${esc(w.example)}”</p>
+      <div class="row"><button class="btn small" data-h="${i}">🔊 Hear</button><button class="btn small primary" data-u="${i}">🎙 Use it in a sentence</button></div><div class="small" id="wr${i}"></div></div>`; }).join('')}`);
+  back(ctx);
+  ctx.setCleanup(() => ctx.stopListening?.());
+  ctx.view.querySelectorAll('[data-h]').forEach(b => (b.onclick = () => { const w = words[+b.dataset.h]; say(ctx, `${w.word}. ${w.example}`); }));
+  ctx.view.querySelectorAll('[data-u]').forEach(b => (b.onclick = async () => {
+    const i = +b.dataset.u, w = words[i], out = $('wr' + i);
+    const r = await ctx.listenOnce({ status: out, maxS: 30 });
+    if (!r || !r.text) return;
+    const stem = w.word.toLowerCase().replace(/e$/, '');
+    const used = normWords(r.text).some(x => x.startsWith(stem));
+    if (used) { st.s.vocab[w.id].used++; st.save(); }
+    out.innerHTML = `${used ? '<span class="good">✓ Used!</span>' : `<span class="bad">I didn't hear “${esc(w.word)}”.</span>`} “${esc(r.text)}”`;
+  }));
+}
+
+// ---------------------------------------------------------------- drills
+const DRILLS = {
+  quick_fire: { icon: '⚡', title: 'Quick-fire', sub: 'Start in 3 seconds', kind: 'quick_fire', run: ctx => ctx.quickFire() },
+  urdu: { icon: '🔄', title: 'Urdu → English', sub: 'Stop translating in your head', kind: 'urdu_to_english', run: ctx => ctx.urduDrill() },
+  chunks: { icon: '🧩', title: 'Chunks', sub: "Today's spoken phrases", kind: 'chunks', run: ctx => chunksDrill(ctx) },
+  f432: { icon: '⏱', title: '4 / 3 / 2', sub: 'Same story, faster', kind: 'four_three_two', run: ctx => f432(ctx) },
+  shadowing: { icon: '🔁', title: 'Shadowing', sub: 'Copy rhythm & words', kind: 'shadowing', run: ctx => shadowing(ctx) },
+  roleplay: { icon: '🎭', title: 'Role-play', sub: 'Real situations', kind: 'roleplay', run: ctx => roleplays(ctx) },
+};
+
+function drillShell(ctx, title, hint) {
+  view(ctx, `<p class="muted">${esc(title)}</p><div class="card center"><div class="muted small" id="n"></div><div class="big" id="q" style="font-size:20px"></div>
+    <div class="timer" id="t"></div><div class="state" id="s"></div><div id="r" class="small" style="text-align:left"></div></div>
+    <button class="btn" id="done" hidden>I'm done</button><p class="muted small">${esc(hint)}</p>`);
+  back(ctx, '← Stop', () => { ctx.stopListening?.(); hub(ctx); });
+  ctx.setCleanup(() => ctx.stopListening?.());
+}
+
+async function chunksDrill(ctx) {
+  const st = ctx.store, items = st.pickDaily('chunk', ctx.DATA.chunks, 4, st.level());
+  drillShell(ctx, '🧩 Chunks — say your own sentence using the phrase', 'A chunk counts only when you actually say it.');
+  let ok = 0;
+  for (let i = 0; i < items.length; i++) {
+    const c = items[i];
+    $('n').textContent = `${i + 1} / ${items.length} · ${c.category.replace(/_/g, ' ')}`; $('q').textContent = c.text; $('r').textContent = '';
+    await sayThen(ctx, c.text);
+    for (let tries = 0; tries < 2; tries++) {
+      const r = await ctx.listenOnce({ status: $('s'), maxS: 30 });
+      if (!r || !$('q')) return;
+      const used = similarity(c.text, r.text) > 0 && normWords(r.text).join(' ').includes(normWords(c.text).join(' '));
+      $('r').innerHTML = `${used ? '<span class="good">✓ Used.</span>' : '<span class="bad">I didn\'t hear the phrase.</span>'} “${esc(r.text)}”`;
+      if (used) { ok++; st.s.vocab[c.id].used++; st.save(); break; }
+    }
+    await sleep(1200);
+  }
+  st.addDrill('chunks', ok, { n: items.length });
+  $('q').textContent = `Done: ${ok}/${items.length} chunks used.`; $('s').textContent = ''; $('n').textContent = '';
+}
+
+async function f432(ctx) {
+  const p = todayPlan(ctx);
+  const topic = ['your daily routine', 'your job or studies', 'a problem you solved', 'your favourite place', 'your plans for this year'][p.day % 5];
+  drillShell(ctx, '⏱ 4 / 3 / 2', 'Tell the same thing three times: 4, 3, then 2 minutes. Try to be smoother and faster each round.');
+  const res = [];
+  for (const [i, secs] of [240, 180, 120].entries()) {
+    $('n').textContent = `Round ${i + 1} of 3 · topic`; $('q').textContent = topic; $('r').innerHTML = res.map((m, k) => `Round ${k + 1}: <b>${Math.round(m.wpm)}</b> words/min · ${m.fillersPerMin.toFixed(1)} fillers/min · ${m.longPauses} long pauses`).join('<br>');
+    await sayThen(ctx, `Round ${i + 1}. You have ${secs / 60} minutes. Start now.`);
+    $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
+    const t0 = performance.now();
+    const tick = setInterval(() => { if (!$('t')) return clearInterval(tick); const left = Math.max(0, secs - (performance.now() - t0) / 1000); $('t').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; if (left <= 0) { clearInterval(tick); ctx.finishListening?.(); } }, 250);
+    const r = await ctx.listenOnce({ status: $('s'), maxS: secs + 5, pauseMs: 4000 });
+    clearInterval(tick); $('done').hidden = true;
+    if (!r || !$('q')) return;
+    res.push(fluency(r.words || []));
+  }
+  const a = res[0], b = res[res.length - 1];
+  ctx.store.addDrill('four_three_two', Math.round(b.wpm), { rounds: res.map(m => ({ wpm: m.wpm, fillers: m.fillersPerMin, pauses: m.longPauses })) });
+  $('q').textContent = 'Finished!'; $('t').textContent = '';
+  $('r').innerHTML = res.map((m, k) => `Round ${k + 1}: <b>${Math.round(m.wpm)}</b> words/min · ${m.fillersPerMin.toFixed(1)} fillers/min · ${m.longPauses} long pauses`).join('<br>') +
+    `<p>${b.wpm > a.wpm ? `<span class="good">Faster by ${Math.round(b.wpm - a.wpm)} words/min.</span>` : 'Not faster this time — that is normal at first.'}</p>`;
+}
+
+async function shadowing(ctx) {
+  const items = [...ctx.DATA.shadowing].sort(() => Math.random() - 0.5).slice(0, 5);
+  const phones = ctx.S().headphones;
+  drillShell(ctx, '🔁 Shadowing', phones ? 'Headphones on: speak along with Ava.' : 'Listen, then repeat immediately with the same rhythm. (Turn on headphones mode in Settings to speak along.) Scores are approximate — no accent scoring.');
+  const scores = [];
+  for (let i = 0; i < items.length; i++) {
+    $('n').textContent = `${i + 1} / ${items.length}`; $('q').textContent = items[i]; $('r').textContent = '';
+    let r;
+    if (phones) { say(ctx, items[i]); r = await ctx.listenOnce({ status: $('s'), maxS: 20 }); }
+    else { await sayThen(ctx, items[i]); r = await ctx.listenOnce({ status: $('s'), maxS: 20 }); }
+    if (!r || !$('q')) return;
+    const m = repeatMatches(items[i], r.text);
+    scores.push(m.ratio);
+    $('r').innerHTML = `<b class="${m.ratio >= 0.8 ? 'good' : 'bad'}">${Math.round(m.ratio * 100)}% match</b>${m.missing.length ? ` · missed: ${esc(m.missing.slice(0, 5).join(', '))}` : ''}<br>I heard: “${esc(r.text)}”`;
+    await sleep(1500);
+  }
+  const avg = scores.reduce((a, b) => a + b, 0) / (scores.length || 1);
+  ctx.store.addDrill('shadowing', Math.round(avg * 100), {});
+  $('q').textContent = `Average match: ${Math.round(avg * 100)}%`; $('s').textContent = ''; $('n').textContent = '';
+}
+
+// ---------------------------------------------------------------- benchmark (day 1 / 15 / 30 / 45 / 60)
+async function benchmark(ctx) {
+  const st = ctx.store, day = st.sprintDay(), cps = ctx.DATA.benchmark.checkpoints;
+  const cp = cps.filter(c => c <= day).slice(-1)[0] || 1;
+  const prompts = ctx.DATA.benchmark.prompts.filter(p => !st.s.benchmarks.some(b => b.day === cp && b.promptId === p.id));
+  if (!prompts.length) { ctx.toast(`Day ${cp} benchmark already recorded. Next: day ${cps.find(c => c > day) || '—'}`, 3500); return ctx.go('progress'); }
+  drillShell(ctx, `📍 Day ${cp} benchmark`, 'Same 3 questions on days 1, 15, 30, 45 and 60 so you can see real progress.');
+  for (const [i, p] of prompts.entries()) {
+    $('n').textContent = `${i + 1} / ${prompts.length}`; $('q').textContent = p.prompt; $('r').textContent = '';
+    await sayThen(ctx, p.prompt);
+    $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
+    const r = await ctx.listenOnce({ status: $('s'), maxS: 100, pauseMs: 3500 });
+    $('done').hidden = true;
+    if (!r || !$('q')) return;
+    const f = fluency(r.words || []);
+    const metrics = { wpm: f.wpm, fillersPerMin: f.fillersPerMin, longPauses: f.longPauses, longestRunS: f.longestRunS, startS: r.startS, words: f.words };
+    const rec = { at: new Date().toISOString(), day: cp, promptId: p.id, text: r.text, metrics };
+    st.s.benchmarks.push(rec); st.save();
+    $('r').innerHTML = `Saved: ${Math.round(f.wpm)} words/min · ${f.fillersPerMin.toFixed(1)} fillers/min · ${f.longPauses} long pauses`;
+    checkAnswer(ctx.api(), ctx.S().checkModel, r.text, p.prompt).then(c => {
+      rec.metrics.errPer100 = f.words >= 20 && c.checked ? (c.mistakes.length / f.words) * 100 : null; st.save();
+    }).catch(() => {});
+    await sleep(1200);
+  }
+  $('q').textContent = 'Benchmark saved ✓ — see Progress.'; $('s').textContent = '';
+}
+
+// ---------------------------------------------------------------- placement
+async function placement(ctx) {
+  const B = ctx.DATA.placement, st = ctx.store;
+  const answers = {};
+  const mcq = (sec, title, intro, audio) => new Promise(res => {
+    view(ctx, `<p class="muted">Placement · ${esc(title)}</p><h1>${esc(title)}</h1><p class="muted">${esc(intro)}</p>
+      ${B[sec].map((it, i) => `<div class="card">${audio ? `<button class="btn small" data-a="${i}">▶ Play</button> ` : ''}<b>${i + 1}.</b> ${esc(it.q || `What does “${it.word}” mean?`)}
+        ${it.options.map((o, k) => `<button class="opt" data-q="${it.id}" data-k="${k}">${esc(o)}</button>`).join('')}</div>`).join('')}
+      <button class="btn primary" id="nx">Next →</button>`);
+    back(ctx, '← Stop test');
+    ctx.view.querySelectorAll('.opt').forEach(b => (b.onclick = () => {
+      ctx.view.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach(x => x.classList.toggle('on', x === b));
+      answers[b.dataset.q] = +b.dataset.k;
+    }));
+    if (audio) ctx.view.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => say(ctx, B[sec][+b.dataset.a].audio)));
+    $('nx').onclick = res;
+  });
+  view(ctx, `<h1>Placement test</h1><div class="card"><p>About 10 minutes: grammar, vocabulary, listening and 2 short speaking tasks.</p>
+    <p class="muted small">Skip a question if you don't know — a guess tells us less than a skip. One answer never decides your level. The result is an estimate, not an official certificate.</p></div>
+    <button class="btn primary" id="go">Start</button>`);
+  back(ctx);
+  await new Promise(r => ($('go').onclick = r));
+  await mcq('grammar', 'Grammar', 'Choose the correct word.');
+  await mcq('vocab', 'Vocabulary', 'Choose the meaning.');
+  await mcq('listening', 'Listening', 'Press ▶ Play, listen, then choose.', true);
+  const speakItems = B.speaking.filter(s => ['s1', 's2'].includes(s.id));
+  const samples = [];
+  for (const s of speakItems) {
+    drillShell(ctx, 'Placement · speaking', 'Speak naturally. Pause for 2–3 seconds or press “I\'m done” when you finish.');
+    $('q').textContent = s.prompt;
+    await sayThen(ctx, s.prompt);
+    $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
+    const r = await ctx.listenOnce({ status: $('s'), maxS: 90, pauseMs: 2500 });
+    if (!r) return hub(ctx);
+    const f = fluency(r.words || []);
+    $('s').textContent = 'Checking…';
+    let errs = null;
+    try { const c = await checkAnswer(ctx.api(), ctx.S().checkModel, r.text, s.prompt); if (c.checked && f.words >= 20) errs = (c.mistakes.length / f.words) * 100; if (c.mistakes.length) st.addMistakes(null, c.mistakes); } catch {}
+    samples.push({ wpm: f.wpm || (normWords(r.text).length / Math.max(1, r.speechMs / 60000)), errPer100: errs });
+  }
+  const sec = k => Object.fromEntries(B[k].filter(i => i.id in answers).map(i => [i.id, answers[i.id] === i.answer]));
+  const levels = { Grammar: objectiveLevel(B.grammar, sec('grammar')), Vocabulary: objectiveLevel(B.vocab, sec('vocab')),
+    Listening: objectiveLevel(B.listening, sec('listening')),
+    Speaking: samples.length ? speakingLevel({ wpm: samples.reduce((a, s) => a + s.wpm, 0) / samples.length,
+      errPer100: samples.some(s => s.errPer100 != null) ? samples.filter(s => s.errPer100 != null).reduce((a, s) => a + s.errPer100, 0) / samples.filter(s => s.errPer100 != null).length : null }) : null };
+  const c = combineLevels(Object.values(levels));
+  if (!c) { view(ctx, '<h1>Not enough answers</h1><p class="muted">Please answer more questions to get an estimate.</p>'); return back(ctx); }
+  st.s.assessments.push({ at: new Date().toISOString(), kind: 'placement', result: { ...c, sections: levels } }); st.save();
+  const mid = L.indexOf(c.cefr);
+  view(ctx, `<h1>Your level: ${esc(c.cefr)}</h1><p class="muted">Likely range ${esc(c.low)}–${esc(c.high)} · Estimated by an AI practice tool — not an official result. Retake after 30 days.</p>
+    <div class="card">${Object.entries(levels).map(([k, v]) => `<div class="row"><span class="grow">${esc(k)}</span><b>${esc(v || '—')}</b> ${v && L.indexOf(v) > mid ? '<span class="pill ok">stronger</span>' : v && L.indexOf(v) < mid ? '<span class="pill warn">work on this</span>' : ''}</div>`).join('')}</div>
+    <p class="muted small">Your lessons and words now match this level.</p><button class="btn primary" id="h">Done</button>`);
+  $('h').onclick = () => ctx.go('home');
+}
+
+// ---------------------------------------------------------------- IELTS speaking mock
+async function ielts(ctx) {
+  const I = ctx.DATA.ielts, k = Math.floor(Math.random() * I.part2.length);
+  view(ctx, `<h1>IELTS speaking mock</h1><div class="card"><p>Part 1: 4 short questions · Part 2: 1 minute to prepare, up to 2 minutes to talk · Part 3: 3 discussion questions. About 12 minutes.</p>
+    <p class="muted small">Estimated by an AI practice tool — not an official IELTS result. Pronunciation is not scored (it needs audio analysis this app does not do). Questions are original practice questions.</p></div>
+    <button class="btn primary" id="go">Start</button>`);
+  back(ctx);
+  await new Promise(r => ($('go').onclick = r));
+  const all = [];
+  const ask = async (label, q, opts) => {
+    drillShell(ctx, label, 'Answer naturally. Pause or press “I\'m done” when you finish.');
+    $('q').textContent = q;
+    await sayThen(ctx, q);
+    $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
+    const r = await ctx.listenOnce({ status: $('s'), ...opts });
+    if (!r) throw new Error('stopped');
+    all.push({ q, ...r });
+  };
+  try {
+    for (const q of I.part1[k % I.part1.length]) await ask('Part 1', q, { maxS: 45, pauseMs: 2000 });
+    const p2 = I.part2[k];
+    view(ctx, `<p class="muted">Part 2 · prepare</p><div class="card"><div class="big">${esc(p2.cue)}</div><p class="small">You should say:</p><ul>${p2.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="timer" id="t">1:00</div><p class="muted center small">Think and make notes. You will speak for up to 2 minutes.</p><button class="btn" id="sk">I'm ready</button>`);
+    await sayThen(ctx, 'You have one minute to prepare.');
+    await new Promise(res => { const t0 = performance.now(); const iv = setInterval(() => { const left = 60 - (performance.now() - t0) / 1000; if (!$('t')) { clearInterval(iv); return res(); } $('t').textContent = `0:${String(Math.max(0, Math.floor(left))).padStart(2, '0')}`; if (left <= 0) { clearInterval(iv); res(); } }, 250); $('sk').onclick = () => { clearInterval(iv); res(); }; });
+    await ask('Part 2', p2.cue + ' — please start speaking now.', { maxS: 125, pauseMs: 4000 });
+    for (const q of I.part3[k]) await ask('Part 3', q, { maxS: 75, pauseMs: 2500 });
+  } catch { return hub(ctx); }
+  view(ctx, '<h1>Scoring…</h1><p class="muted">The examiner model is reading your answers.</p>');
+  const words = all.flatMap(a => a.words || []);
+  const f = fluency(words);
+  const starts = all.map(a => a.startS).filter(x => x != null);
+  const note = `${Math.round(f.wpm)} words/min, ${f.longPauses} pauses over 2 s, ${f.fillersPerMin.toFixed(1)} fillers/min, average start ${starts.length ? (starts.reduce((a, b) => a + b, 0) / starts.length).toFixed(1) : '?'} s`;
+  const transcript = all.map(a => `Q: ${a.q}\nA: ${a.text}`).join('\n');
+  try {
+    const r = await scoreIelts(ctx.api(), ctx.S().checkModel, all.map(a => a.text).join(' '), note);
+    ctx.store.s.assessments.push({ at: new Date().toISOString(), kind: 'ielts', result: r }); ctx.store.save();
+    const name = { fluency_coherence: 'Fluency & coherence', lexical_resource: 'Vocabulary (lexical resource)', grammar_range_accuracy: 'Grammar range & accuracy' };
+    view(ctx, `<h1>Estimated band: ${r.estimate ?? '—'}</h1><p class="muted">Likely range ${r.range ? r.range.join('–') : '—'} · Estimated by an AI practice tool — not an official IELTS result. Not yet checked against human-rated answers, so treat it as rough.</p>
+      ${Object.entries(r.criteria).map(([k2, c]) => `<div class="card"><div class="row"><b class="grow">${esc(name[k2])}</b><span class="stat" style="font-size:22px">${c.band ?? '—'}</span></div><p class="small">${esc(c.reason)}</p>${c.quotes.map(q => `<p class="small muted">“${esc(q)}”</p>`).join('')}</div>`).join('')}
+      <div class="card"><b>Pronunciation</b><p class="small muted">${esc(r.pronunciation)}</p></div>
+      <div class="card"><b>Measured by the app</b><p class="small">${esc(note)}</p></div>
+      ${r.tips.length ? `<div class="card"><b>Next steps</b>${r.tips.map(t => `<p class="small">• ${esc(t)}</p>`).join('')}</div>` : ''}
+      <details class="card"><summary>Your answers</summary><pre class="small" style="white-space:pre-wrap">${esc(transcript)}</pre></details>
+      <button class="btn primary" id="h">Done</button>`);
+    $('h').onclick = () => hub(ctx);
+  } catch (e) { view(ctx, `<h1>Could not score</h1><p>${esc(e.message)}</p>`); back(ctx); }
+}
+
+// ---------------------------------------------------------------- progress extras
+export function progressExtra(ctx, el) {
+  const st = ctx.store, w = st.weekly();
+  const delta = (a, b, unit = '', better = 'up') => {
+    if (a == null || b == null || !b) return '';
+    const d = a - b; if (Math.abs(d) < 0.05) return '';
+    const good = better === 'up' ? d > 0 : d < 0;
+    return ` <span class="${good ? 'good' : 'bad'} small">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(unit ? 0 : 1)}${unit}</span>`;
+  };
+  const tw = w.thisWeek, lw = w.lastWeek;
+  const catsT = Object.entries(tw.cats).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const level = [...st.s.assessments].reverse().find(a => a.kind === 'placement');
+  const ie = [...st.s.assessments].reverse().find(a => a.kind === 'ielts');
+  const days = [...new Set(st.s.benchmarks.map(b => b.day))].sort((a, b) => a - b);
+  const avg = (d, k) => { const v = st.s.benchmarks.filter(b => b.day === d).map(b => b.metrics[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const ratings = st.s.ratings.slice(-10);
+  el.innerHTML = `<div class="card"><h2>This week vs last week</h2>
+      <div class="row"><span class="grow">Minutes spoken</span><b>${tw.min.toFixed(0)}</b>${delta(tw.min, lw.min, '')}</div>
+      <div class="row"><span class="grow">Answers</span><b>${tw.answers}</b></div>
+      <div class="row"><span class="grow">Speed (words/min)</span><b>${tw.wpm ? Math.round(tw.wpm) : '—'}</b>${delta(tw.wpm, lw.wpm, '', 'up')}</div>
+      ${catsT.length ? `<div class="lbl2">Mistakes this week (last week)</div>${catsT.map(([c, n]) => `<div class="row small"><span class="grow">${esc((ctx.DATA.RULES[c] || ctx.DATA.RULES.other).title)}</span><b>${n}</b>&nbsp;<span class="muted">(${lw.cats[c] || 0})</span></div>`).join('')}` : '<p class="muted small">No mistakes recorded this week yet.</p>'}
+      <p class="muted small">Improvement = the same mistake types getting fewer while you keep speaking.</p></div>
+    <div class="card"><h2>Level</h2>${level ? `<p><span class="stat">${esc(level.result.cefr)}</span> <span class="muted small">range ${esc(level.result.low)}–${esc(level.result.high)} · ${esc(level.at.slice(0, 10))} · estimate</span></p>` : '<p class="muted">Take the placement test (Practice tab).</p>'}
+      ${ie ? `<p>IELTS speaking estimate: <b>${ie.result.estimate ?? '—'}</b> <span class="muted small">(${esc(ie.at.slice(0, 10))}, not official)</span></p>` : ''}</div>
+    <div class="card"><h2>Benchmark — proof of progress</h2>${days.length ? `<table class="tbl"><tr><th></th>${days.map(d => `<th>Day ${d}</th>`).join('')}</tr>
+      ${[['wpm', 'Words/min'], ['longPauses', 'Pauses > 2 s'], ['fillersPerMin', 'Fillers/min'], ['startS', 'Start (s)'], ['longestRunS', 'Longest run (s)'], ['errPer100', 'Errors/100 words']]
+        .map(([k, n]) => `<tr><td>${n}</td>${days.map(d => { const v = avg(d, k); return `<td>${v == null ? '—' : v.toFixed(1)}</td>`; }).join('')}</tr>`).join('')}</table>`
+      : '<p class="muted">Not recorded yet — do the Day 1 benchmark in Practice.</p>'}</div>
+    <div class="card"><h2>Confidence</h2>${ratings.length ? ratings.map(r => `<div class="row small"><span class="grow">${esc(r.at.slice(5, 10))} ${esc(r.moment)}</span><span>nervous ${r.nervous}/5 · confident ${r.confident}/5</span></div>`).join('') : '<p class="muted">Rated before and after each talk session.</p>'}</div>`;
+}

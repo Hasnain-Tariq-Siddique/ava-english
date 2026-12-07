@@ -118,3 +118,49 @@ test('checkAnswer keeps only verified mistakes', async () => {
   const mock = await checkAnswer(new MockApi(), 'm', 'Yesterday I go to office and meet my manager.');
   assert.equal(mock.mistakes.length, 2);
 });
+
+import { ieltsRound, scoreIelts, objectiveLevel, combineLevels, speakingLevel } from '../js/tutor.js';
+import { readFileSync } from 'node:fs';
+
+test('IELTS rounding to half bands', () => {
+  assert.equal(ieltsRound(6.125), 6); assert.equal(ieltsRound(6.25), 6.5); assert.equal(ieltsRound(6.6), 6.5); assert.equal(ieltsRound(6.75), 7);
+});
+
+test('IELTS: criteria with unverifiable quotes are not scored', async () => {
+  const r = await scoreIelts(new MockApi(), 'm', 'I go to office every day. It is very busy.', 'x');
+  assert.equal(r.criteria.grammar_range_accuracy.band, null);
+  assert.equal(r.criteria.fluency_coherence.band, 6);
+  assert.equal(r.estimate, 6);             // (6 + 5.5) / 2 = 5.75 → 6
+  assert.match(r.pronunciation, /not scored/);
+});
+
+test('placement levels', () => {
+  const items = [['a', 'A1'], ['b', 'A1'], ['c', 'A2'], ['d', 'A2'], ['e', 'B1'], ['f', 'B1'], ['g', 'B2']].map(([id, level]) => ({ id, level }));
+  assert.equal(objectiveLevel(items, { a: 1, b: 1, c: 1, d: 1, e: 0, f: 0, g: 1 }), 'A2');
+  assert.equal(speakingLevel({ wpm: 70, errPer100: 15 }), 'A2');
+  assert.deepEqual(combineLevels(['B1', 'A2', 'C1', 'B1']), { cefr: 'B1', low: 'A2', high: 'B1' });
+});
+
+test('store: daily words stable, used-in-speech, weekly, backup restore keeps key', () => {
+  const mem = new Map(); const stg = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const s = new Store(stg);
+  const pool = JSON.parse(readFileSync(new URL('../data/words.json', import.meta.url))).words;
+  const a = s.pickDaily('word', pool, 8, 'A2');
+  assert.equal(a.length, 8); assert.deepEqual(s.pickDaily('word', pool, 8, 'A2').map(w => w.id), a.map(w => w.id));
+  s.s.settings.apiKey = 'secret';
+  const backup = s.exportJson();
+  assert.ok(!backup.includes('secret'));
+  s.addTurn({ text: 'x', reply: '', speakS: 120, wpm: 90 });
+  assert.equal(Math.round(s.weekly().thisWeek.min), 2);
+  s.importJson(backup);
+  assert.equal(s.s.settings.apiKey, 'secret');
+  assert.throws(() => s.importJson('{"x":1}'), /not an Ava backup/);
+});
+
+test('all data files load and topics have exercises with keys', () => {
+  const topics = JSON.parse(readFileSync(new URL('../data/topics.json', import.meta.url)));
+  assert.ok(topics.length >= 10);
+  for (const t of topics) for (const e of [...t.exercises, ...t.assessment]) if (e.type !== 'speak') assert.ok(e.key, t.id);
+  for (const n of ['scenarios', 'ielts', 'placement', 'benchmark', 'shadowing', 'chunks'])
+    JSON.parse(readFileSync(new URL(`../data/${n}.json`, import.meta.url)));
+});

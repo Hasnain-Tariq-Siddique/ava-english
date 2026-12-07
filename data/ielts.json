@@ -1,0 +1,24 @@
+{
+  "_meta": {"status": "draft", "author": "Claude Code (original questions; not copied from any test)", "note": "IELTS-style speaking practice. Results are AI estimates, not official IELTS results."},
+  "part1": [
+    ["Let's talk about where you live. Do you live in a house or a flat?", "What do you like most about your area?", "Is there anything you would like to change about it?", "Do you think you will live there for a long time?"],
+    ["Let's talk about your work or studies. What do you do?", "Why did you choose this work or subject?", "What is the most difficult part of it?", "What would you like to do in the future?"],
+    ["Let's talk about free time. What do you usually do at the weekend?", "Do you prefer spending free time alone or with others?", "Has the way you spend free time changed since you were a child?", "Is there a new hobby you would like to try?"],
+    ["Let's talk about food. What kind of food do you like?", "Do you often cook at home?", "Is there any food you didn't like as a child but like now?", "Do people in your country eat out a lot?"],
+    ["Let's talk about technology. How often do you use your phone?", "What apps do you use the most?", "Do you think people spend too much time on their phones?", "What technology would you like to learn more about?"]
+  ],
+  "part2": [
+    {"cue": "Describe a person who has helped you in your life.", "points": ["who this person is", "how you know them", "what they did to help you", "and explain why this help was important to you"]},
+    {"cue": "Describe a skill you learned that you are proud of.", "points": ["what the skill is", "when and how you learned it", "how often you use it", "and explain why you are proud of it"]},
+    {"cue": "Describe a place you visited that you would like to visit again.", "points": ["where it is", "when you went there", "what you did there", "and explain why you would like to go back"]},
+    {"cue": "Describe a time when you had to solve a difficult problem.", "points": ["what the problem was", "when it happened", "how you solved it", "and explain how you felt afterwards"]},
+    {"cue": "Describe a piece of technology you find very useful.", "points": ["what it is", "how you got it", "how you use it", "and explain why it is useful for you"]}
+  ],
+  "part3": [
+    ["Why do some people find it hard to ask others for help?", "Do you think family or friends give better advice? Why?", "How has the way people help each other changed in recent years?"],
+    ["Is it better to learn a skill from a teacher or by yourself online?", "Which skills will be most important for young people in the future?", "Should schools teach more practical skills?"],
+    ["Why do people like to travel to new places?", "How does tourism change a city?", "Do you think people will travel more or less in the future?"],
+    ["What makes some problems difficult to solve?", "Is it better to solve problems alone or in a team?", "How do companies teach employees to solve problems?"],
+    ["How has technology changed the way people communicate?", "Are there any disadvantages of depending on technology?", "What technology do you think will change our lives most in the next 20 years?"]
+  ]
+}

@@ -23,6 +23,13 @@ export const defaultState = () => ({
   turns: [],       // last 300: { at, text, reply, wpm, mistakes:[ids] }
   mistakes: [],    // { id, at, original, correct, corrected, natural, category, explanation, source, repeatOk, practiceOk, due, step, fixed }
   drills: [],      // { at, kind, score, detail }
+  sprintStart: '', // first day of the 60-day fluency sprint
+  lessons: {},     // { topicId: { at, score, done } }
+  vocab: {},       // { id: { kind:'word'|'chunk', added:'YYYY-MM-DD', used:0, step, due } }
+  daily: {},       // { 'YYYY-MM-DD': { words:[ids], chunks:[ids] } }
+  ratings: [],     // { at, moment:'before'|'after', nervous, confident }
+  assessments: [], // { at, kind:'placement'|'ielts', result }
+  benchmarks: [],  // { at, day, promptId, text, metrics }
 });
 
 export class Store {
@@ -94,6 +101,66 @@ export class Store {
   addDrill(kind, score, detail) {
     this.s.drills.push({ at: new Date().toISOString(), kind, score, detail });
     if (this.s.drills.length > 500) this.s.drills.shift();
+    this.save();
+  }
+
+  sprintDay(d = today()) {
+    if (!this.s.sprintStart) { this.s.sprintStart = d; this.save(); }
+    return Math.round((new Date(d + 'T12:00:00') - new Date(this.s.sprintStart + 'T12:00:00')) / 864e5) + 1;
+  }
+
+  // the same new items all day; never repeats an item already introduced
+  pickDaily(kind, pool, n, level = 'B1', d = today()) {
+    const day = (this.s.daily[d] ||= { words: [], chunks: [] });
+    const key = kind === 'word' ? 'words' : 'chunks';
+    if (day[key].length >= n) return day[key].slice(0, n).map(id => pool.find(p => p.id === id)).filter(Boolean);
+    const L = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], max = L.indexOf(level) + 1;
+    const fresh = pool.filter(p => !this.s.vocab[p.id] && L.indexOf(p.level || 'A2') <= max)
+      .sort((a, b) => L.indexOf(a.level || 'A2') - L.indexOf(b.level || 'A2') || a.id.localeCompare(b.id));
+    for (const p of fresh.slice(0, n - day[key].length)) {
+      this.s.vocab[p.id] = { kind, added: d, used: 0, step: 0, due: addDays(d, 1) };
+      day[key].push(p.id);
+    }
+    this.save();
+    return day[key].map(id => pool.find(p => p.id === id)).filter(Boolean);
+  }
+
+  markUsed(text, pool) {
+    const low = ' ' + String(text).toLowerCase().replace(/[^a-z' ]/g, ' ') + ' ';
+    const hit = [];
+    for (const [id, v] of Object.entries(this.s.vocab)) {
+      const item = pool.find(p => p.id === id);
+      if (!item) continue;
+      const t = (item.word || item.text || '').toLowerCase().replace(/[^a-z' ]/g, ' ').trim();
+      if (!t) continue;
+      const stem = t.split(' ').length === 1 ? t.replace(/e$/, '') : t;
+      if (low.includes(' ' + stem) ) { v.used++; hit.push(item.word || item.text); }
+    }
+    if (hit.length) this.save();
+    return hit;
+  }
+
+  level() {
+    const a = [...this.s.assessments].reverse().find(x => x.kind === 'placement');
+    return a?.result?.cefr || 'B1';
+  }
+
+  weekly(d = today()) {
+    const sum = (from, to) => {
+      let s = 0, ans = 0, ws = 0, wn = 0;
+      for (let k = from; k <= to; k++) { const x = this.s.days[addDays(d, -k)]; if (x) { s += x.speakS; ans += x.answers; ws += x.wpmSum; wn += x.wpmN; } }
+      return { min: s / 60, answers: ans, wpm: wn ? ws / wn : null };
+    };
+    const inRange = (m, from, to) => m.at.slice(0, 10) >= addDays(d, -to) && m.at.slice(0, 10) <= addDays(d, -from);
+    const cats = (from, to) => { const c = {}; for (const m of this.s.mistakes) if (inRange(m, from, to)) c[m.category] = (c[m.category] || 0) + 1; return c; };
+    return { thisWeek: { ...sum(0, 6), cats: cats(0, 6) }, lastWeek: { ...sum(7, 13), cats: cats(7, 13) } };
+  }
+
+  importJson(text) {
+    const j = JSON.parse(text);
+    if (j.version !== 1 || !j.profile) throw new Error('This is not an Ava backup file.');
+    const key = this.s.settings.apiKey;
+    this.s = { ...defaultState(), ...j, settings: { ...defaultState().settings, ...j.settings, apiKey: key } };
     this.save();
   }
 
