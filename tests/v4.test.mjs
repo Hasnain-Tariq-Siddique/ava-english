@@ -95,3 +95,45 @@ test('screen text has no machine-looking signs', () => {
   assert.match(t, /2 to 3/);
   assert.match(t, /Office and business/);
 });
+
+import { Groq, stripThink } from '../js/groq.js';
+test('free limit on one model: the next best model answers at once, no error for the learner', async () => {
+  const used = [];
+  const fetchImpl = async (url, opt) => {
+    if (url.endsWith('/models')) return new Response(JSON.stringify({ data: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant', 'whisper-large-v3'].map(id => ({ id })) }));
+    const b = JSON.parse(opt.body); used.push(b.model);
+    if (b.model === 'llama-3.3-70b-versatile') return new Response('{"error":{"message":"Rate limit reached for tokens per day"}}', { status: 429, headers: { 'retry-after': '3600' } });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }));
+  };
+  const g = new Groq('k', { fetchImpl });
+  const r = await g.chatJson([{ role: 'user', content: 'x' }], { kind: 'chat' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(used, ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b']);
+  await g.chatJson([{ role: 'user', content: 'y' }], { kind: 'chat' });
+  assert.equal(used.at(-1), 'openai/gpt-oss-120b');   // the used-up model rests until its limit resets
+});
+
+test('hidden model reasoning is never shown or spoken', () => {
+  assert.equal(stripThink('<think>plan the answer</think>Hi there!'), 'Hi there!');
+  assert.equal(stripThink('<think>still thinking'), '');
+  assert.equal(stripThink('Hello'), 'Hello');
+});
+
+import { OfflineCoach, queueCheck } from '../js/offline.js';
+test('offline coach: asks for more on short answers, reacts, never repeats a follow-up, moves topic', () => {
+  let i = 0; const rnd = () => ((i++ * 0.37) % 1);
+  const c = new OfflineCoach({ title: 'Food I love', q: 'What is your favourite food?' }, rnd);
+  assert.match(c.opener('Ali'), /Ali.*food i love.*favourite food/i);
+  assert.match(c.reply('Biryani'), /say a little more/);
+  const seen = new Set();
+  for (let k = 0; k < 3; k++) { const r = c.reply('I love biryani because my mother makes it every Sunday'); const q = r.split(/(?<=[.!?]) /).pop(); assert.ok(!seen.has(q)); seen.add(q); }
+  assert.match(c.reply('It is spicy and we eat it with raita at home'), /something new/);
+  assert.notEqual(c.topic.title, 'Food I love');
+});
+
+test('offline answers wait for their corrections', () => {
+  const st = new Store(mem());
+  queueCheck(st, 'I go to office yesterday', 'What did you do?');
+  assert.equal(st.s.pending.length, 1);
+  assert.equal(st.s.pending[0].lang, 'en');
+});

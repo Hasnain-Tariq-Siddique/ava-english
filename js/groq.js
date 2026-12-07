@@ -34,11 +34,14 @@ async function check(r) {
 }
 
 // ---- model choice (pure, unit-tested) ----
-const CHAT_PREF = ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant',
-  'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'qwen/qwen3-32b', 'gemma2-9b-it'];
-const CHECK_PREF = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b', 'qwen/qwen3-32b',
-  'meta-llama/llama-4-maverick-17b-128e-instruct', 'llama-3.1-8b-instant', 'gemma2-9b-it'];
-const STT_PREF = ['whisper-large-v3-turbo', 'whisper-large-v3', 'distil-whisper-large-v3-en'];
+// Best first. Every model has its own free daily limit, so when one is used up the next one takes over:
+// in practice the learner never hits a wall.
+const CHAT_PREF = ['llama-3.3-70b-versatile', 'moonshotai/kimi-k2-instruct-0905', 'moonshotai/kimi-k2-instruct', 'openai/gpt-oss-120b',
+  'meta-llama/llama-4-maverick-17b-128e-instruct', 'qwen/qwen3-32b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct',
+  'llama-3.1-8b-instant', 'gemma2-9b-it'];
+const CHECK_PREF = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'moonshotai/kimi-k2-instruct-0905', 'moonshotai/kimi-k2-instruct',
+  'openai/gpt-oss-20b', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'qwen/qwen3-32b', 'llama-3.1-8b-instant', 'gemma2-9b-it'];
+const STT_PREF = ['whisper-large-v3', 'whisper-large-v3-turbo', 'distil-whisper-large-v3-en'];
 const NOT_CHAT = /whisper|tts|playai|orpheus|guard|prompt-guard|embed|compound|vision-only|safeguard/i;
 
 export function pickModels(ids, avoid = []) {
@@ -46,6 +49,24 @@ export function pickModels(ids, avoid = []) {
   const chatty = ids.filter(id => !NOT_CHAT.test(id) && !avoid.includes(id));
   const pick = pref => pref.find(ok) || chatty[0] || null;
   return { chat: pick(CHAT_PREF), check: pick(CHECK_PREF), stt: STT_PREF.find(ok) || ids.find(i => /whisper/i.test(i)) || null };
+}
+
+// hidden reasoning some models print first (<think> … </think>) is never shown or spoken
+export function stripThink(t) {
+  const s = String(t);
+  const open = s.indexOf('<think>');
+  if (open < 0) return s.trimStart();
+  const close = s.indexOf('</think>', open);
+  return close < 0 ? s.slice(0, open).trimStart() : (s.slice(0, open) + s.slice(close + 8)).trimStart();
+}
+
+// Whisper sometimes "hears" these on silence or noise; never treat them as the learner's words
+const PHANTOM = /^(thank you( (so much|very much|for watching|for listening))?|thanks for watching|you|bye|okay|so|subtitles by.*|.+)[.!]?$/i;
+export function isPhantom(text, segments = []) {
+  const t = String(text || '').trim();
+  if (!t) return true;
+  const quiet = segments.length > 0 && segments.every(s => (s.no_speech_prob ?? 0) > 0.75);
+  return quiet || (PHANTOM.test(t) && segments.every(s => (s.no_speech_prob ?? 0) > 0.3 || (s.avg_logprob ?? 0) < -0.7));
 }
 
 export function extractJson(text) {
@@ -78,6 +99,8 @@ export class Groq {
   constructor(key, { fetchImpl = globalThis.fetch.bind(globalThis), models = {}, onModels = null } = {}) {
     this.key = key; this.fetch = fetchImpl; this.models = { ...models }; this.onModels = onModels;
     this.bad = new Set();
+    this.ids = null;              // models this key can use
+    this.limited = new Map();     // model → time its free limit resets
     this.noExtras = new Set();   // models that rejected reasoning/json params
   }
 
@@ -90,7 +113,20 @@ export class Groq {
   async listModels() {
     const r = await check(await this.fetch(`${BASE}/models`, { headers: this.headers(false) }));
     const j = await r.json();
-    return (j.data || []).filter(m => m.active !== false).map(m => m.id);
+    this.ids = (j.data || []).filter(m => m.active !== false).map(m => m.id);
+    return this.ids;
+  }
+
+  avoid() {
+    const now = Date.now();
+    for (const [m, t] of this.limited) if (t <= now) this.limited.delete(m);
+    return [...this.bad, ...this.limited.keys()];
+  }
+
+  // the best model for this job that is not used up right now
+  best(kind) {
+    if (!this.ids) return this.models[kind];
+    return pickModels(this.ids, this.avoid())[kind] || this.models[kind];
   }
 
   // Called when the key is entered and whenever a model fails: choose the best models this key can use.
@@ -105,14 +141,21 @@ export class Groq {
 
   async testKey() { return this.discover(); }
 
-  async withModel(kind, fn) {
-    if (!this.models[kind]) await this.discover();
-    try { return await fn(this.models[kind]); }
+  async withModel(kind, fn, tries = 4) {
+    if (!this.models[kind] || !this.ids) { try { await this.discover(); } catch (e) { if (!this.models[kind]) throw e; } }
+    const model = this.best(kind);
+    try { return await fn(model); }
     catch (e) {
-      if (!isModelProblem(e)) throw e;
-      this.bad.add(this.models[kind]);          // switch to the next best model and retry once
-      await this.discover();
-      return fn(this.models[kind]);
+      if (e?.name === 'AbortError' || tries <= 1) throw e;
+      if (e instanceof ApiError && e.status === 429) {
+        // this model's free limit is used up: rest it and move on to the next best model at once
+        this.limited.set(model, Date.now() + Math.max(60, Math.min(e.retryAfter || 0, 24 * 3600)) * 1000);
+        if (this.best(kind) === model) throw e;
+        return this.withModel(kind, fn, tries - 1);
+      }
+      if (isModelProblem(e)) { this.bad.add(model); await this.discover(); return this.withModel(kind, fn, tries - 1); }
+      if (e instanceof ApiError && e.status >= 500) { await new Promise(r => setTimeout(r, 400)); return fn(model); }
+      throw e;
     }
   }
 
@@ -148,7 +191,7 @@ export class Groq {
       const r = await check(await this.fetch(`${BASE}/audio/transcriptions`, { method: 'POST', headers: this.headers(false), body: fd }));
       const j = await r.json();
       return { text: (j.text || '').trim(), words: j.words || [], language: j.language, ms: performance.now() - t0,
-        noSpeech: (j.segments || []).length > 0 && (j.segments || []).every(s => (s.no_speech_prob ?? 0) > 0.6) };
+        noSpeech: isPhantom(j.text, j.segments) };
     });
   }
 
@@ -159,11 +202,15 @@ export class Groq {
       const reader = r.body.getReader();
       const dec = new TextDecoder();
       const st = {};
-      let full = '';
+      let full = '', raw = '';
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
-        for (const d of parseSse(dec.decode(value, { stream: true }), st)) { full += d; onDelta?.(d, full); }
+        for (const d of parseSse(dec.decode(value, { stream: true }), st)) {
+          raw += d;
+          const clean = stripThink(raw);
+          if (clean.length > full.length) { const piece = clean.slice(full.length); full = clean; onDelta?.(piece, full); }
+        }
         if (st.done) break;
       }
       return full;
@@ -175,7 +222,7 @@ export class Groq {
       const r = await this.post('/chat/completions', model, { messages, temperature, max_completion_tokens: maxTokens,
         response_format: { type: 'json_object' } }, signal);
       const j = await r.json();
-      return extractJson(j.choices?.[0]?.message?.content || '{}');
+      return extractJson(stripThink(j.choices?.[0]?.message?.content || '{}'));
     });
   }
 }

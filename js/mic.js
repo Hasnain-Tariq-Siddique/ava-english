@@ -9,7 +9,7 @@ class Tap extends AudioWorkletProcessor {
 registerProcessor('tap', Tap);`;
 
 export class Mic {
-  constructor({ onStart, onEnd, onLevel, pauseMs = 1100, maxS = 90 } = {}) {
+  constructor({ onStart, onEnd, onLevel, pauseMs = 1500, maxS = 90 } = {}) {
     this.onStart = onStart; this.onEnd = onEnd; this.onLevel = onLevel;
     this.seg = new Segmenter({ endSilenceMs: pauseMs, maxUtteranceS: maxS });
     this.muted = true;

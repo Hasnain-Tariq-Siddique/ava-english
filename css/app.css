@@ -377,3 +377,8 @@ details > summary::after { content: ''; margin-left: auto; width: 9px; height: 9
 details[open] > summary::after { transform: rotate(-135deg); }
 .back { display: inline-flex; align-items: center; gap: 2px; }
 .back .i { width: 20px; height: 20px; }
+.offnote { font-size: 13.5px; color: var(--muted); background: var(--bg2); border-radius: 12px; padding: 9px 12px; margin-top: 6px; }
+.offbar { border: 1.5px solid var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--card)); }
+.offbar p { margin-bottom: 0; }
+.callbar.three { grid-template-columns: repeat(3, 1fr); }
+span.chip { display: inline-flex; align-items: center; }

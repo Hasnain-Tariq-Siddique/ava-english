@@ -11,6 +11,7 @@ import * as ielts2 from './ielts2.js';
 import * as program from './program.js';
 import { watch as watchIcons, svg } from './icons.js';
 import * as langs from './langs.js';
+import * as offline from './offline.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
 
@@ -141,6 +142,7 @@ const ctx = {
   store, voice, api, S, toast, fail, esc, go, listenOnce, ensureMic, MOCK, STT_PROMPT, DATA: {},
   get view() { return $view; },
   get mic() { return mic; },
+  releaseMic() { try { mic?.close(); } catch {} mic = null; },
   setCleanup(f) { cleanup?.(); cleanup = f; },
   setTab(tab) { currentTab = tab; [...$tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); },
   addXp: n => feat.addXp(ctx, n),
@@ -288,7 +290,7 @@ function home() {
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
-    ${updateBanner()}
+    ${updateBanner()}${offline.offlineBanner()}
     ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) + sc.html : ''}
     ${topicCard}
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🔁</span><span class="grow"><b>Continue: ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
@@ -361,6 +363,12 @@ async function autoBackup(force = false) {
 // opts: { mode, scenario, topic, resume (a saved conversation), opener }
 async function talk(opts = {}) {
   cleanup?.(); cleanup = null;
+  // no internet: keep practising with the phone's own speech recognition and voice
+  if (offline.isOffline()) {
+    if (langs.langOf(store.s) !== 'en') toast(`Talks in ${langs.lang(store.s).name} need internet. Practising English offline for now.`, 5000);
+    syncVoiceLang('en');
+    return offline.offlineTalk(ctx, { topic: opts.topic });
+  }
   ctx.setTab('talk');
   document.body.classList.add('incall');
   const rec = opts.resume || null;
@@ -398,7 +406,7 @@ async function talk(opts = {}) {
     scenario: scen?.title || null, sc: scen ? { title: scen.title, icon: scen.icon, role: scen.role, goal: scen.goal, opener: scen.opener } : null,
     topic, lang: code, mode };
   // what Ava remembers of this talk (the last lines of a resumed one too)
-  const history = session.lines.slice(-12).map(l => l.who === 'me' ? { role: 'user', content: `<learner>${safeTag(l.text)}</learner>` } : { role: 'assistant', content: l.text });
+  const history = session.lines.slice(-24).map(l => l.who === 'me' ? { role: 'user', content: `<learner>${safeTag(l.text)}</learner>` } : { role: 'assistant', content: l.text });
   const focus = store.categoryCounts()[0]?.[0];
   const level = () => (code === store.lang ? store.level() : langs.langLevel(store.s, code));
   const sysPrompt = () => [systemPrompt({ name: store.s.profile.name, focus, mode, scenario: scen, level: level(), field: store.s.profile.field, lang: L.name, topic }),
@@ -472,8 +480,8 @@ async function talk(opts = {}) {
     let buf = '';
     voice.onStart = () => alive && setState('speaking');
     try {
-      const full = await api().chatStream([{ role: 'system', content: sysPrompt() }, ...history.slice(-12), { role: 'user', content: instruction }],
-        { temperature: 0.7, maxTokens: 160, signal: abort.signal,
+      const full = await api().chatStream([{ role: 'system', content: sysPrompt() }, ...history.slice(-24), { role: 'user', content: instruction }],
+        { temperature: 0.8, maxTokens: 400, signal: abort.signal,
           onDelta: (d, all) => { setAva(ava, all); scroll(); buf += d; const [done, rest] = splitSentences(buf); buf = rest; done.forEach(sayAva); } });
       if (buf.trim()) sayAva(buf);
       history.push({ role: 'assistant', content: full.trim() }); session.lines.push({ who: 'ava', text: full.trim() });
@@ -500,7 +508,7 @@ async function talk(opts = {}) {
     feat.addXp(ctx, 2 + speechMs / 10000, 'answer');
     const q = lastQuestion();
     history.push({ role: 'user', content: `<learner>${safeTag(text)}</learner>` });
-    const msgs = [{ role: 'system', content: sysPrompt() }, ...history.slice(-12)];
+    const msgs = [{ role: 'system', content: sysPrompt() }, ...history.slice(-24)];
     const a = api();
     abort = new AbortController();
     // 1) instant, verified correction (AI proposes, code checks): spoken before Ava's reply when it is ready in time
@@ -523,7 +531,7 @@ async function talk(opts = {}) {
     const gate = Promise.race([checkP, new Promise(r => setTimeout(r, 1500))]).then(release);
     voice.onStart = () => alive && setState('speaking');
     try {
-      const full = await a.chatStream(msgs, { temperature: 0.7, maxTokens: 160, signal: abort.signal,
+      const full = await a.chatStream(msgs, { temperature: 0.8, maxTokens: 400, signal: abort.signal,
         onDelta: (d, all) => {
           setAva(ava, all); scroll(); buf += d;
           const [done, rest] = splitSentences(buf); buf = rest;
@@ -534,6 +542,10 @@ async function talk(opts = {}) {
       session.lines.push({ who: 'ava', text: full.trim() });
       turn.reply = full.trim(); store.save();
     } catch (e) {
+      if (e.name !== 'AbortError' && (offline.isNetworkError(e) || e?.status === 429) && alive) {
+        persist(); toast(e?.status === 429 ? 'Every free AI model is busy right now. Carrying on with offline practice.' : 'The internet dropped. Carrying on with offline practice.', 5000);
+        cleanup?.(); cleanup = null; return offline.offlineTalk(ctx, { topic });
+      }
       if (e.name !== 'AbortError') {
         setAva(ava, 'Sorry, I could not answer that. Please say it again.');
         fail(e, () => respond(text, 0, null));
@@ -552,7 +564,7 @@ async function talk(opts = {}) {
     if (voice.busy) voice.stop();
     setState('thinking', 'Writing down…', '');
     try {
-      const t = await api().transcribe(r.audio, sttOpts);
+      const t = await api().transcribe(r.audio, { ...sttOpts, prompt: (speakable(lastQuestion()).slice(-220) + (en ? ' ' + STT_PROMPT : '')).trim() || undefined });   // Ava's question helps it hear the answer
       if (!t.text || t.noSpeech || normWords(t.text).length === 0) { hint.textContent = ''; toast('I didn\'t catch that, say it again'); return listen(); }
       await respond(t.text, r.speechMs, t.words);
     } catch (e) { fail(e); listen(); }
@@ -899,7 +911,7 @@ function settings() {
       <label for="voice">Ava's voice</label><select id="voice">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option>Default</option>'}</select>
       <label for="rate">Speaking speed: <span id="rv">${s.rate.toFixed(2)}</span></label><input id="rate" type="range" min="0.6" max="1.3" step="0.05" value="${s.rate}">
       <button class="btn small" id="tv" style="margin-top:10px">🔊 Test voice</button>
-      <label for="pause">Wait before Ava answers</label><select id="pause">${[[800, 'Quick (0.8 s)'], [1100, 'Normal (1.1 s)'], [1600, 'Patient (1.6 s)'], [2200, 'Very patient (2.2 s)']].map(([v, l]) => `<option value="${v}" ${v === s.pauseMs ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <label for="pause">Wait before Ava answers</label><select id="pause">${[[1000, 'Quick (1 s)'], [1500, 'Normal (1.5 s)'], [2000, 'Patient (2 s)'], [2800, 'Very patient (3 s)']].map(([v, l]) => `<option value="${v}" ${v === s.pauseMs ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <label class="row"><input type="checkbox" id="hp" ${s.headphones ? 'checked' : ''}> I use headphones (interrupt Ava just by talking)</label>
       <button class="btn primary" id="save" style="margin-top:14px">Save changes</button></div>
     <div class="sect">Connection</div>
@@ -1002,6 +1014,7 @@ function settings() {
 async function boot() {
   watchIcons(document.body);
   if (!S().ui3) { S().theme = 'light'; S().ui3 = true; store.save(); }   // v3 design: light by default
+  if (!S().ui4) { const m = { 800: 1000, 1100: 1500, 1600: 2000, 2200: 2800 }; S().pauseMs = m[S().pauseMs] || S().pauseMs || 1500; S().ui4 = true; store.save(); }   // v4: learners get more time to think
   applyTheme();
   const load = async f => (await fetch(`data/${f}.json`)).json();
   try {
@@ -1026,6 +1039,10 @@ async function boot() {
   $tabs.hidden = false;
   go('home');
   autoBackup();
+  // answers spoken offline get their corrections as soon as the phone is online
+  offline.checkPending(ctx);
+  window.addEventListener('online', () => { offline.checkPending(ctx); if (currentTab === 'home') go('home'); });
+  window.addEventListener('offline', () => { if (currentTab === 'home') go('home'); });
   if (isNative && S().reminder) setReminder(true, S().reminderTime || '20:00').catch(() => {});   // re-arm after a reboot (no boot permission)
   // check once in the background; show the Update banner on Home if a newer build exists
   checkForUpdate().then(u => { if (u?.available && currentTab === 'home') go('home'); });

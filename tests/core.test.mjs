@@ -37,7 +37,10 @@ test('VAD: one utterance, ends after the pause, trailing silence trimmed', () =>
 
 test('VAD: short thinking pause does not end the turn; patient setting allows longer', () => {
   const a = cat(noise(0.5), speech(1.5), noise(1.4), speech(1.5), noise(2.6));
-  assert.deepEqual(run(new Segmenter({ endSilenceMs: 1100 }), a).map(e => e.type), ['start', 'end', 'start', 'end']);
+  assert.deepEqual(run(new Segmenter({ endSilenceMs: 1100, shortExtraMs: 0 }), a).map(e => e.type), ['start', 'end', 'start', 'end']);
+  // a few words, then a pause to think: the default waits a little longer and keeps it one answer
+  const b = cat(noise(0.5), speech(1.0), noise(1.7), speech(2.0), noise(2.6));
+  assert.deepEqual(run(new Segmenter(), b).map(e => e.type), ['start', 'end']);
   assert.deepEqual(run(new Segmenter({ endSilenceMs: 1800 }), a).map(e => e.type), ['start', 'end']);
 });
 
@@ -233,9 +236,9 @@ import { pickModels, extractJson } from '../js/groq.js';
 
 test('model choice: best available for this key, never a non-chat model', () => {
   const ids = ['whisper-large-v3-turbo', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'meta-llama/llama-guard-4-12b', 'playai-tts'];
-  assert.deepEqual(pickModels(ids), { chat: 'openai/gpt-oss-20b', check: 'openai/gpt-oss-120b', stt: 'whisper-large-v3-turbo' });
+  assert.deepEqual(pickModels(ids), { chat: 'openai/gpt-oss-120b', check: 'openai/gpt-oss-120b', stt: 'whisper-large-v3-turbo' });
   assert.equal(pickModels(['some-new-model', 'whisper-large-v3']).chat, 'some-new-model');
-  assert.equal(pickModels(ids, ['openai/gpt-oss-20b']).chat, 'openai/gpt-oss-120b');
+  assert.equal(pickModels(ids, ['openai/gpt-oss-120b']).chat, 'openai/gpt-oss-20b');
 });
 
 test('self-healing: a model that is "not available" is replaced automatically', async () => {

@@ -18,7 +18,7 @@ export const defaultState = () => ({
   version: 1,
   profile: { name: '', goalMin: 30, createdAt: today() },
   // models: chosen automatically from what the user's key can use ({ chat, check, stt })
-  settings: { apiKey: '', models: {}, voiceURI: '', rate: 1.0, pauseMs: 1100, headphones: false, theme: 'light' },
+  settings: { apiKey: '', models: {}, voiceURI: '', rate: 1.0, pauseMs: 1500, headphones: false, theme: 'light' },
   days: {},        // { 'YYYY-MM-DD': { speakS, answers, wpmSum, wpmN } }
   turns: [],       // last 300: { at, text, reply, wpm, mistakes:[ids] }
   mistakes: [],    // { id, at, original, correct, corrected, natural, category, explanation, source, repeatOk, practiceOk, due, step, fixed }
@@ -182,7 +182,7 @@ export class Store {
       if (Array.isArray(v) ? Array.isArray(j[k]) : obj(v) ? obj(j[k]) : typeof j[k] === typeof v) clean[k] = j[k];
     }
     const set = obj(j.settings) ? j.settings : {};
-    const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1100, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'light',
+    const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1500, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'light',
       voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: set.fixMode === 'show' ? 'show' : 'speak', reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
     this.s = { ...d, ...clean, version: 1, profile: { ...d.profile, ...j.profile }, settings: { ...this.s.settings, ...safe } };
     this.save();

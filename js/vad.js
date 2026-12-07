@@ -6,7 +6,8 @@ export const FRAME = 480; // 30 ms
 
 export const DEFAULTS = {
   startMs: 180,        // voiced time inside the window needed to start a turn
-  endSilenceMs: 1100,  // pause that ends the learner's turn
+  endSilenceMs: 1500,  // pause that ends the learner's turn
+  shortExtraMs: 500,   // after only a few words people stop to think: wait a little longer
   prerollMs: 300,
   minSpeechMs: 350,
   maxUtteranceS: 90,
@@ -81,7 +82,8 @@ export class Segmenter {
     if (v) { this.speechMs += 30; this.silenceMs = 0; } else { this.silenceMs += 30; }
     const totalS = (this.buf.length * 30) / 1000;
     let endedBy = null;
-    if (this.silenceMs >= c.endSilenceMs) endedBy = 'silence';
+    const need = c.endSilenceMs + (this.speechMs < 1500 ? c.shortExtraMs : 0);
+    if (this.silenceMs >= need) endedBy = 'silence';
     else if (totalS >= c.maxUtteranceS) endedBy = 'max_length';
     if (!endedBy) return null;
     return this.finish(endedBy);
