@@ -1,17 +1,193 @@
 {
-  "_meta": {"status": "draft", "author": "Claude Code (original)", "note": "Role-play scenarios and a job-interview question bank (SPEC §4 communication / social / job interviews)."},
-  "scenarios": [
-    {"id": "interview_hr", "title": "Job interview — HR round", "icon": "💼", "role": "a friendly but professional HR interviewer at a software company", "goal": "Answer clearly with examples. Use situation – action – result.", "opener": "Hello, thanks for coming in today. Could you start by telling me a little about yourself?"},
-    {"id": "interview_behavioural", "title": "Job interview — behavioural", "icon": "🧭", "role": "a hiring manager asking behavioural questions (conflict, failure, teamwork, pressure) and one follow-up each", "goal": "Tell short stories: situation, what YOU did, the result, what you learned.", "opener": "Tell me about a time you had a disagreement with a colleague. What happened?"},
-    {"id": "interview_tech", "title": "Job interview — technical / cloud", "icon": "☁️", "role": "a senior cloud engineer interviewing a DevOps/cloud candidate; ask about Linux, networking, CI/CD, Docker, Kubernetes, AWS/Azure, troubleshooting", "goal": "Explain technical ideas simply and in order. Say when you're not sure.", "opener": "Let's start simple. Can you explain what happens when you type a website address into a browser?"},
-    {"id": "standup", "title": "Daily stand-up meeting", "icon": "🗓", "role": "a team lead running a short daily stand-up; ask what they did yesterday, what they'll do today, any blockers, then one follow-up", "goal": "Short, clear updates: yesterday, today, blockers.", "opener": "Good morning everyone. Let's go round — what did you work on yesterday?"},
-    {"id": "client_call", "title": "Client call — a delay", "icon": "📞", "role": "a slightly unhappy client whose project is late; you want a reason, a new date and reassurance", "goal": "Stay calm and polite, apologise once, explain, give a plan.", "opener": "Hi, thanks for joining. I have to be honest, I'm not happy that the release is late again. What's going on?"},
-    {"id": "small_talk", "title": "Small talk with a new colleague", "icon": "☕", "role": "a friendly new colleague at the coffee machine making small talk", "goal": "Keep it light, ask questions back, share a little about yourself.", "opener": "Hi! I don't think we've met — I just joined the team this week. How long have you been here?"},
-    {"id": "shop", "title": "Returning something at a shop", "icon": "🛍", "role": "a shop assistant; the customer wants to return a phone charger that stopped working", "goal": "Explain the problem politely and ask for what you want.", "opener": "Hello, how can I help you today?"},
-    {"id": "doctor", "title": "At the doctor", "icon": "🩺", "role": "a calm doctor asking about symptoms, how long, and daily habits", "goal": "Describe how you feel and answer clearly.", "opener": "Good morning, please have a seat. What brings you in today?"},
-    {"id": "phone_booking", "title": "Booking by phone", "icon": "☎️", "role": "a restaurant receptionist taking a table booking by phone", "goal": "Give date, time, number of people, and ask one question.", "opener": "Good evening, Karachi Grill, how can I help you?"},
-    {"id": "debate_wfh", "title": "Debate: work from home", "icon": "⚖️", "role": "a friendly debate partner who argues that working from the office is better than working from home; challenge each point politely with one counter-argument", "goal": "Defend your opinion with reasons and examples; respond to counter-arguments.", "opener": "I'll be honest — I think people work much better in the office. Why would anyone prefer working from home?"},
-    {"id": "debate_phones", "title": "Debate: phones for children", "icon": "📱", "role": "a debate partner who believes children under 14 should not have smartphones; give one counter-argument to each point", "goal": "Give a clear opinion, reasons and examples; agree or disagree politely.", "opener": "In my view, children under fourteen shouldn't have smartphones at all. Do you agree?"},
-    {"id": "disagree", "title": "Disagreeing politely in a meeting", "icon": "🤝", "role": "a colleague who strongly suggests moving the whole system to a new tool next week", "goal": "Disagree politely, give reasons, suggest an alternative.", "opener": "I think we should move everything to the new tool next week. It's clearly better. Don't you agree?"}
-  ]
+ "_meta": {
+  "status": "draft",
+  "author": "Claude Code (original)",
+  "note": "Role-play scenarios and a job-interview question bank (SPEC §4 communication / social / job interviews)."
+ },
+ "scenarios": [
+  {
+   "id": "interview_hr",
+   "title": "Job interview — HR round",
+   "icon": "💼",
+   "role": "a friendly but professional HR interviewer at a software company",
+   "goal": "Answer clearly with examples. Use situation – action – result.",
+   "opener": "Hello, thanks for coming in today. Could you start by telling me a little about yourself?"
+  },
+  {
+   "id": "interview_behavioural",
+   "title": "Job interview — behavioural",
+   "icon": "🧭",
+   "role": "a hiring manager asking behavioural questions (conflict, failure, teamwork, pressure) and one follow-up each",
+   "goal": "Tell short stories: situation, what YOU did, the result, what you learned.",
+   "opener": "Tell me about a time you had a disagreement with a colleague. What happened?"
+  },
+  {
+   "id": "interview_tech",
+   "title": "Job interview — technical / cloud",
+   "icon": "☁️",
+   "role": "a senior cloud engineer interviewing a DevOps/cloud candidate; ask about Linux, networking, CI/CD, Docker, Kubernetes, AWS/Azure, troubleshooting",
+   "goal": "Explain technical ideas simply and in order. Say when you're not sure.",
+   "opener": "Let's start simple. Can you explain what happens when you type a website address into a browser?"
+  },
+  {
+   "id": "standup",
+   "title": "Daily stand-up meeting",
+   "icon": "🗓",
+   "role": "a team lead running a short daily stand-up; ask what they did yesterday, what they'll do today, any blockers, then one follow-up",
+   "goal": "Short, clear updates: yesterday, today, blockers.",
+   "opener": "Good morning everyone. Let's go round — what did you work on yesterday?"
+  },
+  {
+   "id": "client_call",
+   "title": "Client call — a delay",
+   "icon": "📞",
+   "role": "a slightly unhappy client whose project is late; you want a reason, a new date and reassurance",
+   "goal": "Stay calm and polite, apologise once, explain, give a plan.",
+   "opener": "Hi, thanks for joining. I have to be honest, I'm not happy that the release is late again. What's going on?"
+  },
+  {
+   "id": "small_talk",
+   "title": "Small talk with a new colleague",
+   "icon": "☕",
+   "role": "a friendly new colleague at the coffee machine making small talk",
+   "goal": "Keep it light, ask questions back, share a little about yourself.",
+   "opener": "Hi! I don't think we've met — I just joined the team this week. How long have you been here?"
+  },
+  {
+   "id": "shop",
+   "title": "Returning something at a shop",
+   "icon": "🛍",
+   "role": "a shop assistant; the customer wants to return a phone charger that stopped working",
+   "goal": "Explain the problem politely and ask for what you want.",
+   "opener": "Hello, how can I help you today?"
+  },
+  {
+   "id": "doctor",
+   "title": "At the doctor",
+   "icon": "🩺",
+   "role": "a calm doctor asking about symptoms, how long, and daily habits",
+   "goal": "Describe how you feel and answer clearly.",
+   "opener": "Good morning, please have a seat. What brings you in today?"
+  },
+  {
+   "id": "phone_booking",
+   "title": "Booking by phone",
+   "icon": "☎️",
+   "role": "a restaurant receptionist taking a table booking by phone",
+   "goal": "Give date, time, number of people, and ask one question.",
+   "opener": "Good evening, Karachi Grill, how can I help you?"
+  },
+  {
+   "id": "debate_wfh",
+   "title": "Debate: work from home",
+   "icon": "⚖️",
+   "role": "a friendly debate partner who argues that working from the office is better than working from home; challenge each point politely with one counter-argument",
+   "goal": "Defend your opinion with reasons and examples; respond to counter-arguments.",
+   "opener": "I'll be honest — I think people work much better in the office. Why would anyone prefer working from home?"
+  },
+  {
+   "id": "debate_phones",
+   "title": "Debate: phones for children",
+   "icon": "📱",
+   "role": "a debate partner who believes children under 14 should not have smartphones; give one counter-argument to each point",
+   "goal": "Give a clear opinion, reasons and examples; agree or disagree politely.",
+   "opener": "In my view, children under fourteen shouldn't have smartphones at all. Do you agree?"
+  },
+  {
+   "id": "disagree",
+   "title": "Disagreeing politely in a meeting",
+   "icon": "🤝",
+   "role": "a colleague who strongly suggests moving the whole system to a new tool next week",
+   "goal": "Disagree politely, give reasons, suggest an alternative.",
+   "opener": "I think we should move everything to the new tool next week. It's clearly better. Don't you agree?"
+  },
+  {
+   "id": "ielts_part1",
+   "title": "IELTS Speaking — Part 1",
+   "icon": "🎓",
+   "role": "a calm, neutral IELTS speaking examiner doing Part 1: short questions about home, work, study, hobbies. Ask one question at a time, 4-6 questions per topic, then change topic. Do not give feedback during the test.",
+   "goal": "Give full answers (2-3 sentences) with a reason or example. Avoid one-word answers.",
+   "opener": "Good morning. My name is Ava and I will be your examiner today. Can you tell me your full name, please? And do you work or are you a student?"
+  },
+  {
+   "id": "ielts_part2",
+   "title": "IELTS Speaking — Part 2 (long turn)",
+   "icon": "🗒",
+   "role": "an IELTS examiner doing Part 2. Give the learner a cue card topic with 4 bullet points, tell them they have one minute to think and should speak for up to two minutes, then ask one or two short follow-up questions.",
+   "goal": "Speak for close to 2 minutes. Cover every bullet point. Use past tenses and linking words.",
+   "opener": "Now I am going to give you a topic. Describe a skill you learned that you are proud of. You should say what the skill is, when and how you learned it, who helped you, and explain why you are proud of it. You can think for a moment, then please start speaking."
+  },
+  {
+   "id": "ielts_part3",
+   "title": "IELTS Speaking — Part 3 (discussion)",
+   "icon": "💬",
+   "role": "an IELTS examiner doing Part 3: abstract discussion questions about society and the future, asking the learner to compare, speculate and justify. Push for longer, deeper answers.",
+   "goal": "Give opinions with reasons, compare past and present, and speculate about the future.",
+   "opener": "Let us talk about learning in general. Do you think people learn better from teachers or from the internet nowadays?"
+  },
+  {
+   "id": "meet_neighbour",
+   "title": "Meeting a new neighbour abroad",
+   "icon": "🏡",
+   "role": "a friendly British neighbour who has just met the learner in the hallway of their new building. Ask about them, share local tips, invite them for tea.",
+   "goal": "Introduce yourself, ask questions back, and accept or decline an invitation politely.",
+   "opener": "Oh hello! You must be the new person in flat 4. I am Sarah. When did you move in?"
+  },
+  {
+   "id": "restaurant",
+   "title": "Ordering at a restaurant",
+   "icon": "🍽",
+   "role": "a waiter at a busy restaurant in London. Take the order, mention the specials, deal with a small problem (one dish is not available), and bring the bill.",
+   "goal": "Order clearly, ask about the menu, and handle a change politely.",
+   "opener": "Good evening, welcome! Have you got a reservation, or is it a table for one?"
+  },
+  {
+   "id": "airport",
+   "title": "At the airport — check-in and immigration",
+   "icon": "✈️",
+   "role": "an airline check-in agent, and later an immigration officer, asking normal travel questions: purpose of the trip, length of stay, luggage, address.",
+   "goal": "Answer travel questions clearly and confidently. Ask for help if you don't understand.",
+   "opener": "Good morning. Can I see your passport and ticket, please? Where are you flying to today?"
+  },
+  {
+   "id": "bank",
+   "title": "Opening a bank account",
+   "icon": "🏦",
+   "role": "a bank officer helping the learner open an account. Ask for documents, explain account types, and answer questions about fees and cards.",
+   "goal": "Ask clear questions about fees and documents, and confirm what you understood.",
+   "opener": "Hello, how can I help you today? Are you looking to open a new account?"
+  },
+  {
+   "id": "landlord",
+   "title": "Talking to the landlord",
+   "icon": "🔑",
+   "role": "a slightly busy landlord. The learner calls about a problem in the flat (the AC or water heater is broken) and wants it fixed soon. Make excuses at first.",
+   "goal": "Explain the problem, be polite but firm, and agree a clear date for the repair.",
+   "opener": "Hello, this is Mr Khan speaking. Who is this, please?"
+  },
+  {
+   "id": "complaint",
+   "title": "Making a complaint",
+   "icon": "📦",
+   "role": "a customer service agent for an online shop. The learner received a damaged or wrong product. Follow company procedure, ask for an order number, offer options.",
+   "goal": "Explain the problem clearly, stay polite, and get a refund or replacement.",
+   "opener": "Thank you for calling customer support, my name is Ava. How can I help you today?"
+  },
+  {
+   "id": "salary",
+   "title": "Asking for a raise",
+   "icon": "💰",
+   "role": "a fair but careful manager. The learner asks for a salary raise. Ask why they deserve it, mention budget limits, and negotiate.",
+   "goal": "Give 2-3 achievements as evidence, stay calm, and agree on a next step.",
+   "opener": "Come in, have a seat. You wanted to talk to me about something?"
+  },
+  {
+   "id": "presentation",
+   "title": "Giving a short presentation",
+   "icon": "📊",
+   "role": "a friendly meeting chair. Ask the learner to present a short update or idea (2 minutes) to the team, then ask two follow-up questions.",
+   "goal": "Use signposting: first, next, finally. Speak clearly and handle questions.",
+   "opener": "Okay everyone, let us begin. Our next speaker will give us a short update. Whenever you are ready, please go ahead."
+  }
+ ]
 }

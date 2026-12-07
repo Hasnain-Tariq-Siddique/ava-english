@@ -2,7 +2,7 @@
  "_meta": {
   "status": "draft",
   "author": "Claude Code (original)",
-  "note": "Same 3 prompts on sprint days 1, 15, 30, 45, 60 (SPEC §4F)."
+  "note": "Same 3 prompts on program days 1, 14, 28, 42, 56, 70, 84 (SPEC §4F)."
  },
  "prompts": [
   {

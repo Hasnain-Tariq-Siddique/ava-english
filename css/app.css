@@ -214,3 +214,22 @@ body.incall #view { padding-bottom: calc(12px + var(--safe-b)); }
 .cb:active, .li:active, .btn:active { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { *, .orb { animation: none !important; transition: none !important; } }
 :focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
+
+/* ===== 12-week plan ===== */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg2); color: var(--fg); padding: 8px 14px; font-size: 14px; font-weight: 600; }
+.chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.seg button small { font-weight: 400; opacity: .8; }
+.today { margin-top: 6px; }
+.today .pct { font-size: 22px; font-weight: 800; color: var(--accent2); }
+.segbar { display: flex; gap: 5px; margin: 10px 0 2px; }
+.segbar span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.segbar span.on { background: var(--accent2); }
+.today .list { margin-top: 4px; }
+.li.step.done .grow b { color: var(--muted); text-decoration: line-through; }
+.li.step.done .ic { background: var(--ok); color: #fff; font-weight: 800; }
+.li.solo { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+.weeks { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin: 12px 0 4px; }
+.weeks span { text-align: center; font-size: 11px; padding: 6px 0; border-radius: 6px; background: var(--bg2); color: var(--muted); }
+.weeks span.on { background: var(--accent2); color: #062; font-weight: 700; }
+.weeks span.cur { background: var(--accent); color: #fff; font-weight: 800; }

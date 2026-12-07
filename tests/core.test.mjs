@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Segmenter, FRAME, SR } from '../js/vad.js';
 import { encodeWav, resample } from '../js/wav.js';
 import { fixWords, fluency, repeatMatches, similarity, stripFillers, verifyMistake } from '../js/check.js';
@@ -120,7 +121,6 @@ test('checkAnswer keeps only verified mistakes', async () => {
 });
 
 import { ieltsRound, scoreIelts, objectiveLevel, combineLevels, speakingLevel } from '../js/tutor.js';
-import { readFileSync } from 'node:fs';
 
 test('IELTS rounding to half bands', () => {
   assert.equal(ieltsRound(6.125), 6); assert.equal(ieltsRound(6.25), 6.5); assert.equal(ieltsRound(6.6), 6.5); assert.equal(ieltsRound(6.75), 7);
@@ -265,4 +265,48 @@ test('extra settings are dropped if a model rejects them', async () => {
   assert.deepEqual(await g.chatJson([{ role: 'user', content: 'x' }]), { a: 1 });
   assert.ok(bodies[0].reasoning_effort && !bodies[1].reasoning_effort && !bodies[1].response_format);
   assert.throws(() => extractJson('no json here'), /valid data/);
+});
+
+// ---------------------------------------------------------------- 12-week program
+import { buildSteps, programDay, weekOf, prog, CHECKPOINTS } from '../js/program.js';
+const PROGRAM = JSON.parse(readFileSync(new URL('../data/program.json', import.meta.url), 'utf8'));
+const SCEN = JSON.parse(readFileSync(new URL('../data/scenarios.json', import.meta.url), 'utf8')).scenarios;
+const TOPICS = JSON.parse(readFileSync(new URL('../data/topics.json', import.meta.url), 'utf8'));
+
+test('program: 12 weeks, every lesson and role-play exists, 7 talks each', () => {
+  assert.equal(PROGRAM.weeks.length, 12);
+  const sc = new Set(SCEN.map(s => s.id)), tp = new Set(TOPICS.map(t => t.id));
+  for (const w of PROGRAM.weeks) {
+    assert.equal(w.talks.length, 7);
+    w.lessons.forEach(l => assert.ok(tp.has(l), l));
+    Object.values(w.scenarios).flat().forEach(s => assert.ok(sc.has(s), s));
+    assert.ok(w.scenarios.default.length);
+  }
+});
+
+test('program: a day only advances when the previous session is finished', () => {
+  const s = {};
+  assert.equal(programDay(s, '2026-01-01'), 1);
+  prog(s).days['2026-01-01'] = { n: 1, steps: [] };
+  assert.equal(programDay(s, '2026-01-02'), 1);      // day 1 not finished → still day 1
+  prog(s).completed = 1;
+  assert.equal(programDay(s, '2026-01-05'), 2);      // gap of days doesn't skip content
+  assert.equal(weekOf(7), 1); assert.equal(weekOf(8), 2); assert.equal(weekOf(200), 12);
+});
+
+test('program: every day of 84 has a speaking step, no duplicate steps, check-ups on schedule', () => {
+  for (let n = 1; n <= 84; n++) {
+    for (const goal of ['daily', 'job', 'office', 'ielts', 'abroad']) {
+      const st = buildSteps({ n, week: PROGRAM.weeks[weekOf(n) - 1], goal, hasPlacement: n > 1, due: 2 });
+      assert.ok(st.some(x => ['talk', 'roleplay', 'check'].includes(x.kind)), `day ${n}`);
+      assert.equal(new Set(st.map(x => x.id)).size, st.length, `dup on day ${n}`);
+      const refs = st.filter(x => x.kind === 'drill').map(x => x.ref);
+      assert.equal(new Set(refs).size, refs.length, `same drill twice on day ${n}`);
+      assert.equal(st.some(x => x.kind === 'bench'), CHECKPOINTS.includes(n));
+      assert.ok(st.length <= 5, `day ${n} too long`);
+    }
+  }
+  const d1 = buildSteps({ n: 1, week: PROGRAM.weeks[0], hasPlacement: false });
+  assert.deepEqual(d1.map(x => x.kind), ['level', 'bench', 'talk']);
+  assert.equal(buildSteps({ n: 7, week: PROGRAM.weeks[0] }).slice(-1)[0].kind, 'check');
 });

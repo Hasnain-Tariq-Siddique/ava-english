@@ -37,6 +37,8 @@ export const defaultState = () => ({
   customScenarios: [],
   homework: {},    // { 'YYYY-MM-DD': [{ id, type, title, detail, status: pending|done|missed, result }] }
   writing: [],     // IELTS writing attempts
+  program: { start: '', completed: 0, days: {}, cando: {} },  // 12-week plan progress
+  lastBackup: '',
 });
 
 export class Store {
@@ -149,7 +151,7 @@ export class Store {
 
   level() {
     const a = [...this.s.assessments].reverse().find(x => x.kind === 'placement');
-    return a?.result?.cefr || 'B1';
+    return a?.result?.cefr || this.s.profile.startLevel || 'B1';
   }
 
   weekly(d = today()) {

@@ -1,6 +1,7 @@
 // Feature screens: daily plan, lessons, words, drills, role-plays, placement, IELTS, ratings, weekly report.
 import { escapeHtml as esc, fluency, normWords, repeatMatches, similarity } from './check.js';
 import { addDays, today } from './store.js';
+import { programDay, CHECKPOINTS } from './program.js';
 import { MODES, checkAnswer, combineLevels, objectiveLevel, scoreIelts, speakingLevel } from './tutor.js';
 
 const $ = id => document.getElementById(id);
@@ -79,7 +80,7 @@ export function hub(ctx) {
       ${li('pl', '🎯', 'Find my level', st.s.assessments.some(a => a.kind === 'placement') ? `Your level: ${st.level()}` : '5-minute speaking test')}</div>
     <h2 class="sect">⚡ Fluency drills</h2><div class="list">
       ${Object.entries(DRILLS).map(([k, d]) => li('dr_' + k, d.icon, d.title, d.sub)).join('')}
-      ${li('bm', '📍', 'Benchmark', 'Record yourself on day 1/15/30/45/60')}</div>
+      ${li('bm', '📍', 'Benchmark', 'Check-up recording every 2 weeks')}</div>
     <h2 class="sect">🎓 IELTS</h2><div class="list">
       ${li('ie', '🎙', 'Speaking test', 'Full mock · band estimate')}
       ${li('iw', '✍️', 'Writing', 'Essay & letter · band estimate')}
@@ -161,7 +162,7 @@ function checkKey(ex, answer) {
   return [ex.key, ...(ex.alt || [])].filter(Boolean).map(n).includes(n(answer));
 }
 
-function lesson(ctx, t) {
+export function lesson(ctx, t) {
   const gaps = [...t.exercises, ...t.assessment].filter(e => e.type !== 'speak');
   const speaks = [...t.exercises, ...t.assessment].filter(e => e.type === 'speak');
   view(ctx, `<p class="muted"><span class="pill">${esc(t.cefr)}</span> Lesson</p><h1>${esc(t.title)}</h1>
@@ -237,7 +238,7 @@ export function wordsView(ctx) {
 }
 
 // ---------------------------------------------------------------- drills
-const DRILLS = {
+export const DRILLS = {
   quick_fire: { icon: '⚡', title: 'Quick-fire', sub: 'Start in 3 seconds', kind: 'quick_fire', run: ctx => ctx.quickFire() },
   urdu: { icon: '🔄', title: 'Urdu → English', sub: 'Stop translating in your head', kind: 'urdu_to_english', run: ctx => ctx.urduDrill() },
   chunks: { icon: '🧩', title: 'Chunks', sub: "Today's spoken phrases", kind: 'chunks', run: ctx => chunksDrill(ctx) },
@@ -323,13 +324,13 @@ async function shadowing(ctx) {
   $('q').textContent = `Average match: ${Math.round(avg * 100)}%`; $('s').textContent = ''; $('n').textContent = '';
 }
 
-// ---------------------------------------------------------------- benchmark (day 1 / 15 / 30 / 45 / 60)
-async function benchmark(ctx) {
-  const st = ctx.store, day = st.sprintDay(), cps = ctx.DATA.benchmark.checkpoints;
+// ---------------------------------------------------------------- benchmark (program days 1/14/28/42/56/70/84)
+export async function benchmark(ctx) {
+  const st = ctx.store, day = programDay(st.s), cps = CHECKPOINTS;
   const cp = cps.filter(c => c <= day).slice(-1)[0] || 1;
   const prompts = ctx.DATA.benchmark.prompts.filter(p => !st.s.benchmarks.some(b => b.day === cp && b.promptId === p.id));
   if (!prompts.length) { ctx.toast(`Day ${cp} benchmark already recorded. Next: day ${cps.find(c => c > day) || '—'}`, 3500); return ctx.go('progress'); }
-  drillShell(ctx, `📍 Day ${cp} benchmark`, 'Same 3 questions on days 1, 15, 30, 45 and 60 so you can see real progress.');
+  drillShell(ctx, `📍 Day ${cp} benchmark`, 'Same 3 questions on program days 1, 14, 28, 42, 56, 70 and 84 so you can hear real progress.');
   for (const [i, p] of prompts.entries()) {
     $('n').textContent = `${i + 1} / ${prompts.length}`; $('q').textContent = p.prompt; $('r').textContent = '';
     await sayThen(ctx, p.prompt);
@@ -352,7 +353,7 @@ async function benchmark(ctx) {
 }
 
 // ---------------------------------------------------------------- placement
-async function placement(ctx) {
+export async function placement(ctx) {
   const B = ctx.DATA.placement, st = ctx.store;
   const answers = {};
   const mcq = (sec, title, intro, audio) => new Promise(res => {

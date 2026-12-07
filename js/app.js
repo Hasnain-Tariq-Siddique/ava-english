@@ -8,6 +8,7 @@ import * as more from './more.js';
 import * as feat from './features.js';
 import * as hw from './homework.js';
 import * as ielts2 from './ielts2.js';
+import * as program from './program.js';
 import { NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
@@ -129,7 +130,7 @@ const ctx = {
   setCleanup(f) { cleanup?.(); cleanup = f; },
   setTab(tab) { currentTab = tab; [...$tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); },
   addXp: n => feat.addXp(ctx, n),
-  feat, hw, more, ielts2,
+  feat, hw, more, ielts2, program,
   talk: opts => talk(opts),
   practiceCards: fromSession => practice(fromSession),
   quickFire: () => quickFire(),
@@ -149,14 +150,25 @@ function onboarding(step = 0) {
     $view.innerHTML = `${dots(0)}<div class="hero"><div class="logo"></div><h1>Hi, I'm Ava</h1>
       <p class="muted">Your English speaking coach. Just talk — I listen, answer in voice, and fix your mistakes.<br><span class="ur">Bas bolte jaiye — main sunti hoon, awaaz mein jawab deti hoon aur ghaltiyan theek karti hoon.</span></p></div>
       <label for="nm">Your name · Aap ka naam</label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="e.g. Ali">
+      <label>Your goal · Aap ka maqsad</label><div class="chips" id="gl">${Object.entries(program.GOALS).map(([k, g]) => `<button data-v="${k}" class="${(p.goal || 'daily') === k ? 'on' : ''}">${g.icon} ${esc(g.title)}</button>`).join('')}</div>
+      <label>Your English now · Abhi aap ki English</label><div class="seg" id="lv">${[['A2', 'Beginner', 'Thori si'], ['B1', 'Some', 'Guzara'], ['B2', 'Good', 'Achi']].map(([v, a, b]) => `<button data-v="${v}" class="${(p.startLevel || 'B1') === v ? 'on' : ''}">${a}<br><small>${b}</small></button>`).join('')}</div>
       <label>Daily speaking goal · Rozana kitni der?</label><div class="seg" id="goal">${[10, 15, 20, 30].map(m => `<button data-v="${m}" class="${m === p.goalMin ? 'on' : ''}">${m} min</button>`).join('')}</div>
-      <div class="foot"><button class="btn primary big" id="n">Continue · Aage</button></div>`;
-    let goal = [10, 15, 20, 30].includes(p.goalMin) ? p.goalMin : 15;
+      <div class="foot"><button class="btn primary big" id="n">Continue · Aage</button>
+      <label class="btn ghost" style="text-align:center">♻ I used Ava before — restore my progress<input type="file" id="imp0" accept="application/json,.json" hidden></label>
+      <p class="muted small center">Backups are saved daily in Documents/AvaEnglish on your phone.</p></div>`;
+    let goal = [10, 15, 20, 30].includes(p.goalMin) ? p.goalMin : 15, aim = p.goal || 'daily', lv = p.startLevel || 'B1';
+    const pick = (id, set) => document.querySelectorAll(`#${id} button`).forEach(b => (b.onclick = () => { set(b.dataset.v); document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); }));
+    pick('gl', v => (aim = v)); pick('lv', v => (lv = v));
+    document.getElementById('imp0').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { store.importJson(await f.text()); toast('Progress restored ✓ · Purani progress wapas aa gayi', 4000); onboarding(store.s.settings.apiKey || MOCK ? 2 : 1); }
+      catch (err) { toast(err.message, 5000); }
+    };
     document.querySelectorAll('#goal button').forEach(b => (b.onclick = () => { goal = +b.dataset.v; document.querySelectorAll('#goal button').forEach(x => x.classList.toggle('on', x === b)); }));
     document.getElementById('n').onclick = () => {
       const n = document.getElementById('nm').value.trim();
       if (!n) { document.getElementById('nm').focus(); return toast('Please type your name · Naam likhiye'); }
-      p.name = n; p.goalMin = goal; store.save();
+      p.name = n; p.goalMin = goal; p.goal = aim; p.startLevel = lv; store.save();
       onboarding(MOCK ? 2 : 1);
     };
   } else if (step === 1) {
@@ -200,45 +212,39 @@ function ringSvg(frac, size = 64) {
     stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - f)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
 }
 
-function nextForYou() {
-  if (!ctx.DATA.topics) return null;
-  const plan = more.todayPlan(ctx);
-  const due = store.dueMistakes().length;
-  if (due) return { icon: '🔁', title: `Fix ${due} past mistake${due > 1 ? 's' : ''}`, sub: 'Purani ghaltiyan dobara bol kar pakki karein · 3 min', go: () => practice() };
-  const t = plan.tasks.find(x => !x.done && x.id !== 'talk');
-  if (t) return { icon: t.id === 'lesson' ? '📘' : t.id === 'words' ? '🔤' : t.id === 'bench' ? '📍' : '⚡', title: t.label, sub: 'Next step in your 60-day plan · Agla qadam', go: t.go };
-  return { icon: '🎭', title: 'Try a role-play', sub: 'Job interview, shop, phone call… · Asal zindagi ki practice', go: () => more.roleplays(ctx) };
-}
-
 function home() {
   const p = store.s.profile, d = store.day(), mins = d.speakS / 60;
   const hr = new Date().getHours();
-  const nx = nextForYou();
-  const goalHit = mins >= p.goalMin;
+  if (ctx.DATA.program && !p.goal) return program.goalPicker(ctx, () => go('home'));   // one-time, for people who joined before the plan
+  const sc = ctx.DATA.program ? program.sessionCard(ctx) : null;
   $view.innerHTML = `<div class="row"><div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p>
       <h1>${esc(p.name)}</h1></div><div class="streak" aria-label="Streak">🔥 ${store.streak()}</div></div>
     ${updateBanner()}
-    <button class="bigtalk" id="talk"><span class="orb mini"></span><span class="t">Talk with Ava</span><span class="s">Tap and speak — no typing · Tap karein aur boliye</span></button>
+    ${sc ? program.candoCard(ctx) + sc.html : `<button class="bigtalk" id="go"><span class="orb mini"></span><span class="t">Talk with Ava</span></button>`}
+    ${sc && !sc.t.complete ? `<button class="li solo" id="free"><span class="ic">🎙</span><span class="grow"><b>Free talk with Ava</b><span class="muted small">Any topic, any time · Kisi bhi mauzoo par</span></span><span class="chev">›</span></button>` : ''}
     <div class="card goal"><div class="row"><div class="ringsm">${ringSvg(mins / p.goalMin)}</div><div class="grow">
-      <b>${goalHit ? 'Goal done today 🎉' : `${mins.toFixed(1)} / ${p.goalMin} min spoken`}</b>
+      <b>${mins >= p.goalMin ? 'Speaking goal done today 🎉' : `${mins.toFixed(1)} / ${p.goalMin} min spoken today`}</b>
       <div class="muted small">${d.answers} answer${d.answers === 1 ? '' : 's'}${d.wpmN ? ` · ${Math.round(d.wpmSum / d.wpmN)} words/min` : ''} · ${store.s.xp || 0} XP</div></div></div></div>
-    ${nx ? `<h2 class="sect">Next for you · Aap ke liye agla</h2><button class="li hero2" id="next"><span class="ic">${nx.icon}</span><span class="grow"><b>${esc(nx.title)}</b><span class="muted small">${esc(nx.sub)}</span></span><span class="chev">›</span></button>` : ''}
-    <div class="qrow"><button class="li" id="qf"><span class="ic">⚡</span><span class="grow"><b>Quick-fire</b><span class="muted small">10 fast questions</span></span></button>
-      <button class="li" id="rp"><span class="ic">🎭</span><span class="grow"><b>Role-play</b><span class="muted small">Real situations</span></span></button></div>
-    <details class="card fold" id="planbox"><summary><b>Today's plan</b> <span class="muted small" id="plansum"></span></summary><div id="plan"></div></details>
-    <details class="card fold" id="hwfold"><summary><b>Homework</b></summary><div id="hwbox"></div></details>`;
-  document.getElementById('talk').onclick = () => go('talk');
-  document.getElementById('qf').onclick = () => quickFire();
-  document.getElementById('rp').onclick = () => more.roleplays(ctx);
-  if (nx) document.getElementById('next').onclick = nx.go;
+    <details class="card fold" id="hwfold"><summary><b>Extra homework</b> <span class="muted small">· optional</span></summary><div id="hwbox"></div></details>`;
   bindUpdate($view);
-  if (ctx.DATA.topics) {
-    more.renderPlan(ctx, document.getElementById('plan'));
-    const pl = more.todayPlan(ctx), n = pl.tasks.filter(t => t.done).length;
-    document.getElementById('plansum').textContent = `· ${n}/${pl.tasks.length} done · Day ${Math.min(pl.day, 60)}`;
-    document.getElementById('hwbox').innerHTML = hw.homeworkCard(ctx);
-    hw.bindHomework(ctx, document.getElementById('hwbox'));
-  } else { document.getElementById('planbox').hidden = document.getElementById('hwfold').hidden = true; }
+  if (sc) {
+    program.bindSession(ctx, $view, sc);
+    program.bindCando(ctx, $view, () => go('home'));
+    const free = document.getElementById('free'); if (free) free.onclick = () => go('talk');
+  } else document.getElementById('go').onclick = () => go('talk');
+  if (ctx.DATA.topics) { document.getElementById('hwbox').innerHTML = hw.homeworkCard(ctx); hw.bindHomework(ctx, document.getElementById('hwbox')); }
+  else document.getElementById('hwfold').hidden = true;
+}
+
+// ---------------------------------------------------------------- progress never lost: daily backup file on the phone
+async function autoBackup(force = false) {
+  if (!isNative || MOCK) return;
+  const s = store.s;
+  if (!force && s.lastBackup === today()) return;
+  const txt = store.exportJson();
+  for (const name of ['AvaEnglish/ava-backup.json', `AvaEnglish/ava-backup-${Date.now()}.json`]) {
+    try { await feat.saveNativeFile(name, txt); s.lastBackup = today(); store.save(); return; } catch { /* file owned by an older install → new name */ }
+  }
 }
 
 // ---------------------------------------------------------------- talk (live voice call — voice first, captions not chat)
@@ -270,7 +276,7 @@ async function talk(opts = {}) {
     scenario: opts.scenario?.title || null, mode: opts.mode || null, t0: Date.now() };
   const focus = store.categoryCounts()[0]?.[0];
   voice.rate = S().rate; voice.pick(S().voiceURI);
-  $('chip').textContent = (opts.scenario ? `${opts.scenario.icon} ${opts.scenario.title}` : (MODES[opts.mode] || MODES.partner).title) + ' ▾';
+  $('chip').textContent = (opts.scenario ? `${opts.scenario.icon} ${opts.scenario.title}` : (MODES[opts.mode] || MODES.partner).title) + (opts.scenario ? '' : ' ▾');
   $('chip').onclick = () => { if (opts.scenario) return; cleanup?.(); cleanup = null; more.talkStart(ctx, true); };
 
   const scroll = () => (feed.scrollTop = feed.scrollHeight);
@@ -334,7 +340,8 @@ async function talk(opts = {}) {
     feat.addXp(ctx, 2 + speechMs / 10000, 'answer');
     const q = lastQuestion();
     history.push({ role: 'user', content: `<learner>${text}</learner>` });
-    const sys = [systemPrompt({ name: store.s.profile.name, focus, mode: opts.mode, scenario: opts.scenario }), feat.memoryPrompt(ctx)].filter(Boolean).join('\n');
+    const sys = [systemPrompt({ name: store.s.profile.name, focus, mode: opts.mode, scenario: opts.scenario }), feat.memoryPrompt(ctx),
+      `The learner's English level is about ${store.level()} (CEFR). Use words and sentence lengths at that level or slightly above, so they understand you and still grow.`].filter(Boolean).join('\n');
     const msgs = [{ role: 'system', content: sys }, ...history.slice(-12)];
     const a = api();
     abort = new AbortController();
@@ -453,6 +460,7 @@ async function talk(opts = {}) {
     if (!session.answers) return go('home');
     const rec = feat.saveSession(ctx, session);
     feat.addXp(ctx, 10, 'session');
+    autoBackup(true);
     feat.updateMemory(ctx, session.lines.filter(l => l.who === 'me').map(l => l.text));
     more.afterSession(ctx, session, () => feat.reportView(ctx, rec, {
       onPractise: rec.fixes.length ? () => practice(true) : null, onHome: () => go('home') }));
@@ -659,7 +667,7 @@ function progress() {
   const total = store.s.mistakes.length, fixed = store.s.mistakes.filter(m => m.fixed).length;
   const totalMin = Object.values(store.s.days).reduce((a, d) => a + d.speakS, 0) / 60;
   const has = mins.some(m => m > 0);
-  $view.innerHTML = `<h1>Progress</h1>
+  $view.innerHTML = `<h1>Progress</h1>${ctx.DATA.program ? program.journeyCard(ctx) : ''}
     <div class="grid2"><div class="card"><div class="muted small">Total speaking</div><div class="stat">${totalMin.toFixed(0)} min</div></div>
     <div class="card"><div class="muted small">Streak</div><div class="stat">${store.streak()} 🔥</div></div></div>
     <div class="card"><h2>Minutes spoken — 14 days</h2>${has ? `<div class="bars">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
@@ -669,6 +677,7 @@ function progress() {
       ${cats.length ? cats.slice(0, 6).map(([c, n]) => `<div class="small">${esc((RULES[c] || RULES.other).title)} · ${n}</div><div class="hbar"><div style="width:${(n / cats[0][1]) * 100}%"></div></div>`).join('') : '<p class="muted">Not enough data yet.</p>'}
       <p class="muted small">Activity (minutes, streak) is not the same as improvement — improvement shows when the same mistake types get fewer.</p></div>
     <div id="more"></div>`;
+  document.getElementById('roadmap')?.addEventListener('click', () => program.roadmap(ctx, () => go('progress')));
   more.progressExtra(ctx, document.getElementById('more'));
   const extra = document.getElementById('more');
   extra.insertAdjacentHTML('beforeend', feat.badgesCard(ctx) + feat.historyCard(ctx));
@@ -768,6 +777,7 @@ async function boot() {
     const pron = await load('data/pronunciation.json');
     ctx.DATA.stories = (await load('data/stories.json')).stories;
     ctx.DATA.ielts2 = await load('data/ielts2.json');
+    ctx.DATA.program = await load('data/program.json');
     Object.assign(ctx.DATA, { RULES, topics, words: words.words, chunks: chunks.chunks, shadowing: shadowing.sentences,
       benchmark, placement, scenarios: scenarios.scenarios, ielts, pronunciation: pron.sets });
   } catch { toast('Could not load lesson data'); }
@@ -782,6 +792,7 @@ async function boot() {
   if (!store.ready) return onboarding(0);
   $tabs.hidden = false;
   go('home');
+  autoBackup();
   // check once in the background; show the Update banner on Home if a newer build exists
   checkForUpdate().then(u => { if (u?.available && currentTab === 'home') go('home'); });
 }
