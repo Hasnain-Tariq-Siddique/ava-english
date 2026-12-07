@@ -2,22 +2,84 @@
   "_meta": {
     "status": "draft",
     "author": "Claude Code (original)",
-    "note": "12-week speaking program. One guided session per day (~15-20 min). A day only counts when its session is finished, so missed days never skip content. Check-ups on program days 1, 14, 28, 42, 56, 70, 84."
+    "note": "Open-ended speaking program: optional 4 Starter weeks for complete beginners, 12 core weeks, then endless Beyond themes (round 2, 3...) mixed with the learner's own field. One guided session per day; a day only counts when finished. Check-ups on day 1 and every 14 days."
   },
   "phases": [
-    { "id": "foundation", "title": "Foundation", "ur": "Buniyad", "weeks": [1, 2, 3], "aim": "Speak about yourself and your life without freezing." },
-    { "id": "fluency", "title": "Fluency", "ur": "Rawani", "weeks": [4, 5, 6], "aim": "Speak longer, faster and with fewer pauses." },
-    { "id": "real", "title": "Real life", "ur": "Asal zindagi", "weeks": [7, 8, 9], "aim": "Handle real situations: opinions, work, problems." },
-    { "id": "mastery", "title": "Confidence", "ur": "Aitmaad", "weeks": [10, 11, 12], "aim": "Discuss ideas and pass your goal test with confidence." }
+    {
+      "id": "foundation",
+      "title": "Foundation",
+      "ur": "Buniyad",
+      "weeks": [
+        1,
+        2,
+        3
+      ],
+      "aim": "Speak about yourself and your life without freezing."
+    },
+    {
+      "id": "fluency",
+      "title": "Fluency",
+      "ur": "Rawani",
+      "weeks": [
+        4,
+        5,
+        6
+      ],
+      "aim": "Speak longer, faster and with fewer pauses."
+    },
+    {
+      "id": "real",
+      "title": "Real life",
+      "ur": "Asal zindagi",
+      "weeks": [
+        7,
+        8,
+        9
+      ],
+      "aim": "Handle real situations: opinions, work, problems."
+    },
+    {
+      "id": "mastery",
+      "title": "Confidence",
+      "ur": "Aitmaad",
+      "weeks": [
+        10,
+        11,
+        12
+      ],
+      "aim": "Discuss ideas and pass your goal test with confidence."
+    }
   ],
   "weeks": [
     {
-      "week": 1, "title": "About me and my day", "ur": "Apne aur apne din ke baare mein",
+      "week": 1,
+      "title": "About me and my day",
+      "ur": "Apne aur apne din ke baare mein",
       "canDo": "Introduce yourself and describe your daily routine for one minute without stopping.",
       "check": "Introduce yourself and describe a normal day in your life. Try to speak for one minute.",
-      "lessons": ["gr_present_simple_3rd", "gr_articles"],
-      "scenarios": { "default": ["small_talk"], "job": ["interview_hr"], "ielts": ["ielts_part1"], "abroad": ["meet_neighbour"] },
-      "drills": ["quick_fire", "urdu", "narration"],
+      "lessons": [
+        "gr_present_simple_3rd",
+        "gr_articles"
+      ],
+      "scenarios": {
+        "default": [
+          "small_talk"
+        ],
+        "job": [
+          "interview_hr"
+        ],
+        "ielts": [
+          "ielts_part1"
+        ],
+        "abroad": [
+          "meet_neighbour"
+        ]
+      },
+      "drills": [
+        "quick_fire",
+        "urdu",
+        "narration"
+      ],
       "talks": [
         "Let's get to know each other. Tell me about yourself: where are you from and what do you do?",
         "What does a normal weekday look like for you, from morning to night?",
@@ -29,12 +91,34 @@
       ]
     },
     {
-      "week": 2, "title": "What happened", "ur": "Kya hua — guzri baatein",
+      "week": 2,
+      "title": "What happened",
+      "ur": "Kya hua — guzri baatein",
       "canDo": "Tell someone what you did yesterday or last weekend, using past tense correctly.",
       "check": "Tell me about your last weekend. What did you do, where did you go and how did you feel?",
-      "lessons": ["gr_past_simple", "gr_countable"],
-      "scenarios": { "default": ["shop"], "job": ["interview_hr"], "ielts": ["ielts_part1"], "abroad": ["restaurant"] },
-      "drills": ["quick_fire", "chunks", "narration"],
+      "lessons": [
+        "gr_past_simple",
+        "gr_countable"
+      ],
+      "scenarios": {
+        "default": [
+          "shop"
+        ],
+        "job": [
+          "interview_hr"
+        ],
+        "ielts": [
+          "ielts_part1"
+        ],
+        "abroad": [
+          "restaurant"
+        ]
+      },
+      "drills": [
+        "quick_fire",
+        "chunks",
+        "narration"
+      ],
       "talks": [
         "What did you do yesterday? Tell me everything from the morning.",
         "Tell me about a trip you took. Where did you go?",
@@ -46,12 +130,36 @@
       ]
     },
     {
-      "week": 3, "title": "Questions and small talk", "ur": "Sawal poochna aur baat chalana",
+      "week": 3,
+      "title": "Questions and small talk",
+      "ur": "Sawal poochna aur baat chalana",
       "canDo": "Keep a 3-minute friendly chat going by asking and answering questions.",
       "check": "Imagine you just met me at a wedding. Start a conversation, ask me questions, and tell me about yourself.",
-      "lessons": ["gr_questions_do", "gr_prepositions_fixed"],
-      "scenarios": { "default": ["small_talk", "phone_booking"], "job": ["small_talk"], "office": ["standup"], "abroad": ["meet_neighbour", "airport"] },
-      "drills": ["quick_fire", "shadowing", "urdu"],
+      "lessons": [
+        "gr_questions_do",
+        "gr_prepositions_fixed"
+      ],
+      "scenarios": {
+        "default": [
+          "small_talk",
+          "phone_booking"
+        ],
+        "job": [
+          "small_talk"
+        ],
+        "office": [
+          "standup"
+        ],
+        "abroad": [
+          "meet_neighbour",
+          "airport"
+        ]
+      },
+      "drills": [
+        "quick_fire",
+        "shadowing",
+        "urdu"
+      ],
       "talks": [
         "Today you ask the questions! Ask me about my day, then I'll ask you.",
         "Let's chat like new colleagues. What would you ask someone on their first day?",
@@ -63,12 +171,35 @@
       ]
     },
     {
-      "week": 4, "title": "Plans and the future", "ur": "Mansoobe aur mustaqbil",
+      "week": 4,
+      "title": "Plans and the future",
+      "ur": "Mansoobe aur mustaqbil",
       "canDo": "Talk about your plans, make arrangements and predictions clearly.",
       "check": "Tell me about your plans for next year: work, study, family and anything you want to change.",
-      "lessons": ["gr_future", "gr_first_conditional"],
-      "scenarios": { "default": ["phone_booking"], "job": ["interview_behavioural"], "office": ["standup"], "abroad": ["airport", "bank"] },
-      "drills": ["f432", "chunks", "quick_fire"],
+      "lessons": [
+        "gr_future",
+        "gr_first_conditional"
+      ],
+      "scenarios": {
+        "default": [
+          "phone_booking"
+        ],
+        "job": [
+          "interview_behavioural"
+        ],
+        "office": [
+          "standup"
+        ],
+        "abroad": [
+          "airport",
+          "bank"
+        ]
+      },
+      "drills": [
+        "f432",
+        "chunks",
+        "quick_fire"
+      ],
       "talks": [
         "What are your plans for this weekend?",
         "Where do you see yourself in five years?",
@@ -80,12 +211,34 @@
       ]
     },
     {
-      "week": 5, "title": "Describe and compare", "ur": "Bayan karna aur muqabla",
+      "week": 5,
+      "title": "Describe and compare",
+      "ur": "Bayan karna aur muqabla",
       "canDo": "Describe people, places and things, and compare two options with reasons.",
       "check": "Compare two cities you know. Which is better to live in, and why?",
-      "lessons": ["gr_comparatives", "gr_relative_clauses"],
-      "scenarios": { "default": ["shop"], "job": ["interview_tech"], "office": ["client_call"], "abroad": ["landlord"] },
-      "drills": ["f432", "shadowing", "chunks"],
+      "lessons": [
+        "gr_comparatives",
+        "gr_relative_clauses"
+      ],
+      "scenarios": {
+        "default": [
+          "shop"
+        ],
+        "job": [
+          "interview_tech"
+        ],
+        "office": [
+          "client_call"
+        ],
+        "abroad": [
+          "landlord"
+        ]
+      },
+      "drills": [
+        "f432",
+        "shadowing",
+        "chunks"
+      ],
       "talks": [
         "Describe a person who has influenced your life.",
         "Compare your life now with your life five years ago.",
@@ -97,12 +250,38 @@
       ]
     },
     {
-      "week": 6, "title": "Experiences", "ur": "Tajurbaat",
+      "week": 6,
+      "title": "Experiences",
+      "ur": "Tajurbaat",
       "canDo": "Talk about your experiences and how long you have done things.",
       "check": "Tell me about your work or study experience. How long have you done it, and what have you learned?",
-      "lessons": ["gr_present_perfect_since_for", "gr_stative_verbs"],
-      "scenarios": { "default": ["doctor"], "job": ["interview_hr", "interview_behavioural"], "office": ["client_call"], "ielts": ["ielts_part2"], "abroad": ["doctor"] },
-      "drills": ["f432", "retell", "quick_fire"],
+      "lessons": [
+        "gr_present_perfect_since_for",
+        "gr_stative_verbs"
+      ],
+      "scenarios": {
+        "default": [
+          "doctor"
+        ],
+        "job": [
+          "interview_hr",
+          "interview_behavioural"
+        ],
+        "office": [
+          "client_call"
+        ],
+        "ielts": [
+          "ielts_part2"
+        ],
+        "abroad": [
+          "doctor"
+        ]
+      },
+      "drills": [
+        "f432",
+        "retell",
+        "quick_fire"
+      ],
       "talks": [
         "Have you ever been on a plane? Tell me about it.",
         "How long have you lived in your current home?",
@@ -114,12 +293,37 @@
       ]
     },
     {
-      "week": 7, "title": "Opinions and reasons", "ur": "Raye aur dalail",
+      "week": 7,
+      "title": "Opinions and reasons",
+      "ur": "Raye aur dalail",
       "canDo": "Give your opinion with two reasons and an example, and respond to a different view.",
       "check": "Should university education be free for everyone? Give your opinion, two reasons and an example.",
-      "lessons": ["sp_opinions_reasons", "gr_modals_obligation"],
-      "scenarios": { "default": ["debate_phones"], "job": ["interview_behavioural"], "office": ["disagree"], "ielts": ["ielts_part3"], "abroad": ["debate_phones"] },
-      "drills": ["f432", "urdu", "chunks"],
+      "lessons": [
+        "sp_opinions_reasons",
+        "gr_modals_obligation"
+      ],
+      "scenarios": {
+        "default": [
+          "debate_phones"
+        ],
+        "job": [
+          "interview_behavioural"
+        ],
+        "office": [
+          "disagree"
+        ],
+        "ielts": [
+          "ielts_part3"
+        ],
+        "abroad": [
+          "debate_phones"
+        ]
+      },
+      "drills": [
+        "f432",
+        "urdu",
+        "chunks"
+      ],
       "talks": [
         "Is social media good or bad for young people? What do you think?",
         "Should people in Pakistan learn English from primary school? Why?",
@@ -131,12 +335,37 @@
       ]
     },
     {
-      "week": 8, "title": "Polite and professional", "ur": "Tameez aur professional andaaz",
+      "week": 8,
+      "title": "Polite and professional",
+      "ur": "Tameez aur professional andaaz",
       "canDo": "Make polite requests, disagree politely, and explain a problem at work.",
       "check": "Your manager gave you too much work this week. Politely explain the problem and suggest a solution.",
-      "lessons": ["sp_polite_requests", "gr_passive"],
-      "scenarios": { "default": ["complaint", "disagree"], "job": ["salary"], "office": ["client_call", "disagree"], "abroad": ["complaint", "bank"] },
-      "drills": ["shadowing", "chunks", "quick_fire"],
+      "lessons": [
+        "sp_polite_requests",
+        "gr_passive"
+      ],
+      "scenarios": {
+        "default": [
+          "complaint",
+          "disagree"
+        ],
+        "job": [
+          "salary"
+        ],
+        "office": [
+          "client_call",
+          "disagree"
+        ],
+        "abroad": [
+          "complaint",
+          "bank"
+        ]
+      },
+      "drills": [
+        "shadowing",
+        "chunks",
+        "quick_fire"
+      ],
       "talks": [
         "Let's practise. You need a day off next week. Ask me, your manager, politely.",
         "Tell me about a problem at work or university and how it was solved.",
@@ -148,12 +377,37 @@
       ]
     },
     {
-      "week": 9, "title": "Stories", "ur": "Kahaniyan sunana",
+      "week": 9,
+      "title": "Stories",
+      "ur": "Kahaniyan sunana",
       "canDo": "Tell a 2-minute story with a clear beginning, middle and end.",
       "check": "Tell me a story about the most memorable day of your life, from beginning to end.",
-      "lessons": ["gr_used_to", "gr_reported_speech"],
-      "scenarios": { "default": ["presentation"], "job": ["interview_behavioural"], "office": ["presentation"], "ielts": ["ielts_part2"], "abroad": ["meet_neighbour"] },
-      "drills": ["retell", "f432", "narration"],
+      "lessons": [
+        "gr_used_to",
+        "gr_reported_speech"
+      ],
+      "scenarios": {
+        "default": [
+          "presentation"
+        ],
+        "job": [
+          "interview_behavioural"
+        ],
+        "office": [
+          "presentation"
+        ],
+        "ielts": [
+          "ielts_part2"
+        ],
+        "abroad": [
+          "meet_neighbour"
+        ]
+      },
+      "drills": [
+        "retell",
+        "f432",
+        "narration"
+      ],
       "talks": [
         "What did you use to do as a child that you don't do now?",
         "Tell me a funny story from your life.",
@@ -165,12 +419,36 @@
       ]
     },
     {
-      "week": 10, "title": "Ideas and what-ifs", "ur": "Khayalaat aur 'agar' wali baatein",
+      "week": 10,
+      "title": "Ideas and what-ifs",
+      "ur": "Khayalaat aur 'agar' wali baatein",
       "canDo": "Discuss imaginary situations and ideas using if-sentences.",
       "check": "If you could change one thing about your country, what would it be and what would happen?",
-      "lessons": ["gr_second_conditional"],
-      "scenarios": { "default": ["debate_wfh"], "job": ["interview_tech"], "office": ["debate_wfh"], "ielts": ["ielts_part3"], "abroad": ["landlord"] },
-      "drills": ["f432", "quick_fire", "retell"],
+      "lessons": [
+        "gr_second_conditional"
+      ],
+      "scenarios": {
+        "default": [
+          "debate_wfh"
+        ],
+        "job": [
+          "interview_tech"
+        ],
+        "office": [
+          "debate_wfh"
+        ],
+        "ielts": [
+          "ielts_part3"
+        ],
+        "abroad": [
+          "landlord"
+        ]
+      },
+      "drills": [
+        "f432",
+        "quick_fire",
+        "retell"
+      ],
       "talks": [
         "If you won ten million rupees tomorrow, what would you do?",
         "If you could live in any country, where would you live and why?",
@@ -182,12 +460,39 @@
       ]
     },
     {
-      "week": 11, "title": "Real challenges", "ur": "Asal mushkil halaat",
+      "week": 11,
+      "title": "Real challenges",
+      "ur": "Asal mushkil halaat",
       "canDo": "Stay calm and clear in a difficult real conversation — an interview, a complaint or a negotiation.",
       "check": "Tell me about your greatest strength and a weakness you are working on, with examples.",
       "lessons": [],
-      "scenarios": { "default": ["complaint", "client_call"], "job": ["interview_hr", "salary"], "office": ["client_call", "salary"], "ielts": ["ielts_part2", "ielts_part3"], "abroad": ["airport", "doctor"] },
-      "drills": ["quick_fire", "f432", "shadowing"],
+      "scenarios": {
+        "default": [
+          "complaint",
+          "client_call"
+        ],
+        "job": [
+          "interview_hr",
+          "salary"
+        ],
+        "office": [
+          "client_call",
+          "salary"
+        ],
+        "ielts": [
+          "ielts_part2",
+          "ielts_part3"
+        ],
+        "abroad": [
+          "airport",
+          "doctor"
+        ]
+      },
+      "drills": [
+        "quick_fire",
+        "f432",
+        "shadowing"
+      ],
       "talks": [
         "Let's do a quick mock interview. Why should someone hire you?",
         "Explain a difficult topic from your field so a child could understand it.",
@@ -199,12 +504,40 @@
       ]
     },
     {
-      "week": 12, "title": "Final: confident speaker", "ur": "Aakhri hafta: pur-aitmaad",
+      "week": 12,
+      "title": "Final: confident speaker",
+      "ur": "Aakhri hafta: pur-aitmaad",
       "canDo": "Speak for two minutes on any familiar topic, clearly and with few pauses.",
       "check": "Talk for two minutes: how has your English and your confidence changed in the last three months?",
       "lessons": [],
-      "scenarios": { "default": ["presentation", "debate_wfh"], "job": ["interview_hr", "interview_behavioural"], "office": ["presentation", "client_call"], "ielts": ["ielts_part1", "ielts_part2", "ielts_part3"], "abroad": ["airport", "landlord"] },
-      "drills": ["f432", "retell", "narration"],
+      "scenarios": {
+        "default": [
+          "presentation",
+          "debate_wfh"
+        ],
+        "job": [
+          "interview_hr",
+          "interview_behavioural"
+        ],
+        "office": [
+          "presentation",
+          "client_call"
+        ],
+        "ielts": [
+          "ielts_part1",
+          "ielts_part2",
+          "ielts_part3"
+        ],
+        "abroad": [
+          "airport",
+          "landlord"
+        ]
+      },
+      "drills": [
+        "f432",
+        "retell",
+        "narration"
+      ],
       "talks": [
         "Tell me about your proudest achievement.",
         "What advice would you give someone starting to learn English?",
@@ -213,6 +546,478 @@
         "What are your goals for the next three months?",
         "Describe how technology has changed your daily life.",
         "Let's have a free conversation about anything you like. You start!"
+      ]
+    }
+  ],
+  "starter": [
+    {
+      "title": "Hello and my name",
+      "ur": "Salaam aur mera naam",
+      "canDo": "Say hello, your name, where you are from and how you are.",
+      "check": "Say hello. Tell me your name, where you are from, and how you are today.",
+      "lessons": [
+        "gr_present_simple_3rd"
+      ],
+      "scenarios": {
+        "default": [
+          "small_talk"
+        ]
+      },
+      "drills": [
+        "shadowing",
+        "urdu"
+      ],
+      "talks": [
+        "Hello! My name is Ava. What is your name?",
+        "Where are you from? Which city?",
+        "How are you today? Good, or tired?",
+        "Do you have a brother or a sister?",
+        "Are you a student, or do you work?",
+        "Do you like tea or coffee?",
+        "What is your favourite colour?"
+      ]
+    },
+    {
+      "title": "My family and my home",
+      "ur": "Mera ghar aur gharwale",
+      "canDo": "Say who is in your family and describe your home in short sentences.",
+      "check": "Tell me about your family and your home. Use short, simple sentences.",
+      "lessons": [
+        "gr_articles"
+      ],
+      "scenarios": {
+        "default": [
+          "meet_neighbour"
+        ]
+      },
+      "drills": [
+        "shadowing",
+        "urdu"
+      ],
+      "talks": [
+        "Who lives in your home with you?",
+        "Is your home big or small?",
+        "How many rooms are in your home?",
+        "What is your mother's name? What does she like?",
+        "Do you have a pet? A cat, or a dog?",
+        "Which room do you like best?",
+        "Who cooks food in your home?"
+      ]
+    },
+    {
+      "title": "My day and time",
+      "ur": "Mera din aur waqt",
+      "canDo": "Say what you do every day and at what time.",
+      "check": "Tell me about your day. What time do you wake up, eat and sleep?",
+      "lessons": [
+        "gr_questions_do"
+      ],
+      "scenarios": {
+        "default": [
+          "shop"
+        ]
+      },
+      "drills": [
+        "shadowing",
+        "quick_fire"
+      ],
+      "talks": [
+        "What time do you wake up?",
+        "What do you eat for breakfast?",
+        "How do you go to work or school? By bus, or by bike?",
+        "What do you do in the evening?",
+        "What time do you sleep?",
+        "What day is your holiday?",
+        "What do you do on your holiday?"
+      ]
+    },
+    {
+      "title": "Things I like and need",
+      "ur": "Pasand aur zaroorat",
+      "canDo": "Say what you like, what you want, and ask simple questions in a shop.",
+      "check": "Tell me three things you like and one thing you want to buy. Then ask me a question.",
+      "lessons": [
+        "gr_countable"
+      ],
+      "scenarios": {
+        "default": [
+          "shop",
+          "restaurant"
+        ]
+      },
+      "drills": [
+        "quick_fire",
+        "urdu"
+      ],
+      "talks": [
+        "What food do you like?",
+        "What do you like to do on your phone?",
+        "What do you want to buy this month?",
+        "Do you like hot weather or cold weather?",
+        "What sport or game do you like?",
+        "What is your favourite place in your city?",
+        "What do you want to learn this year?"
+      ]
+    }
+  ],
+  "beyond": [
+    {
+      "title": "Telling great stories",
+      "ur": "Achi kahani sunana",
+      "canDo": "Tell a personal story with a clear start, problem and ending that keeps the listener interested.",
+      "check": "Tell me a story about a day that did not go as planned. Make it interesting from start to end.",
+      "lessons": [
+        "gr_past_simple",
+        "gr_used_to"
+      ],
+      "scenarios": {
+        "default": [
+          "small_talk"
+        ]
+      },
+      "drills": [
+        "narration",
+        "f432",
+        "retell"
+      ],
+      "talks": [
+        "Tell me about the funniest thing that ever happened to you.",
+        "What is a moment that changed your life?",
+        "Tell me about a time you were really scared.",
+        "Describe the best trip you have ever taken.",
+        "Tell me about someone who helped you when you needed it.",
+        "What is a mistake you learned a lot from?",
+        "Tell me a story your family always tells."
+      ]
+    },
+    {
+      "title": "Explaining complex ideas simply",
+      "ur": "Mushkil baat aasan karke samjhana",
+      "canDo": "Explain something from your work or studies so a beginner understands it.",
+      "check": "Explain something difficult from your work or studies to me as if I am a complete beginner.",
+      "lessons": [
+        "gr_relative_clauses",
+        "gr_passive"
+      ],
+      "scenarios": {
+        "default": [
+          "presentation"
+        ]
+      },
+      "drills": [
+        "f432",
+        "chunks",
+        "retell"
+      ],
+      "talks": [
+        "Explain your job to a ten-year-old.",
+        "How does something you use every day actually work?",
+        "Teach me a skill you are good at, step by step.",
+        "Explain a rule or process at your work or college.",
+        "What is something most people misunderstand? Explain it.",
+        "Explain how to solve a common problem in your field.",
+        "Describe a tool or app and why it is useful."
+      ]
+    },
+    {
+      "title": "Debating and persuading",
+      "ur": "Behas aur qaail karna",
+      "canDo": "Give a strong opinion, support it with reasons, and answer the other side politely.",
+      "check": "Should everyone learn to code? Take a side, give reasons, and answer one argument against you.",
+      "lessons": [
+        "sp_opinions_reasons",
+        "gr_second_conditional"
+      ],
+      "scenarios": {
+        "default": [
+          "debate_wfh",
+          "debate_phones",
+          "disagree"
+        ]
+      },
+      "drills": [
+        "f432",
+        "quick_fire",
+        "chunks"
+      ],
+      "talks": [
+        "Is social media good or bad for young people? Convince me.",
+        "Should exams be removed from schools?",
+        "Is it better to work for yourself or for a company?",
+        "Should cities ban cars from the centre?",
+        "Is money the most important thing in a job?",
+        "Should people retire at sixty?",
+        "Is it better to live in a village or a city?"
+      ]
+    },
+    {
+      "title": "Meetings and teamwork",
+      "ur": "Meetings aur team ka kaam",
+      "canDo": "Share an update, agree and disagree politely, and suggest a plan in a meeting.",
+      "check": "Give me a short update on something you are working on, mention one problem, and suggest a next step.",
+      "lessons": [
+        "sp_polite_requests",
+        "gr_modals_obligation"
+      ],
+      "scenarios": {
+        "default": [
+          "standup",
+          "disagree"
+        ]
+      },
+      "drills": [
+        "chunks",
+        "quick_fire",
+        "shadowing"
+      ],
+      "talks": [
+        "What are you working on this week? Give me an update.",
+        "Tell me about a problem in your team and how you would fix it.",
+        "How do you disagree with a senior person politely?",
+        "Describe your ideal team. Who is in it and why?",
+        "Tell me about a project that went well. Why did it work?",
+        "How do you ask a colleague for help?",
+        "What makes a meeting useful or useless?"
+      ]
+    },
+    {
+      "title": "Phone and video calls",
+      "ur": "Phone aur video calls",
+      "canDo": "Start, run and close a professional call clearly, and handle a bad line.",
+      "check": "Call me to arrange a meeting next week. Be clear about the time, place and purpose.",
+      "lessons": [
+        "sp_polite_requests",
+        "gr_future"
+      ],
+      "scenarios": {
+        "default": [
+          "phone_booking",
+          "client_call"
+        ]
+      },
+      "drills": [
+        "shadowing",
+        "chunks",
+        "quick_fire"
+      ],
+      "talks": [
+        "Pretend you are calling a company to ask about a job opening.",
+        "Call me to change the time of an appointment.",
+        "Leave me a clear voice message about a delay.",
+        "How do you start a video call with people you do not know?",
+        "Call to complain about a wrong bill.",
+        "Ask me to repeat something politely — the line is bad.",
+        "Close a call and confirm what we agreed."
+      ]
+    },
+    {
+      "title": "Presentations and public speaking",
+      "ur": "Presentation aur logon ke saamne bolna",
+      "canDo": "Give a 2-minute talk with an opening, three clear points and a strong ending.",
+      "check": "Give me a 2-minute talk on a topic you care about: an opening, three points and a closing line.",
+      "lessons": [
+        "gr_present_perfect_since_for",
+        "sp_opinions_reasons"
+      ],
+      "scenarios": {
+        "default": [
+          "presentation"
+        ]
+      },
+      "drills": [
+        "f432",
+        "narration",
+        "shadowing"
+      ],
+      "talks": [
+        "Introduce yourself as if you are speaking to a big audience.",
+        "Give a short talk about your city to tourists.",
+        "Present an idea that could improve your workplace or college.",
+        "Tell an audience about a book, film or person that inspired you.",
+        "Pitch a product you use every day.",
+        "Give a short speech at a friend's wedding.",
+        "Answer questions after your talk: why is your idea better?"
+      ]
+    },
+    {
+      "title": "Negotiating and solving problems",
+      "ur": "Mol tol aur masle hal karna",
+      "canDo": "Ask for what you want, make an offer, and reach a deal both sides accept.",
+      "check": "Negotiate with me: you want a better price or salary. Make your case and reach a deal.",
+      "lessons": [
+        "gr_first_conditional",
+        "sp_polite_requests"
+      ],
+      "scenarios": {
+        "default": [
+          "salary",
+          "landlord",
+          "complaint"
+        ]
+      },
+      "drills": [
+        "chunks",
+        "f432",
+        "quick_fire"
+      ],
+      "talks": [
+        "Negotiate a lower price for a used car.",
+        "Ask your manager for a day off at a busy time.",
+        "A customer is angry about a late order. Calm them down.",
+        "Ask your landlord to lower the rent.",
+        "Agree a deadline with a client who wants it tomorrow.",
+        "Two friends want different holiday plans. Find a middle way.",
+        "Ask for a refund for a broken product."
+      ]
+    },
+    {
+      "title": "News, society and the world",
+      "ur": "Khabrein aur duniya",
+      "canDo": "Talk about a current issue, give facts and your view, and compare countries.",
+      "check": "Talk about an important issue in your country. What is happening, why, and what should be done?",
+      "lessons": [
+        "gr_reported_speech",
+        "gr_passive"
+      ],
+      "scenarios": {
+        "default": [
+          "ielts_part3",
+          "debate_phones"
+        ]
+      },
+      "drills": [
+        "retell",
+        "f432",
+        "urdu"
+      ],
+      "talks": [
+        "What is a big problem in your city right now?",
+        "How has technology changed life in your country?",
+        "What do you think about the price of things these days?",
+        "How is education changing for young people?",
+        "What news story did you hear recently? Tell me about it.",
+        "How is life different for your parents' generation?",
+        "What would you change if you were the leader of your country?"
+      ]
+    },
+    {
+      "title": "Natural English: idioms and phrasal verbs",
+      "ur": "Asal angrezi: muhavare",
+      "canDo": "Use common idioms and phrasal verbs naturally in a conversation.",
+      "check": "Tell me about a busy week using at least three phrasal verbs or idioms naturally.",
+      "lessons": [
+        "gr_prepositions_fixed",
+        "gr_stative_verbs"
+      ],
+      "scenarios": {
+        "default": [
+          "small_talk"
+        ]
+      },
+      "drills": [
+        "chunks",
+        "shadowing",
+        "quick_fire"
+      ],
+      "talks": [
+        "Tell me about a time you had to figure something out on your own.",
+        "What do you do when you run out of time?",
+        "Who do you look up to, and why?",
+        "Tell me about something you gave up, and something you took up.",
+        "When did you last feel over the moon?",
+        "Have you ever had to break bad news to someone?",
+        "What keeps you going on a hard day?"
+      ]
+    },
+    {
+      "title": "Interviews: advanced",
+      "ur": "Interview: aala darje",
+      "canDo": "Answer tough interview questions with structured examples (situation, action, result).",
+      "check": "Tell me about a time you failed, what you did, and what you learned. Use a clear example.",
+      "lessons": [
+        "gr_present_perfect_since_for",
+        "gr_past_simple"
+      ],
+      "scenarios": {
+        "default": [
+          "interview_behavioural",
+          "interview_tech",
+          "interview_hr"
+        ]
+      },
+      "drills": [
+        "f432",
+        "chunks",
+        "narration"
+      ],
+      "talks": [
+        "What is your greatest weakness, really?",
+        "Tell me about a conflict at work and how you handled it.",
+        "Why should we choose you over other people?",
+        "Where do you see yourself in five years?",
+        "Describe a time you led a team or a project.",
+        "Tell me about a time you had to learn something fast.",
+        "Do you have any questions for us?"
+      ]
+    },
+    {
+      "title": "Feelings, advice and difficult talks",
+      "ur": "Jazbaat, mashwara aur mushkil baatein",
+      "canDo": "Express feelings, give advice kindly, and handle a sensitive conversation.",
+      "check": "A friend is stressed about their future. Listen, show you understand, and give gentle advice.",
+      "lessons": [
+        "gr_second_conditional",
+        "gr_modals_obligation"
+      ],
+      "scenarios": {
+        "default": [
+          "disagree",
+          "doctor"
+        ]
+      },
+      "drills": [
+        "urdu",
+        "shadowing",
+        "f432"
+      ],
+      "talks": [
+        "How do you deal with stress?",
+        "Give advice to someone starting their first job.",
+        "Tell me about a time you had to say sorry.",
+        "How do you tell a friend they are wrong without hurting them?",
+        "What advice would you give your younger self?",
+        "How do you cheer someone up?",
+        "Tell me about a hard decision you made."
+      ]
+    },
+    {
+      "title": "Speaking like yourself — fluent and confident",
+      "ur": "Apne andaaz mein rawani se",
+      "canDo": "Speak for 3 minutes on any topic with few pauses, clear ideas and your own style.",
+      "check": "Speak for three minutes about your plans for the next five years. Keep going, stay clear and be yourself.",
+      "lessons": [
+        "sp_opinions_reasons",
+        "gr_future"
+      ],
+      "scenarios": {
+        "default": [
+          "ielts_part2",
+          "small_talk"
+        ]
+      },
+      "drills": [
+        "f432",
+        "narration",
+        "retell"
+      ],
+      "talks": [
+        "What are you most proud of so far in your life?",
+        "Describe your perfect day from morning to night.",
+        "What would you do with one free year?",
+        "What does success mean to you?",
+        "Tell me about a goal you are working on right now.",
+        "If you could master one skill overnight, what would it be?",
+        "How has learning English changed you?"
       ]
     }
   ]

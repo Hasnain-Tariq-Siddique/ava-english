@@ -41,6 +41,16 @@ export async function makeScenario(ctx, description) {
     role: String(j.role), goal: String(j.goal || 'Speak clearly and naturally.'), opener: String(j.opener), custom: true };
 }
 
+// the words a learner needs to talk about their own field (any profession or subject)
+export async function fieldWords(ctx, field, level) {
+  const j = await ctx.api().chatJson([
+    { role: 'system', content: 'You build field vocabulary for an English speaking learner whose first language is Urdu. Return JSON only: {"words":[{"word":"a word or short phrase people really say at work in this field","ur":"its meaning in simple Roman Urdu","example":"one short natural spoken sentence using it"}]} with exactly 12 items, most useful first, matched to the learner level.' },
+    { role: 'user', content: `Field: <field>${field}</field>. Learner level: ${level}.` }], { model: ctx.S().chatModel, temperature: 0.4, maxTokens: 1200 });
+  const words = (j.words || []).filter(w => w && w.word).slice(0, 12).map(w => ({ word: String(w.word), ur: String(w.ur || ''), example: String(w.example || '') }));
+  if (words.length < 4) throw new Error('Could not prepare words right now. Please try again.');
+  return words;
+}
+
 // ---------------------------------------------------------------- memory: a few facts carried across sessions
 export async function updateMemory(ctx, transcriptLines) {
   if (transcriptLines.length < 2) return;

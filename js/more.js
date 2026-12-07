@@ -1,7 +1,7 @@
 // Feature screens: daily plan, lessons, words, drills, role-plays, placement, IELTS, ratings, weekly report.
 import { escapeHtml as esc, fluency, normWords, repeatMatches, similarity } from './check.js';
 import { addDays, today } from './store.js';
-import { programDay, CHECKPOINTS } from './program.js';
+import { programDay, checkpointFor, nextCheckpoint, fieldScenarios, fieldPicker } from './program.js';
 import { MODES, checkAnswer, combineLevels, objectiveLevel, scoreIelts, speakingLevel } from './tutor.js';
 
 const $ = id => document.getElementById(id);
@@ -68,8 +68,12 @@ export function hub(ctx) {
   ctx.setCleanup(null); ctx.setTab('practice');
   const st = ctx.store, due = st.dueMistakes().length;
   const li = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
-  view(ctx, `<h1>Practice</h1><p class="muted">Pick one · Koi aik chunein</p>
-    ${due ? `<button class="li hero2" id="due"><span class="ic">🔁</span><span class="grow"><b>${due} corrections due</b><span class="muted small">Say them right, then make your own · Ghaltiyan pakki karein</span></span><span class="chev">›</span></button>` : ''}
+  const f = st.s.profile.field;
+  view(ctx, `<h1>Practice</h1><p class="lead">Pick one · Koi aik chunein</p>
+    <div class="quick">
+      <button class="qa" id="any"><span class="qi">🎯</span><b>Practise anything</b><span class="muted">Any situation — Ava plays the other person</span></button>
+      <button class="qa" id="fld"><span class="qi">🧑‍💼</span><b>${esc(f || 'Your field')}</b><span class="muted">${f ? 'Role-plays & words for your work' : 'Add your job or studies'}</span></button></div>
+    ${due ? `<button class="li hero2" id="due" style="margin-top:12px"><span class="ic">🔁</span><span class="grow"><b>${due} corrections due</b><span class="muted small">Say them right, then make your own · Ghaltiyan pakki karein</span></span><span class="chev">›</span></button>` : ''}
     <h2 class="sect">🗣 Speak · Bolna</h2><div class="list">
       ${li('rp', '🎭', 'Role-plays', 'Interview, client call, shop — or make your own')}
       ${li('md', '🧑‍🏫', 'Talk modes', 'Friendly, strict teacher, examiner…')}
@@ -85,6 +89,8 @@ export function hub(ctx) {
       ${li('ie', '🎙', 'Speaking test', 'Full mock · band estimate')}
       ${li('iw', '✍️', 'Writing', 'Essay & letter · band estimate')}
       ${li('il', '🎧', 'Listening', '4 parts · scored by answer key')}</div>`);
+  $('any').onclick = () => anything(ctx);
+  $('fld').onclick = () => fieldHub(ctx);
   $('pr').onclick = () => ctx.feat.pronunciation(ctx, ctx.DATA.pronunciation, () => hub(ctx));
   if (due) $('due').onclick = () => ctx.practiceCards();
   $('les').onclick = () => lessons(ctx);
@@ -145,6 +151,76 @@ export function roleplays(ctx) {
       ctx.talk({ scenario: sc });
     } catch (e) { ctx.toast(e.message, 4000); $('mk').disabled = false; $('mk').textContent = 'Create role-play'; }
   };
+}
+
+// ---------------------------------------------------------------- practise anything: any situation, any kind of speaking
+const IDEAS = [['💼', 'A job interview for my dream job'], ['🛂', 'A visa interview at the embassy'], ['📊', 'Presenting my project at work'],
+  ['🤝', 'A first meeting with a new client'], ['🩺', 'Explaining my problem to a doctor'], ['📞', 'Calling a company to complain about a bill'],
+  ['🎓', 'My university viva or thesis defence'], ['🗣', 'A friendly debate: is social media good or bad?'], ['🍽', 'Ordering food and asking about the menu'],
+  ['🏫', 'Teaching a class of students'], ['💰', 'Asking my manager for a raise'], ['🎉', 'Small talk at a wedding or party']];
+export function anything(ctx, backTo = () => hub(ctx)) {
+  const mine = ctx.store.s.customScenarios || [];
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Practise anything</h1>
+    <p class="lead">Tell Ava any situation. She becomes the other person and helps you speak.<span class="ur">Koi bhi situation likhein — Ava doosra banda ban kar baat karegi.</span></p>
+    <div class="card anything"><label for="desc" style="margin-top:0">What do you want to practise?</label>
+      <textarea id="desc" rows="3" maxlength="300" placeholder="e.g. I have a visa interview at the embassy tomorrow"></textarea>
+      <button class="btn primary" id="mk" style="margin-top:12px">▶ Start role-play</button></div>
+    <div class="sect">Ideas · Misaalein</div><div class="chips">${IDEAS.map(([i, t], k) => `<button data-i="${k}">${i} ${esc(t)}</button>`).join('')}</div>
+    ${mine.length ? `<div class="sect">Your role-plays</div><div class="list">${mine.map((x, i) => `<button class="li" data-m="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
+    <div class="sect">Ready-made</div><div class="list">${ctx.DATA.scenarios.slice(0, 12).map((x, i) => `<button class="li" data-s="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
+    <button class="btn" id="allrp" style="margin-top:12px">See all role-plays</button>`);
+  $('bk').onclick = backTo;
+  const create = async d => {
+    if (d.length < 6) { $('desc').focus(); return ctx.toast('Describe the situation in a few words · Thora sa likhein'); }
+    const b = $('mk'); b.disabled = true; b.textContent = 'Creating… · Bana rahi hoon';
+    try {
+      const sc = await ctx.feat.makeScenario(ctx, d);
+      ctx.store.s.customScenarios = [sc, ...(ctx.store.s.customScenarios || [])].slice(0, 20); ctx.store.save();
+      ctx.talk({ scenario: sc });
+    } catch (e) { ctx.fail(e, () => create(d)); b.disabled = false; b.textContent = '▶ Start role-play'; }
+  };
+  $('mk').onclick = () => create($('desc').value.trim());
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => { $('desc').value = IDEAS[+b.dataset.i][1]; create(IDEAS[+b.dataset.i][1]); }));
+  ctx.view.querySelectorAll('[data-m]').forEach(b => (b.onclick = () => ctx.talk({ scenario: mine[+b.dataset.m] })));
+  ctx.view.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => ctx.talk({ scenario: ctx.DATA.scenarios[+b.dataset.s] })));
+  $('allrp').onclick = () => roleplays(ctx);
+}
+
+// ---------------------------------------------------------------- your field: any profession or subject
+export function fieldHub(ctx, backTo = () => hub(ctx)) {
+  const f = ctx.store.s.profile.field;
+  if (!f) return fieldPicker(ctx, () => (ctx.store.s.profile.field ? fieldHub(ctx, backTo) : backTo()));
+  const list = fieldScenarios(f);
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Your field</div><h1>${esc(f)}</h1>
+    <p class="lead">Speak about your own work, the way it happens in real life.<span class="ur">Apne kaam ki English — asal halaat ki practice.</span></p>
+    <button class="li solo" id="fw"><span class="ic">🧠</span><span class="grow"><b>Key words for ${esc(f)}</b><span class="muted small">12 words you need · Urdu meaning + example</span></span><span class="chev">›</span></button>
+    <div class="sect">Role-plays</div><div class="list">${list.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
+    <button class="btn ghost" id="chg" style="margin-top:12px">Change field</button>`);
+  $('bk').onclick = backTo;
+  $('fw').onclick = () => fieldWords(ctx, () => fieldHub(ctx, backTo));
+  $('chg').onclick = () => fieldPicker(ctx, () => fieldHub(ctx, backTo));
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: list[+b.dataset.i] })));
+}
+
+async function fieldWords(ctx, backTo) {
+  const st = ctx.store, f = st.s.profile.field;
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${esc(f)}</div><h1>Key words</h1><p class="lead">Tap a word to hear it · Lafz par tap karein</p><div id="fwl"><div class="card center muted">Preparing your words… · Alfaaz tayyar ho rahe hain</div></div>`);
+  $('bk').onclick = backTo;
+  let items = st.s.fieldWords?.field === f ? st.s.fieldWords.items : null;
+  if (!items) {
+    try { items = await ctx.feat.fieldWords(ctx, f, st.level()); st.s.fieldWords = { field: f, items }; st.save(); }
+    catch (e) { if ($('fwl')) $('fwl').innerHTML = `<div class="card"><p>${esc(e.message)}</p><button class="btn" id="again">Try again</button></div>`; $('again') && ($('again').onclick = () => fieldWords(ctx, backTo)); return; }
+  }
+  if (!$('fwl')) return;
+  $('fwl').innerHTML = `<div class="list">${items.map((w, i) => `<button class="li" data-w="${i}"><span class="ic">🔊</span><span class="grow"><b>${esc(w.word)}</b><span class="muted small">${esc(w.ur)}</span><span class="small">“${esc(w.example)}”</span></span></button>`).join('')}</div>
+    <button class="btn primary" id="use" style="margin-top:14px">🎙 Use these words in a talk</button><button class="btn ghost" id="newer">Give me different words</button>`;
+  ctx.view.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => say(ctx, `${items[+b.dataset.w].word}. ${items[+b.dataset.w].example}`)));
+  $('use').onclick = () => {
+    const sc = fieldScenarios(f)[2];
+    ctx.talk({ scenario: { ...sc, title: `Field words: ${f}`, goal: `Use these words: ${items.slice(0, 6).map(w => w.word).join(', ')}`,
+      role: `${sc.role} Naturally create chances for the learner to use these words: ${items.map(w => w.word).join(', ')}.` } });
+  };
+  $('newer').onclick = () => { delete st.s.fieldWords; st.save(); fieldWords(ctx, backTo); };
 }
 
 // ---------------------------------------------------------------- lessons
@@ -326,11 +402,11 @@ async function shadowing(ctx) {
 
 // ---------------------------------------------------------------- benchmark (program days 1/14/28/42/56/70/84)
 export async function benchmark(ctx) {
-  const st = ctx.store, day = programDay(st.s), cps = CHECKPOINTS;
-  const cp = cps.filter(c => c <= day).slice(-1)[0] || 1;
+  const st = ctx.store, day = programDay(st.s);
+  const cp = checkpointFor(day);
   const prompts = ctx.DATA.benchmark.prompts.filter(p => !st.s.benchmarks.some(b => b.day === cp && b.promptId === p.id));
-  if (!prompts.length) { ctx.toast(`Day ${cp} benchmark already recorded. Next: day ${cps.find(c => c > day) || '—'}`, 3500); return ctx.go('progress'); }
-  drillShell(ctx, `📍 Day ${cp} benchmark`, 'Same 3 questions on program days 1, 14, 28, 42, 56, 70 and 84 so you can hear real progress.');
+  if (!prompts.length) { ctx.toast(`Day ${cp} benchmark already recorded. Next: day ${nextCheckpoint(day)}`, 3500); return ctx.go('progress'); }
+  drillShell(ctx, `📍 Day ${cp} benchmark`, 'Same 3 questions on day 1 and every 14 days, so you can hear real progress.');
   for (const [i, p] of prompts.entries()) {
     $('n').textContent = `${i + 1} / ${prompts.length}`; $('q').textContent = p.prompt; $('r').textContent = '';
     await sayThen(ctx, p.prompt);

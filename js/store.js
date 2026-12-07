@@ -18,7 +18,7 @@ export const defaultState = () => ({
   version: 1,
   profile: { name: '', goalMin: 30, createdAt: today() },
   // models: chosen automatically from what the user's key can use ({ chat, check, stt })
-  settings: { apiKey: '', models: {}, voiceURI: '', rate: 1.0, pauseMs: 1100, headphones: false, theme: 'dark' },
+  settings: { apiKey: '', models: {}, voiceURI: '', rate: 1.0, pauseMs: 1100, headphones: false, theme: 'light' },
   days: {},        // { 'YYYY-MM-DD': { speakS, answers, wpmSum, wpmN } }
   turns: [],       // last 300: { at, text, reply, wpm, mistakes:[ids] }
   mistakes: [],    // { id, at, original, correct, corrected, natural, category, explanation, source, repeatOk, practiceOk, due, step, fixed }

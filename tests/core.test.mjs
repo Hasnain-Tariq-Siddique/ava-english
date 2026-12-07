@@ -267,44 +267,72 @@ test('extra settings are dropped if a model rejects them', async () => {
   assert.throws(() => extractJson('no json here'), /valid data/);
 });
 
-// ---------------------------------------------------------------- 12-week program
-import { buildSteps, programDay, weekOf, prog, CHECKPOINTS } from '../js/program.js';
+// ---------------------------------------------------------------- open-ended program
+import { buildSteps, programDay, weekOf, prog, isCheckpoint, checkpointFor, nextCheckpoint, weekAt, fieldScenarios, planInfo, startWeekFor } from '../js/program.js';
+import { systemPrompt } from '../js/tutor.js';
 const PROGRAM = JSON.parse(readFileSync(new URL('../data/program.json', import.meta.url), 'utf8'));
 const SCEN = JSON.parse(readFileSync(new URL('../data/scenarios.json', import.meta.url), 'utf8')).scenarios;
 const TOPICS = JSON.parse(readFileSync(new URL('../data/topics.json', import.meta.url), 'utf8'));
 
-test('program: 12 weeks, every lesson and role-play exists, 7 talks each', () => {
-  assert.equal(PROGRAM.weeks.length, 12);
+test('program data: starter, core and beyond weeks are complete and point to real lessons and role-plays', () => {
+  assert.equal(PROGRAM.weeks.length, 12); assert.equal(PROGRAM.starter.length, 4); assert.equal(PROGRAM.beyond.length, 12);
   const sc = new Set(SCEN.map(s => s.id)), tp = new Set(TOPICS.map(t => t.id));
-  for (const w of PROGRAM.weeks) {
-    assert.equal(w.talks.length, 7);
+  for (const w of [...PROGRAM.starter, ...PROGRAM.weeks, ...PROGRAM.beyond]) {
+    assert.equal(w.talks.length, 7, w.title);
+    assert.ok(w.title && w.ur && w.canDo && w.check, w.title);
     w.lessons.forEach(l => assert.ok(tp.has(l), l));
     Object.values(w.scenarios).flat().forEach(s => assert.ok(sc.has(s), s));
     assert.ok(w.scenarios.default.length);
+    assert.ok(w.drills.length >= 2);
   }
 });
 
-test('program: a day only advances when the previous session is finished', () => {
+test('program: a day only advances when the previous session is finished, and the road never ends', () => {
   const s = {};
   assert.equal(programDay(s, '2026-01-01'), 1);
   prog(s).days['2026-01-01'] = { n: 1, steps: [] };
   assert.equal(programDay(s, '2026-01-02'), 1);      // day 1 not finished → still day 1
   prog(s).completed = 1;
   assert.equal(programDay(s, '2026-01-05'), 2);      // gap of days doesn't skip content
-  assert.equal(weekOf(7), 1); assert.equal(weekOf(8), 2); assert.equal(weekOf(200), 12);
+  prog(s).completed = 500;
+  assert.equal(programDay(s, '2026-02-01'), 501);   // no cap
+  assert.equal(weekOf(7), 1); assert.equal(weekOf(8), 2); assert.equal(weekOf(200), 29);
 });
 
-test('program: every day of 84 has a speaking step, no duplicate steps, check-ups on schedule', () => {
-  for (let n = 1; n <= 84; n++) {
-    for (const [goal, pace] of [['daily', 'standard'], ['job', 'light'], ['office', 'intensive'], ['ielts', 'standard'], ['abroad', 'light'], ['daily', 'intensive']]) {
-      const st = buildSteps({ n, week: PROGRAM.weeks[weekOf(n) - 1], goal, hasPlacement: n > 1, due: 2, pace });
-      assert.ok(st.some(x => ['talk', 'roleplay', 'check'].includes(x.kind)), `day ${n}`);
-      assert.equal(new Set(st.map(x => x.id)).size, st.length, `dup on day ${n}`);
-      const refs = st.filter(x => x.kind === 'drill').map(x => x.ref);
-      assert.equal(new Set(refs).size, refs.length, `same drill twice on day ${n}`);
-      assert.equal(st.some(x => x.kind === 'bench'), CHECKPOINTS.includes(n));
-      assert.ok(st.length <= { light: 4, standard: 5, intensive: 6 }[pace], `day ${n} too long at ${pace}`);
-      if (pace === 'light') assert.ok(!st.some(x => x.id === 'drill'), `light day ${n} has an extra drill`);
+test('program: starter weeks only for starters; core then endless beyond rounds', () => {
+  assert.equal(weekAt(PROGRAM, 1, {}).kind, 'core');
+  assert.equal(weekAt(PROGRAM, 1, {}).title, PROGRAM.weeks[0].title);
+  assert.equal(weekAt(PROGRAM, 1, { starter: true }).kind, 'starter');
+  assert.equal(weekAt(PROGRAM, 5, { starter: true }).title, PROGRAM.weeks[0].title);
+  assert.equal(weekAt(PROGRAM, 13, {}).kind, 'beyond');
+  assert.equal(weekAt(PROGRAM, 13, {}).round, 1);
+  const w = weekAt(PROGRAM, 25, {});
+  assert.equal(w.round, 2); assert.equal(w.title, PROGRAM.beyond[0].title); assert.equal(w.week, 25);
+  assert.ok(weekAt(PROGRAM, 1000, { starter: true }).talks.length === 7);
+  assert.equal(startWeekFor('A1'), 1); assert.equal(startWeekFor('C1'), 7);
+});
+
+test('program: check-ups on day 1 and every 14 days, forever', () => {
+  assert.ok(isCheckpoint(1) && isCheckpoint(14) && isCheckpoint(84) && isCheckpoint(140));
+  assert.ok(!isCheckpoint(2) && !isCheckpoint(15));
+  assert.equal(checkpointFor(5), 1); assert.equal(checkpointFor(30), 28); assert.equal(nextCheckpoint(5), 14); assert.equal(nextCheckpoint(28), 42);
+});
+
+test('program: every day of a long road has a speaking step, no duplicates, right length', () => {
+  for (const profile of [{}, { starter: true }]) {
+    for (let n = 1; n <= 260; n++) {
+      const week = weekAt(PROGRAM, weekOf(n), profile);
+      for (const [goal, pace, field] of [['daily', 'standard', ''], ['job', 'light', 'Nursing'], ['office', 'intensive', ''], ['ielts', 'standard', 'Software & IT'], ['abroad', 'light', ''], ['speaking', 'intensive', 'Law'], ['study', 'standard', '']]) {
+        const st = buildSteps({ n, week, goal, hasPlacement: n > 1, due: 2, pace, field });
+        assert.ok(st.some(x => ['talk', 'roleplay', 'check'].includes(x.kind)), `day ${n}`);
+        assert.equal(new Set(st.map(x => x.id)).size, st.length, `dup on day ${n}`);
+        const refs = st.filter(x => x.kind === 'drill').map(x => x.ref);
+        assert.equal(new Set(refs).size, refs.length, `same drill twice on day ${n}`);
+        assert.equal(st.some(x => x.kind === 'bench'), isCheckpoint(n));
+        assert.ok(st.length <= { light: 4, standard: 5, intensive: 6 }[pace], `day ${n} too long at ${pace}`);
+        if (pace === 'light') assert.ok(!st.some(x => x.id === 'drill'), `light day ${n} has an extra drill`);
+        for (const r of st.filter(x => x.kind === 'roleplay').map(x => x.ref)) assert.ok(/^F[0-7]$/.test(r) || SCEN.some(s => s.id === r), `bad role-play ${r}`);
+      }
     }
   }
   const d1 = buildSteps({ n: 1, week: PROGRAM.weeks[0], hasPlacement: false });
@@ -312,7 +340,29 @@ test('program: every day of 84 has a speaking step, no duplicate steps, check-up
   assert.equal(buildSteps({ n: 7, week: PROGRAM.weeks[0] }).slice(-1)[0].kind, 'check');
 });
 
-test('program: pace changes the size of a day', () => {
+test('program: the learner field shapes role-plays', () => {
+  const fs = fieldScenarios('Pharmacy');
+  assert.equal(fs.length, 8);
+  fs.forEach((x, i) => { assert.equal(x.id, `F${i}`); assert.ok(x.role.includes('Pharmacy') || x.goal.includes('Pharmacy') || x.title.includes('Pharmacy') || x.opener.length); assert.ok(x.opener && x.goal && x.title); });
+  assert.ok(fs.filter(x => x.role.includes('Pharmacy')).length >= 7);
+  const n = 6, wk = weekAt(PROGRAM, 1, {});   // day 6 = end-of-week role-play
+  assert.match(buildSteps({ n, week: wk, field: 'Pharmacy' }).find(x => x.kind === 'roleplay').ref, /^F\d$/);
+  assert.ok(!/^F/.test(buildSteps({ n, week: wk }).find(x => x.kind === 'roleplay').ref));
+  const beyond = weekAt(PROGRAM, 13, {});
+  assert.match(buildSteps({ n: 87, week: beyond, field: 'Pharmacy' }).find(x => x.kind === 'roleplay').ref, /^F\d$/);
+});
+
+test('program: pace changes the size of a day; plan length is a target', () => {
   const w = PROGRAM.weeks[1], len = pace => buildSteps({ n: 9, week: w, pace }).length;
   assert.ok(len('light') < len('standard') && len('standard') < len('intensive'));
+  const s = { profile: { planWeeks: 4, startWeek: 4 }, program: { completed: 21 + 28, days: {}, cando: {} } };
+  assert.deepEqual(planInfo(s), { start: 4, total: 4, doneWeeks: 4, finished: true });
+  s.profile.planWeeks = 0; assert.equal(planInfo(s).finished, false);
+});
+
+test('tutor prompt adapts to level and field and answers questions', () => {
+  const a1 = systemPrompt({ name: 'Ali', level: 'A1', field: 'Nursing' });
+  assert.match(a1, /complete beginner/); assert.match(a1, /Nursing/); assert.match(a1, /ASKS you something/);
+  assert.match(systemPrompt({ level: 'C1' }), /advanced/);
+  assert.doesNotMatch(systemPrompt({}), /works or studies in/);
 });
