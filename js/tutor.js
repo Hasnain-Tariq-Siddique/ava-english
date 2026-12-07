@@ -142,6 +142,12 @@ export class MockApi {
   }
   async chatJson(messages) {
     const user = messages[messages.length - 1].content;
+    const sys = messages[0].content;
+    if (sys.includes('help an English learner')) return { answers: ['Yesterday I went to the market with my brother.', 'I stayed at home and watched a film.'], phrases: ['To be honest,', 'The thing is,', 'For example,'] };
+    if (sys.includes('Translate what the learner said')) return { english: 'I want to improve my speaking.' };
+    if (sys.includes('Roman Urdu')) return { roman: 'Aap ka din kaisa guzra?', urdu: 'آپ کا دن کیسا گزرا؟' };
+    if (sys.includes('role-play')) return { title: 'Landlord and the AC', icon: '🏠', role: 'a busy landlord', goal: 'Ask politely and firmly for a repair.', opener: 'Hello, what can I do for you?' };
+    if (sys.includes('personal facts')) return { facts: ['Works in an office', 'Has a brother'] };
     if (messages[0].content.includes('IELTS speaking examiner')) {
       const ans = (user.match(/<answer>([\s\S]*)<\/answer>/) || [])[1] || '';
       const q = ans.split(/[.!?]/)[0];

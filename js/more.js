@@ -79,7 +79,9 @@ export function hub(ctx) {
       ${tile('md', '🧑‍🏫', 'Talk modes', 'Strict, coach, examiner…')}</div>
     <h2 style="margin-top:18px">Fluency drills</h2><div class="tiles">
       ${Object.entries(DRILLS).map(([k, d]) => tile('dr_' + k, d.icon, d.title, d.sub)).join('')}
+      ${tile('pr', '🗣', 'Pronunciation', 'v/w, th, -ed, stress')}
       ${tile('bm', '📍', 'Benchmark', 'Day 1/15/30/45/60 recording')}</div>`);
+  $('pr').onclick = () => ctx.feat.pronunciation(ctx, ctx.DATA.pronunciation, () => hub(ctx));
   if (due) $('due').onclick = () => ctx.practiceCards();
   $('les').onclick = () => lessons(ctx);
   $('wd').onclick = () => wordsView(ctx);
@@ -135,10 +137,24 @@ export function afterSession(ctx, session, next) {
 
 // ---------------------------------------------------------------- role-plays
 function roleplays(ctx) {
+  const mine = ctx.store.s.customScenarios || [];
+  const all = [...mine, ...ctx.DATA.scenarios];
   view(ctx, `<h1>Role-plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
-    ${ctx.DATA.scenarios.map((s, i) => `<button class="task" data-i="${i}"><span class="tick">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
+    <div class="card"><h2>➕ Create your own</h2><p class="muted small">Describe any situation — e.g. “asking my landlord to fix the AC”, “explaining a server outage to my boss”.</p>
+      <textarea id="desc" rows="2" placeholder="Describe the situation…"></textarea><button class="btn primary" id="mk" style="margin-top:8px">Create role-play</button></div>
+    ${all.map((s, i) => `<button class="task" data-i="${i}"><span class="tick">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}</b>${s.custom ? ' <span class="pill">mine</span>' : ''}<br><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
   back(ctx);
-  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: ctx.DATA.scenarios[+b.dataset.i] })));
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: all[+b.dataset.i] })));
+  $('mk').onclick = async () => {
+    const d = $('desc').value.trim();
+    if (d.length < 8) return ctx.toast('Describe the situation in a few words first');
+    $('mk').disabled = true; $('mk').textContent = 'Creating…';
+    try {
+      const sc = await ctx.feat.makeScenario(ctx, d);
+      ctx.store.s.customScenarios = [sc, ...mine].slice(0, 20); ctx.store.save();
+      ctx.talk({ scenario: sc });
+    } catch (e) { ctx.toast(e.message, 4000); $('mk').disabled = false; $('mk').textContent = 'Create role-play'; }
+  };
 }
 
 // ---------------------------------------------------------------- lessons
@@ -204,6 +220,7 @@ function lesson(ctx, t) {
     ctx.store.s.lessons[t.id] = { at: new Date().toISOString(), score: gapScore, done: done || ctx.store.s.lessons[t.id]?.done || false };
     ctx.store.save();
     ctx.toast(done ? 'Lesson complete ✓' : 'Saved. To complete: 80% exercises + at least one spoken answer.', 3500);
+    ctx.addXp?.(done ? 25 : 8);
     lessons(ctx);
   };
 }

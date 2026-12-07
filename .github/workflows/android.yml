@@ -1,0 +1,71 @@
+﻿name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install, copy web app, sync Android project
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npx cap sync android
+
+      - name: Build APK
+        env:
+          AVA_VERSION_CODE: ${{ github.run_number }}
+          AVA_VERSION_NAME: 1.${{ github.run_number }}
+          KEYSTORE_B64: ${{ secrets.AVA_KEYSTORE_B64 }}
+          AVA_KEYSTORE_PASSWORD: ${{ secrets.AVA_KEYSTORE_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ava.p12"
+            export AVA_KEYSTORE_PATH="$RUNNER_TEMP/ava.p12"
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Ava-English.apk"
+            echo "SIGNED=release" >> "$GITHUB_ENV"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Ava-English.apk"
+            echo "SIGNED=debug" >> "$GITHUB_ENV"
+          fi
+          ls -la "$GITHUB_WORKSPACE/Ava-English.apk"
+
+      - name: Publish to the "Latest APK" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest Ava-English.apk \
+            --title "Ava English — latest Android app (build ${{ github.run_number }})" \
+            --notes "Download Ava-English.apk on your Android phone and open it to install. Build ${{ github.run_number }} (${{ env.SIGNED }} signed) from commit ${{ github.sha }}." \
+            --latest

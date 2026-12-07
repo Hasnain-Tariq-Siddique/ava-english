@@ -1,39 +1,42 @@
-# Ava — phone par install karne ka tareeqa (bilkul free)
+# Ava English — Android phone par install (bilkul free)
 
-Koi coding nahi. Sirf ye qadam. Kul waqt: ~10 minute (sirf pehli dafa).
-
-## Hissa 1 — Groq ki free key (2 minute)
+## Hissa 1 — Groq ki free key (2 minute, sirf pehli dafa)
 1. Phone ke Chrome mein kholein: **console.groq.com/keys**
-2. **Sign in** dabayein → apne Google account se login karein.
-3. **Create API Key** dabayein → naam likhein `ava` → **Submit**.
-4. Jo lamba code aaye (`gsk_...` se shuru hota hai) us ke saath **Copy** dabayein.
-   - Ye code kisi ko na dikhayein. Ye sirf aap ke phone mein save hoga.
+2. Google account se **Sign in** karein.
+3. **Create API Key** → naam `ava` → **Submit** → **Copy**. (Ye key kisi ko na dikhayein.)
 
-## Hissa 2 — App kholna aur install karna
-1. Phone ke **Chrome** (Android) ya **Safari** (iPhone) mein app ka link kholein (link main aap ko dunga).
-2. Apna naam likhein → **Continue**.
-3. Copy ki hui key paste karein → **Check key**.
-4. **Allow microphone & start** → jab phone poochay to **Allow** dabayein.
-5. Home screen par icon banane ke liye:
-   - **Android (Chrome):** upar ⋮ menu → **Add to Home screen** / **Install app** → **Install**.
-   - **iPhone (Safari):** neeche Share button (⬆️) → **Add to Home Screen** → **Add**.
-6. Ab aap ke phone par **Ava English** ka icon hai. Aage se bas icon dabayein.
+## Hissa 2 — App install karna
+1. Phone ke Chrome mein kholein: **github.com/Hasnain-Tariq-Siddique/ava-english/releases/latest**
+2. **Ava-English.apk** par tap karein → download hone dein.
+3. Download mukammal hone par notification ya Chrome ke "Downloads" se **Ava-English.apk** kholein.
+4. Phone poochay "Install unknown apps" → **Settings** → **Allow from this source** (Chrome ke liye) → wapas aa kar **Install**.
+5. Agar "Play Protect" warning aaye ("unknown developer") → **More details** → **Install anyway**.
+   (Ye aap ki apni app hai, Play Store par nahi, is liye Android ye warning deta hai.)
+6. **Open** → naam likhein → Groq key paste karein → **Check key** → **Allow microphone**.
+
+Ab aap ke phone par **Ava English** app hai — browser ki zaroorat nahi.
 
 ## Istemal
-- **Talk**: bas bolein. Jab aap chup hon, Ava jawab degi. Galti ho to pehle "Quick fix" bolegi, phir baat aage barhayegi.
-- Ava bol rahi ho to beech mein rokne ke liye **gol circle** dabayein. Headphones lagayen to behtar sunai deta hai.
-- **End** → apni galtiyon ki practice karein (sahi jumla bolna + apna naya jumla banana).
-- **Practice** tab: purani galtiyan 1, 3, 7, 14, 30 din baad wapas aati hain.
-- **Progress** tab: rozana bolne ke minute, speed, galtiyon ki qisam.
+- **Talk**: bas bolein. Ava jawab degi aur galti ho to pehle "Quick fix" bolegi.
+- **💡 Help**: jawab samajh na aaye to misalein. **🇵🇰 Urdu**: Urdu mein bolein, Ava English jumla degi.
+- Ava ke kisi jumle par tap: **🔁 Repeat**, **🐢 Slow**, **🌐 Urdu tarjuma**.
+- **📞**: call mode (text chhup jata hai, sirf sunna aur bolna).
+- **Practice**: lessons, words, role-plays (apna bhi bana sakte hain), drills, pronunciation, placement, IELTS.
+- **Settings → Daily reminder**: rozana practice ki yaad-dahani.
 
-## Agar masla ho
+## Update kaise karein
+Naya version aane par yahi link kholein aur naya **Ava-English.apk** install karein.
+> Pehle **Settings → Back up my progress** dabayein (file Documents folder mein save hoti hai).
+> Abhi test builds hain: agar update install na ho to purani app uninstall kar ke nayi install karein,
+> phir **Settings → Restore from a backup file** se progress wapas laayein.
+
+## Masle
 | Masla | Hal |
 |---|---|
-| "Microphone blocked" | Chrome → site ke saath 🔒 icon → Permissions → Microphone → Allow |
-| "Free limit reached" | 1 minute ruk kar dobara. (Free: ~30 sawal/minute, 1000/din) |
-| "Key was not accepted" | Settings → nayi key paste karein |
-| Awaaz robotic hai | Settings → Ava's voice → koi aur English voice chunein |
+| "Microphone not allowed" | Android Settings → Apps → Ava English → Permissions → Microphone → Allow |
+| Ava ki awaaz nahi aati | Android Settings → "Text-to-speech output" → Google engine chunein, English (US) voice download karein |
+| "Free limit reached" | 1 minute ruk kar dobara |
+| "Key was not accepted" | App Settings → nayi key paste karein |
 
 ## Privacy
-- Aap ki progress aur galtiyan **sirf aap ke phone** mein save hoti hain.
-- Aap ki awaaz aur baat samajhne ke liye **Groq** ko bheji jati hai. Groq ke mutabiq wo by default ye data nahi rakhta.
+Progress, galtiyan aur Ava ki yaadein sirf aap ke phone mein. Awaaz aur baat-cheet samajhne ke liye Groq ko jati hai.

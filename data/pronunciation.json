@@ -1,0 +1,32 @@
+{
+  "_meta": {"status": "draft", "author": "Claude Code (original)", "note": "Sounds that Urdu/Punjabi speakers often mix up (SPEC §4F item 9). Checked by whether the speech recogniser heard the intended word — approximate, no accent or phoneme scoring."},
+  "sets": [
+    {"id": "v_w", "title": "V and W", "tip": "V: top teeth touch the bottom lip (very). W: round your lips, teeth don't touch (wet).", "items": [
+      {"say": "Very well, we will visit Wednesday.", "focus": ["very", "well", "we", "will", "visit", "wednesday"]},
+      {"say": "The van went west.", "focus": ["van", "went", "west"]},
+      {"say": "I want a vest, not a west.", "focus": ["want", "vest", "west"]},
+      {"say": "We value your views.", "focus": ["we", "value", "views"]}]},
+    {"id": "th", "title": "TH sounds", "tip": "Put the tip of your tongue lightly between your teeth: think, three, this. Not 'tink' or 'dis'.", "items": [
+      {"say": "I think three things.", "focus": ["think", "three", "things"]},
+      {"say": "This is their mother.", "focus": ["this", "their", "mother"]},
+      {"say": "Thank you for the theory.", "focus": ["thank", "the", "theory"]},
+      {"say": "They thought it through.", "focus": ["they", "thought", "through"]}]},
+    {"id": "ed", "title": "-ed endings", "tip": "-ed sounds like /t/ after p, k, s, sh, ch (worked), /d/ after voiced sounds (played), and /id/ only after t or d (wanted, needed).", "items": [
+      {"say": "I worked and walked home.", "focus": ["worked", "walked"]},
+      {"say": "She played and stayed late.", "focus": ["played", "stayed"]},
+      {"say": "He wanted and needed help.", "focus": ["wanted", "needed"]},
+      {"say": "We fixed it and deployed it.", "focus": ["fixed", "deployed"]}]},
+    {"id": "s_end", "title": "-s endings", "tip": "Don't drop the final s: he works, two clients, she needs.", "items": [
+      {"say": "He works with two clients.", "focus": ["works", "clients"]},
+      {"say": "She needs three tickets.", "focus": ["needs", "tickets"]},
+      {"say": "My manager checks the logs.", "focus": ["checks", "logs"]}]},
+    {"id": "stress", "title": "Word stress", "tip": "Make the strong syllable louder and longer: deVELopment, PHOtograph, phoTOgraphy, comPUter.", "items": [
+      {"say": "The development team uses a new computer.", "focus": ["development", "computer"]},
+      {"say": "I took a photograph for my photography class.", "focus": ["photograph", "photography"]},
+      {"say": "It's an important economic decision.", "focus": ["important", "economic", "decision"]}]},
+    {"id": "common", "title": "Often mispronounced", "tip": "Listen first, then copy exactly.", "items": [
+      {"say": "Wednesday, comfortable, vegetable.", "focus": ["wednesday", "comfortable", "vegetable"]},
+      {"say": "The schedule is on the island.", "focus": ["schedule", "island"]},
+      {"say": "Our colleague is from Karachi.", "focus": ["colleague"]}]}
+  ]
+}

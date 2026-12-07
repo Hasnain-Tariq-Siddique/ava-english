@@ -30,6 +30,11 @@ export const defaultState = () => ({
   ratings: [],     // { at, moment:'before'|'after', nervous, confident }
   assessments: [], // { at, kind:'placement'|'ielts', result }
   benchmarks: [],  // { at, day, promptId, text, metrics }
+  memory: [],      // short facts the learner shared (job, plans…) so Ava can personalise talks
+  sessions: [],    // session reports { at, minutes, answers, fixes, lines, … }
+  xp: 0,
+  badges: {},      // { badgeId: 'YYYY-MM-DD' }
+  customScenarios: [],
 });
 
 export class Store {

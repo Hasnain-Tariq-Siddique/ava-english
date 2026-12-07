@@ -164,3 +164,22 @@ test('all data files load and topics have exercises with keys', () => {
   for (const n of ['scenarios', 'ielts', 'placement', 'benchmark', 'shadowing', 'chunks'])
     JSON.parse(readFileSync(new URL(`../data/${n}.json`, import.meta.url)));
 });
+
+import { levelOf, BADGES, tipsFor } from '../js/features.js';
+
+test('XP levels and badges', () => {
+  assert.equal(levelOf(0).index, 0); assert.equal(levelOf(299).index, 0); assert.equal(levelOf(300).index, 1);
+  assert.equal(levelOf(650).into, 50);
+  const mem = new Map(); const st = new Store({ getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) });
+  st.s.sessions.push({ at: 'x' }); st.addTurn({ text: 'a', reply: '', speakS: 700 });
+  const earned = BADGES.filter(b => b.test(st.s, st)).map(b => b.id);
+  assert.ok(earned.includes('first_talk') && earned.includes('ten_min'));
+  assert.ok(!earned.includes('streak7'));
+});
+
+test('session tips come from real numbers', () => {
+  const rules = JSON.parse(readFileSync(new URL('../data/grammar_rules.json', import.meta.url)));
+  const tips = tipsFor({ wpm: 70, answers: 5, minutes: 0.3, fixes: [{ category: 'articles' }, { category: 'articles' }] }, rules);
+  assert.ok(tips.some(t => t.includes('longer answers')));
+  assert.ok(tips.some(t => t.includes('Articles')));
+});
