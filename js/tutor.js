@@ -177,6 +177,10 @@ export class MockApi {
   async chatJson(messages) {
     const user = messages[messages.length - 1].content;
     const sys = messages[0].content;
+    if (sys.includes('speaking practice topics')) {
+      const k = (user.match(/Avoid: (.*)/) || [, ''])[1].split('; ').filter(x => x && x !== 'none').length;
+      return { topics: Array.from({ length: 20 }, (_, i) => ({ title: `Practice topic ${k + i + 1}`, q: `Tell me about part ${k + i + 1} of your work. What do you do there?`, icon: '💼' })) };
+    }
     if (sys.includes('field vocabulary')) return { words: ['deadline', 'follow up', 'stakeholder', 'workload', 'handover', 'escalate'].map(w => ({ word: w, ur: `${w} ka matlab`, example: `I need to ${w} today.` })) };
     if (sys.includes('help a learner')) return { answers: ['Yesterday I went to the market with my brother.', 'I stayed at home and watched a film.'], phrases: ['To be honest,', 'The thing is,', 'For example,'] };
     if (sys.includes('Translate what the learner said')) return { english: 'I want to improve my speaking.' };

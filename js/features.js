@@ -122,7 +122,7 @@ export function xpCard(ctx) {
 
 export function badgesCard(ctx) {
   const got = ctx.store.s.badges || {};
-  return `<div class="card"><h2>Badges · ${Object.keys(got).length}/${BADGES.length}</h2><div class="badges">${BADGES.map(b =>
+  return `<div class="card"><h2>Badges ${Object.keys(got).length} of ${BADGES.length}</h2><div class="badges">${BADGES.map(b =>
     `<div class="badge ${got[b.id] ? 'on' : ''}" title="${esc(b.title)}"><span>${b.icon}</span><small>${esc(b.title)}</small></div>`).join('')}</div></div>`;
 }
 
@@ -178,9 +178,9 @@ export function reportView(ctx, rec, { onPractise, onHome }) {
 const when = at => {
   const d = new Date(at), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
   const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (d.toDateString() === t.toDateString()) return `Today, ${hm}`;
-  if (d.toDateString() === y.toDateString()) return `Yesterday, ${hm}`;
-  return d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + `, ${hm}`;
+  if (d.toDateString() === t.toDateString()) return `Today ${hm}`;
+  if (d.toDateString() === y.toDateString()) return `Yesterday ${hm}`;
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ` ${hm}`;
 };
 function convRow(x, i) {
   const first = (x.lines || []).find(l => l.who === 'me')?.text || '';

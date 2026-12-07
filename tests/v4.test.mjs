@@ -137,3 +137,38 @@ test('offline answers wait for their corrections', () => {
   assert.equal(st.s.pending.length, 1);
   assert.equal(st.s.pending[0].lang, 'en');
 });
+
+// ---------------------------------------------------------------- build 14: my job topics and beginner mode
+import { makeTopics, topicScenario, cacheKey, GOALS } from '../js/career.js';
+import { isBeginner, opens, ladderCard } from '../js/easy.js';
+
+test('job topics: a clean batch with no repeats and no punctuation in titles', async () => {
+  let sent;
+  const api = { chatJson: async m => { sent = m; return { topics: [
+    { title: 'Explain your last project.', q: 'Tell me about your last project?', icon: '📁' },
+    { title: 'explain your last project', q: 'Again?' },
+    { title: 'Old one', q: 'Skip me?' },
+    { title: '', q: 'No title?' },
+    { title: 'Salary talk', q: 'What salary do you expect?' }] }; } };
+  const out = await makeTopics(api, { field: 'Nurse', goal: 'interview', exp: 'fresh', level: 'B1', avoid: ['Old one'] });
+  assert.deepEqual(out.map(t => t.title), ['Explain your last project', 'Salary talk']);
+  assert.match(sent[1].content, /Nurse/); assert.match(sent[1].content, /Avoid: Old one/);
+  await assert.rejects(makeTopics({ chatJson: async () => ({ topics: [] }) }, { field: 'x', goal: 'daily', exp: 'mid', level: 'A2' }));
+});
+
+test('job topics: every goal builds a talk that starts with the topic question', () => {
+  for (const g of GOALS) {
+    const sc = topicScenario({ title: 'Team conflict', q: 'How do you handle conflict?', icon: '🤝' }, 'Teacher', g.id, 'senior');
+    assert.equal(sc.opener, 'How do you handle conflict?');
+    assert.match(sc.role, /Teacher/); assert.match(sc.role, /Team conflict/);
+  }
+  assert.equal(cacheKey('Nurse', 'interview', 'mid', 'English'), cacheKey('nurse', 'interview', 'mid', 'English'));
+});
+
+test('beginner mode: on for A1 and A2, off when the learner shows everything', () => {
+  const mk = (lv, showAll = false) => ({ level: () => lv, s: { settings: { showAll } } });
+  assert.equal(isBeginner(mk('A1')), true); assert.equal(isBeginner(mk('A2')), true);
+  assert.equal(isBeginner(mk('B1')), false); assert.equal(isBeginner(mk('A1', true)), false);
+  assert.equal(opens(mk('A1'), 'B1'), false); assert.equal(opens(mk('A2'), 'A2'), true); assert.equal(opens(mk('A1', true), 'C1'), true);
+  assert.match(ladderCard(mk('A2')), /You are here/);
+});

@@ -382,3 +382,18 @@ details[open] > summary::after { transform: rotate(-135deg); }
 .offbar p { margin-bottom: 0; }
 .callbar.three { grid-template-columns: repeat(3, 1fr); }
 span.chip { display: inline-flex; align-items: center; }
+
+/* beginner mode: Roman Urdu help lines, meaning under Ava's words, a glowing help button */
+.ur1 { display: block; margin-top: 3px; color: var(--accent2); font-size: 13.5px; font-weight: 600; }
+.lead .ur1 { margin-top: 6px; }
+.cap-ur { font-size: 16px; line-height: 1.45; color: var(--accent2); font-weight: 600; margin-top: -4px; }
+.cb.glow { box-shadow: 0 0 0 2px var(--accent2) inset; border-radius: 16px; }
+.lockcard .btn { margin-top: 10px; }
+/* the road to expert speaker */
+.ladder .rung { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.ladder .rung:first-of-type { border-top: 0; }
+.ladder .lvl { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: var(--bg2); color: var(--muted); }
+.ladder .rung.done .lvl { background: var(--ok-bg); color: var(--ok); }
+.ladder .rung.cur .lvl { background: var(--accent); color: #fff; }
+.ladder .rung b { display: block; }
+.ladder .pill { margin-left: 6px; font-size: 11.5px; vertical-align: middle; }

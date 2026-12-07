@@ -12,6 +12,7 @@ import * as program from './program.js';
 import { watch as watchIcons, svg } from './icons.js';
 import * as langs from './langs.js';
 import * as offline from './offline.js';
+import * as easy from './easy.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
 
@@ -280,10 +281,10 @@ function home() {
   const hr = new Date().getHours();
   if (en && ctx.DATA.program && !p.goal) return program.goalPicker(ctx, () => go('home'));   // one-time, for people who joined before the plan
   const sc = en && ctx.DATA.program ? program.sessionCard(ctx) : null;
-  const tod = topicOfDay(), last = lastTalk();
-  const qa = (id, icon, title, sub) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></button>`;
+  const tod = topicOfDay(), last = lastTalk(), ez = easy.isBeginner(store), u = t => easy.ur(ez, t);
+  const qa = (id, icon, title, sub, urdu) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(ez && urdu ? urdu : sub)}</span></button>`;
   const topicCard = `<section class="card topiccard"><div class="eyebrow">Topic of the day</div>
-      <h2>${esc(tod.title)}</h2><p class="muted">${esc(tod.q)}</p>
+      <h2>${esc(tod.title)}</h2><p class="muted">${esc(tod.q)}</p>${u('Is topic par Ava se baat karein')}
       <button class="btn ${sc ? 'soft' : 'primary big'}" id="talkt">🎙 Talk about this</button>
       <div class="twin"><button class="btn small" id="rnd">🎲 Random topic</button><button class="btn small" id="free">💬 Free talk</button></div></section>`;
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((p.name || 'A').trim()[0].toUpperCase())}</div>
@@ -296,10 +297,10 @@ function home() {
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🔁</span><span class="grow"><b>Continue: ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Practise</div>
     <div class="quick">
-      ${qa('tp', '💬', 'Topics', 'Pick a subject')}
-      ${qa('cm', '🤝', 'Work talk', 'Real work calls')}
-      ${qa('any', '🎯', 'Any situation', 'You describe it')}
-      ${qa('rev', '🔁', 'My mistakes', due ? `${due} to practise` : 'All clear')}</div>
+      ${qa('tp', '💬', 'Topics', 'Pick a subject', 'Topic chunein')}
+      ${qa('job', '🧑‍💼', p.field || 'My job', p.field ? 'Topics for your job' : 'Add your job', 'Apni job ki baat')}
+      ${qa('cm', '🤝', 'Work talk', 'Real work calls', 'Kaam ki baat cheet')}
+      ${qa('rev', '🔁', 'My mistakes', due ? `${due} to practise` : 'All clear', due ? `${due} ghaltiyan theek karein` : 'Sab theek hai')}</div>
     <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>`;
   bindUpdate($view);
   const $ = id => document.getElementById(id);
@@ -315,7 +316,7 @@ function home() {
   if (last) $('cont').onclick = () => talk({ resume: last });
   $('tp').onclick = () => more.topicsView(ctx, () => go('home'));
   $('cm').onclick = () => more.workTalk(ctx, () => go('home'));
-  $('any').onclick = () => more.anything(ctx, () => go('home'));
+  $('job').onclick = () => more.fieldHub(ctx, () => go('home'));
   $('rev').onclick = () => (due ? practice() : go('practice'));
   // live: numbers refresh every 30 s and when the app comes back to the front
   const tick = setInterval(() => { const el = document.getElementById('dash'); if (el) el.innerHTML = dashStats(); }, 30000);
@@ -386,7 +387,7 @@ async function talk(opts = {}) {
       <button class="iconbtn" id="type" aria-label="Type instead of speaking">⌨</button></div>
     <div class="feed" id="feed" hidden></div>
     <div class="caps" id="caps"><div class="cap-ava" id="capAva" role="button" tabindex="0" aria-label="Ava's last sentence, tap to repeat, slow down or translate"></div>
-      <div class="cap-me" id="capMe"></div><button class="cap-fix" id="capFix" hidden aria-label="Correction, tap to hear it"></button></div>
+      <div class="cap-ur" id="capUr" hidden></div><div class="cap-me" id="capMe"></div><button class="cap-fix" id="capFix" hidden aria-label="Correction, tap to hear it"></button></div>
     <div class="sheet" id="sheet" hidden></div>
     <div class="stage"><button class="orb" id="orb" aria-label="Tap to pause, or to interrupt Ava">${svg('mic', 46)}</button>
       <div class="state" id="st" aria-live="polite">Starting…</div><div class="hint" id="hint"></div></div>
@@ -413,7 +414,9 @@ async function talk(opts = {}) {
     feat.memoryPrompt(ctx)].filter(Boolean).join('\n');
   const sttOpts = en ? { prompt: STT_PROMPT } : { language: code };
   const persist = () => { if (session.answers) feat.saveSession(ctx, session); };
-  voice.rate = S().rate; voice.pick(S().voiceURI);
+  const ez = easy.isBeginner(store) && code === store.lang;
+  voice.rate = ez ? Math.min(S().rate, 0.85) : S().rate; voice.pick(S().voiceURI);
+  if (ez) $('help').classList.add('glow');
   const setChip = () => {
     $('chip').textContent = (en ? '' : L.short + ' · ') + (scen ? `${scen.icon || ''} ${scen.title}` : topic ? topic.title : (MODES[mode] || MODES.partner).title);
   };
@@ -421,7 +424,18 @@ async function talk(opts = {}) {
   $('chip').onclick = () => { if (scen || topic) return card(`<b>${esc(scen ? scen.title : topic.title)}</b><br><span class="muted small">${esc(scen ? scen.goal : topic.q)}</span>`); cleanup?.(); cleanup = null; more.talkStart(ctx, true); };
 
   const scroll = () => (feed.scrollTop = feed.scrollHeight);
-  const setAva = (d, text) => { d.textContent = text; d.dataset.full = text; capAva.textContent = text; capAva.dataset.full = text; };
+  const setAva = (d, text) => { d.textContent = text; d.dataset.full = text; capAva.textContent = text; capAva.dataset.full = text; if (!text) $('capUr').hidden = true; };
+  // beginners: the meaning of what Ava said appears by itself, in Roman Urdu (or English for other languages)
+  let urN = 0;
+  const autoMeaning = async text => {
+    if (!ez || !text) return;
+    const n = ++urN, box = $('capUr');
+    try {
+      const u = await feat.toUrdu(ctx, text, L.name);
+      if (!alive || n !== urN) return;
+      box.textContent = en ? u.roman : (u.english || u.roman); box.hidden = !box.textContent;
+    } catch { /* help only, never blocks the talk */ }
+  };
   const bubble = (who, text) => {
     const d = document.createElement('div'); d.className = `msg ${who}`; d.textContent = text; feed.appendChild(d); scroll();
     if (who === 'ava') { d.onclick = () => avaActions(d); setAva(d, text); capFix.hidden = true; }
@@ -484,7 +498,7 @@ async function talk(opts = {}) {
         { temperature: 0.8, maxTokens: 400, signal: abort.signal,
           onDelta: (d, all) => { setAva(ava, all); scroll(); buf += d; const [done, rest] = splitSentences(buf); buf = rest; done.forEach(sayAva); } });
       if (buf.trim()) sayAva(buf);
-      history.push({ role: 'assistant', content: full.trim() }); session.lines.push({ who: 'ava', text: full.trim() });
+      history.push({ role: 'assistant', content: full.trim() }); session.lines.push({ who: 'ava', text: full.trim() }); autoMeaning(full.trim());
     } catch (e) {
       if (e.name === 'AbortError') return;
       setAva(ava, 'Sorry, I could not connect. Tap the circle and say hello.'); fail(e);
@@ -540,7 +554,7 @@ async function talk(opts = {}) {
       if (buf.trim()) released ? sayAva(buf) : queued.push(buf);
       history.push({ role: 'assistant', content: full.trim() });
       session.lines.push({ who: 'ava', text: full.trim() });
-      turn.reply = full.trim(); store.save();
+      turn.reply = full.trim(); store.save(); autoMeaning(full.trim());
     } catch (e) {
       if (e.name !== 'AbortError' && (offline.isNetworkError(e) || e?.status === 429) && alive) {
         persist(); toast(e?.status === 429 ? 'Every free AI model is busy right now. Carrying on with offline practice.' : 'The internet dropped. Carrying on with offline practice.', 5000);
@@ -617,7 +631,7 @@ async function talk(opts = {}) {
     topic = randomTopic(topic?.title); session.topic = topic; setChip();
     if (en) {
       const line = `Okay, new topic: ${topic.title.toLowerCase()}. ${topic.q}`;
-      bubble('ava', line); history.push({ role: 'assistant', content: line }); session.lines.push({ who: 'ava', text: line });
+      bubble('ava', line); history.push({ role: 'assistant', content: line }); session.lines.push({ who: 'ava', text: line }); autoMeaning(line);
       voice.onStart = () => alive && setState('speaking'); voice.say(line);
       if (!voice.synth) listen();
     } else aiLine(openerPrompt({ lang: L.name, question: topic.q, again: true }));
@@ -681,7 +695,7 @@ async function talk(opts = {}) {
     ? `Hi ${name}, good to talk again! What's new since last time?`
     : `Hi ${name}! ${['How was your day so far?', 'What did you do this morning?', 'What are your plans for this weekend?', 'Tell me about your work or studies.'][new Date().getDate() % 4]}`);
   bubble('ava', opener);
-  history.push({ role: 'assistant', content: opener }); session.lines.push({ who: 'ava', text: opener });
+  history.push({ role: 'assistant', content: opener }); session.lines.push({ who: 'ava', text: opener }); autoMeaning(opener);
   voice.say(opener);
   if (!voice.synth) listen();
 }
@@ -868,15 +882,15 @@ function progress() {
   const total = store.s.mistakes.length, fixed = store.s.mistakes.filter(m => m.fixed).length;
   const totalMin = Object.values(store.s.days).reduce((a, d) => a + d.speakS, 0) / 60;
   const has = mins.some(m => m > 0);
-  $view.innerHTML = `<h1>Progress</h1>${ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
+  $view.innerHTML = `<h1>Progress</h1>${easy.ladderCard(store)}${ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
     <div class="grid2"><div class="card"><div class="muted small">Total speaking</div><div class="stat">${totalMin.toFixed(0)} min</div></div>
     <div class="card"><div class="muted small">Streak</div><div class="stat">${store.streak()} 🔥</div></div></div>
-    <div class="card"><h2>Minutes spoken, last 14 days</h2>${has ? `<div class="bars">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
+    <div class="card"><h2>Minutes spoken in the last 14 days</h2>${has ? `<div class="bars">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
       <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : d.slice(8)}</span>`).join('')}</div>` : '<p class="muted">Not enough data yet, start talking.</p>'}</div>
-    <div class="card"><h2>Speaking speed</h2>${wpm.length >= 2 ? `<p><span class="stat">${Math.round(wpm[wpm.length - 1])}</span> <span class="muted">words/min (latest day) · first: ${Math.round(wpm[0])}</span></p><p class="muted small">Natural conversation is usually 110–150 words/min.</p>` : '<p class="muted">Not enough data yet.</p>'}</div>
-    <div class="card"><h2>Mistakes</h2><p><b>${total}</b> found · <b>${fixed}</b> fixed (correct in 4 spaced reviews)</p>
+    <div class="card"><h2>Speaking speed</h2>${wpm.length >= 2 ? `<p><span class="stat">${Math.round(wpm[wpm.length - 1])}</span> <span class="muted">words a minute now and ${Math.round(wpm[0])} at the start</span></p><p class="muted small">Natural conversation is about 110 to 150 words a minute.</p>` : '<p class="muted">Not enough data yet.</p>'}</div>
+    <div class="card"><h2>Mistakes</h2><p><b>${total}</b> found and <b>${fixed}</b> fixed</p><p class="muted small">A mistake counts as fixed after 4 correct reviews.</p>
       ${cats.length ? cats.slice(0, 6).map(([c, n]) => `<div class="small">${esc((RULES[c] || RULES.other).title)} · ${n}</div><div class="hbar"><div style="width:${(n / cats[0][1]) * 100}%"></div></div>`).join('') : '<p class="muted">Not enough data yet.</p>'}
-      <p class="muted small">Activity (minutes, streak) is not the same as improvement, improvement shows when the same mistake types get fewer.</p></div>
+      <p class="muted small">Real progress shows when the same kind of mistake comes less often.</p></div>
     <div id="more"></div>`;
   document.getElementById('roadmap')?.addEventListener('click', () => program.roadmap(ctx, () => go('progress')));
   more.progressExtra(ctx, document.getElementById('more'));
@@ -897,15 +911,17 @@ function settings() {
     ${ctx.DATA.program && code === 'en' ? `<div class="sect">My English plan</div><div class="list">
       ${row('slvl', lv.icon, `Level: ${lv.title}`, 'How Ava speaks to you')}
       ${row('sgoal', gl.icon, `Goal: ${gl.title}`, 'Your role-plays follow this')}
-      ${row('sfield', '🧑‍💼', pr.field ? `Field: ${pr.field}` : 'Add your field or job', 'Any profession or subject')}
+      ${row('sfield', '🧑‍💼', pr.field ? `My job ${pr.field}` : 'Add your job', 'Any profession or subject')}
       ${row('space', pc.icon, `Pace: ${pc.title}`, pc.sub)}
-      ${row('slen', pr.planWeeks === 0 ? '♾' : '📅', `Plan: ${P.lengthTitle(pr.planWeeks ?? 12)}`, 'A target, extend any time')}
+      ${row('slen', pr.planWeeks === 0 ? '♾' : '📅', `Plan: ${P.lengthTitle(pr.planWeeks ?? 12)}`, 'A target you can extend any time')}
       ${row('sroad', '🗺', 'Roadmap', 'Repeat or jump to any week')}</div>` : ''}
     <div class="sect">Look</div>
     <div class="seg" id="theme">${[['light', '☀️ Light'], ['dark', '🌙 Dark'], ['auto', '📱 Phone']].map(([k, l]) => `<button data-v="${k}" class="${(s.theme || 'light') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="sect">Beginner help</div>
+    <div class="seg" id="ezm">${[['on', 'On', 'Urdu help and fewer choices'], ['off', 'Off', 'Show everything']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.showAll ? 'off' : 'on') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
     <div class="sect">Corrections while talking</div>
-    <div class="seg" id="fixm">${[['speak', 'Say + show', 'Ava says it at once'], ['show', 'Show only', 'On screen, no voice']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.fixMode || 'speak') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
-    <div class="sect">Profile & voice</div>
+    <div class="seg" id="fixm">${[['speak', 'Say and show', 'Ava says it at once'], ['show', 'Show only', 'On screen without voice']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.fixMode || 'speak') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
+    <div class="sect">Profile and voice</div>
     <div class="card"><label for="nm" style="margin-top:0">Name</label><input id="nm" value="${esc(pr.name)}">
       <label for="goal">Daily speaking goal (minutes)</label><input id="goal" type="number" inputmode="numeric" min="5" max="120" value="${pr.goalMin}">
       <label for="voice">Ava's voice</label><select id="voice">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option>Default</option>'}</select>
@@ -939,6 +955,10 @@ function settings() {
   const $ = id => document.getElementById(id);
   $('slang').onclick = () => langs.langPicker(ctx, () => go('settings'));
   if ($('slvl2')) $('slvl2').onclick = () => langs.levelPick(ctx, code, () => go('settings'), () => go('settings'));
+  $view.querySelectorAll('#ezm button').forEach(b => (b.onclick = () => {
+    s.showAll = b.dataset.v === 'off'; store.save();
+    $view.querySelectorAll('#ezm button').forEach(x => x.classList.toggle('on', x === b));
+  }));
   $view.querySelectorAll('#fixm button').forEach(b => (b.onclick = () => {
     s.fixMode = b.dataset.v; store.save();
     $view.querySelectorAll('#fixm button').forEach(x => x.classList.toggle('on', x === b));

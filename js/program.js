@@ -153,7 +153,7 @@ export function todaySession(ctx) {
   if (!p.days[d]) {
     const n = programDay(s, d), week = weekAt(P, weekOf(n), s.profile);
     p.days[d] = { n, since: p.nextSince || new Date(d + 'T00:00:00').toISOString(), steps: buildSteps({ n, week, goal: s.profile.goal || 'daily',
-      hasPlacement: s.assessments.some(a => a.kind === 'placement') || s.profile.startLevel === 'A1',  due: ctx.store.dueMistakes().length, pace: s.profile.pace || 'standard', field: s.profile.field || '' }) };
+      hasPlacement: s.assessments.some(a => a.kind === 'placement') || ['A1', 'A2'].includes(s.profile.startLevel),  due: ctx.store.dueMistakes().length, pace: s.profile.pace || 'standard', field: s.profile.field || '' }) };
     delete p.nextSince;
     ctx.store.save();
   }

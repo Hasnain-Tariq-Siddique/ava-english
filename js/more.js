@@ -6,6 +6,8 @@ import { MODES, checkAnswer, combineLevels, objectiveLevel, scoreIelts, speaking
 import { LANGS, langOf } from './langs.js';
 import { TOPICS, TOPIC_GROUPS, randomTopic, topicOfDay } from './topics.js';
 import { TRACKS, track, trackScenario } from './comms.js';
+import { careerView } from './career.js';
+import { isBeginner, opens, ur } from './easy.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -72,42 +74,44 @@ const li = (id, icon, title, sub, attr = 'id') => `<button class="li" ${attr}="$
 export function hub(ctx) {
   ctx.setCleanup(null); ctx.setTab('practice');
   const st = ctx.store, due = st.dueMistakes().length, code = langOf(st.s), en = code === 'en', L = LANGS[code];
-  const f = st.s.profile.field;
+  const f = st.s.profile.field, easy = isBeginner(st);
   const convs = (st.s.sessions || []).filter(x => x.answers > 0).length;
-  view(ctx, `<h1>Practice</h1><p class="lead">${en ? 'Choose one' : `Practising ${esc(L.name)}`}</p>
-    <div class="quick">
-      <button class="qa" id="tp"><span class="qi">💬</span><b>Topics</b><span class="muted">Pick a subject</span></button>
-      <button class="qa" id="cm"><span class="qi">🤝</span><b>Work talk</b><span class="muted">Real work calls</span></button>
-      <button class="qa" id="any"><span class="qi">🎯</span><b>Any situation</b><span class="muted">You describe it</span></button>
-      <button class="qa" id="fld"><span class="qi">🧑‍💼</span><b>${esc(f || 'Your field')}</b><span class="muted">${f ? 'Your own work' : 'Add your job'}</span></button></div>
-    ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right, then make your own</span></span><span class="chev">›</span></button>` : ''}
+  const qa = (id, icon, title, sub, u) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(easy && u ? u : sub)}</span></button>`;
+  const row = (id, icon, title, sub, u) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span>${ur(easy, u || '')}</span><span class="chev">›</span></button>`;
+  const lessonsDone = Object.values(st.s.lessons).filter(l => l.done).length, lessonsAll = (ctx.DATA.topics || []).length;
+  const drills = Object.entries(DRILLS).filter(([, d]) => opens(st, d.min || 'A1'));
+  const locked = [...Object.values(DRILLS).filter(d => !opens(st, d.min || 'A1')).map(d => d.title), ...(opens(st, 'B1') ? [] : ['Benchmark', 'IELTS'])];
+  const cats = CATEGORIES.filter(c => en || !c.en);
+  view(ctx, `<h1>Practice</h1><p class="lead">What do you want to practise${en ? '' : ` in ${esc(L.name)}`}?${ur(easy, 'Aap kis cheez ke liye bolna seekhna chahte hain')}</p>
+    <div class="quick cats">${cats.map(c => qa('cat_' + c.id, c.icon, c.id === 'job' && f ? f : c.title, c.sub, c.ur)).join('')}</div>
+    ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right then make your own</span>${ur(easy, 'Apni ghaltiyan theek karein')}</span><span class="chev">›</span></button>` : ''}
     <div class="sect">Speak</div><div class="list">
-      ${li('rp', '🎭', 'Role-plays', 'Ready-made or make your own')}
-      ${li('md', '🧑‍🏫', 'Talk styles', 'Choose how Ava teaches')}
-      ${li('hist', '🕘', 'Past conversations', convs ? `${convs} saved` : 'Every talk is saved here')}
-      ${en ? li('pr', '🔊', 'Pronunciation', 'v/w, th, -ed, word stress') : ''}</div>
+      ${row('rp', '🎭', 'Role plays', 'Ready or make your own', 'Kisi kirdar se baat')}
+      ${easy ? '' : row('md', '🧑‍🏫', 'Talk styles', 'Choose how Ava teaches')}
+      ${row('hist', '🕘', 'Past conversations', convs ? `${convs} saved` : 'Every talk is saved here', 'Purani baatein')}
+      ${en ? row('pr', '🔊', 'Pronunciation', 'Hard sounds and word stress', 'Sahi talaffuz') : ''}</div>
     ${en ? `<div class="sect">Learn</div><div class="list">
-      ${li('les', '📘', 'Lessons', `${Object.values(st.s.lessons).filter(l => l.done).length}/${(ctx.DATA.topics || []).length} done`)}
-      ${li('wd', '🔤', 'Words of the day', '8 new words, use them when you talk')}
-      ${li('hw', '📝', 'Daily homework', 'Small tasks for today, optional')}
-      ${li('pl', '🎯', 'Find my level', st.s.assessments.some(a => a.kind === 'placement') ? `Your level: ${st.level()}` : '5-minute speaking test')}</div>
+      ${row('les', '📘', 'Lessons', `${lessonsDone} of ${lessonsAll} done`, 'Grammar bolne ke liye')}
+      ${row('wd', '🔤', 'Words of the day', '8 new words to use when you talk', 'Aaj ke 8 naye lafz')}
+      ${easy ? '' : row('hw', '📝', 'Daily homework', 'Small tasks for today')}
+      ${row('pl', '🎯', 'Find my level', st.s.assessments.some(a => a.kind === 'placement') ? `Your level is ${st.level()}` : 'Short speaking test', 'Apna level jaanein')}</div>
     <div class="sect">Fluency drills</div><div class="list">
-      ${Object.entries(DRILLS).map(([k, d]) => li('dr_' + k, d.icon, d.title, d.sub)).join('')}
-      ${li('bm', '📍', 'Benchmark', 'Check-up recording every 2 weeks')}</div>
-    <div class="sect">IELTS</div><div class="list">
-      ${li('ie', '🎙', 'Speaking test', 'Full mock with band estimate')}
-      ${li('iw', '✍️', 'Writing', 'Essay and letter')}
-      ${li('il', '🎧', 'Listening', 'Four parts with answer key')}</div>`
-    : `<div class="card note"><b>Lessons and IELTS are in English only.</b><p class="muted small">In ${esc(L.name)} you can talk, play roles and get instant corrections.</p></div>`}`);
+      ${drills.map(([k, d]) => row('dr_' + k, d.icon, d.title, d.sub)).join('')}
+      ${opens(st, 'B1') ? row('bm', '📍', 'Benchmark', 'Check up recording every 2 weeks') : ''}</div>
+    ${opens(st, 'B1') ? `<div class="sect">IELTS</div><div class="list">
+      ${row('ie', '🎙', 'Speaking test', 'Full mock with band estimate')}
+      ${row('iw', '✍️', 'Writing', 'Essay and letter')}
+      ${row('il', '🎧', 'Listening', 'Four parts with answer key')}</div>` : ''}
+    ${easy && locked.length ? `<div class="card note lockcard"><b>🔒 Opens at level B1</b><p class="muted small">${esc(locked.join(' and '))}</p>${ur(true, 'Jab aap aage barhenge to yeh khul jayenge')}
+      <button class="btn small ghost" id="all">Show everything now</button></div>` : ''}`
+    : `<div class="card note"><b>Lessons and IELTS are in English only.</b><p class="muted small">In ${esc(L.name)} you can talk and play roles and get instant corrections.</p></div>`}`);
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
-  on('tp', () => topicsView(ctx));
-  on('cm', () => workTalk(ctx));
-  on('any', () => anything(ctx));
-  on('fld', () => fieldHub(ctx));
+  for (const c of cats) on('cat_' + c.id, () => c.go(ctx, () => hub(ctx)));
   on('due', () => ctx.practiceCards());
   on('rp', () => roleplays(ctx));
   on('md', () => talkStart(ctx, true));
   on('hist', () => ctx.feat.conversations(ctx, () => hub(ctx)));
+  on('all', () => { st.s.settings.showAll = true; st.save(); ctx.toast('Everything is open. Turn beginner help back on in Me.', 5000); hub(ctx); });
   if (!en) return;
   on('pr', () => ctx.feat.pronunciation(ctx, ctx.DATA.pronunciation, () => hub(ctx)));
   on('les', () => lessons(ctx));
@@ -120,6 +124,51 @@ export function hub(ctx) {
   on('il', () => ctx.ielts2.listening(ctx, ctx.DATA.ielts2, () => hub(ctx)));
   on('bm', () => benchmark(ctx));
   for (const k of Object.keys(DRILLS)) on('dr_' + k, () => DRILLS[k].run(ctx));
+}
+
+// what people come to practise, each going straight to the right place
+const jobGoal = goal => (ctx, back) => { ctx.store.s.profile.jobGoal = goal; ctx.store.save(); fieldHub(ctx, back); };
+export const CATEGORIES = [
+  { id: 'daily', icon: '💬', title: 'Daily conversation', sub: 'Everyday topics', ur: 'Rozana ki baat cheet', go: (ctx, b) => topicsView(ctx, b) },
+  { id: 'interview', icon: '💼', title: 'Job interview', sub: 'Questions for your job', ur: 'Interview ki tayyari', go: jobGoal('interview') },
+  { id: 'job', icon: '🧑‍💼', title: 'My job', sub: 'Endless topics for your work', ur: 'Apni job ki baat', go: jobGoal('daily') },
+  { id: 'business', icon: '🤝', title: 'Business and sales', sub: 'Clients sales and calls', ur: 'Business aur sales', go: (ctx, b) => workTalk(ctx, b) },
+  { id: 'present', icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', ur: 'Presentation aur meeting', go: (ctx, b) => trackView(ctx, track('present'), b) },
+  { id: 'exams', icon: '🎓', title: 'Exams and study', sub: 'IELTS viva and level test', ur: 'Imtihan aur parhai', en: true, go: (ctx, b) => examsView(ctx, b) },
+  { id: 'travel', icon: '✈️', title: 'Travel and abroad', sub: 'Airport hotel and new country', ur: 'Safar aur bahar mulk', go: (ctx, b) => travelView(ctx, b) },
+  { id: 'social', icon: '🎉', title: 'Friends and social life', sub: 'Small talk and making friends', ur: 'Dost aur mehfil', go: (ctx, b) => trackView(ctx, track('social'), b) },
+  { id: 'health', icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic bank and shops', ur: 'Doctor aur rozana kaam', go: (ctx, b) => trackView(ctx, track('health'), b) },
+  { id: 'any', icon: '🎯', title: 'Any situation', sub: 'You describe it', ur: 'Koi bhi situation', go: (ctx, b) => anything(ctx, b) },
+];
+
+function examsView(ctx, backTo) {
+  const st = ctx.store;
+  const viva = { id: 'viva', icon: '🎓', title: 'University viva', role: 'a university examiner holding a viva about the learner\'s studies or project. Ask clear questions one at a time and ask why and how.', goal: 'Explain your work and defend it calmly.', opener: 'Good morning. Please tell us about your project and why you chose it.' };
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Exams and study</h1><p class="lead">Practise for a test or a viva.${ur(isBeginner(st), 'Imtihan ki tayyari')}</p>
+    <div class="list">
+      ${li('ex_ie', '🎙', 'IELTS speaking test', 'Full mock with band estimate')}
+      ${li('ex_iw', '✍️', 'IELTS writing', 'Essay and letter')}
+      ${li('ex_il', '🎧', 'IELTS listening', 'Four parts with answer key')}
+      ${li('ex_viva', '🎓', 'University viva', 'Explain and defend your work')}
+      ${li('ex_pl', '🎯', 'Find my level', 'Short speaking test')}</div>`);
+  $('bk').onclick = backTo;
+  const me = () => examsView(ctx, backTo);
+  $('ex_ie').onclick = () => ielts(ctx);
+  $('ex_iw').onclick = () => ctx.ielts2.writing(ctx, ctx.DATA.ielts2, me);
+  $('ex_il').onclick = () => ctx.ielts2.listening(ctx, ctx.DATA.ielts2, me);
+  $('ex_viva').onclick = () => ctx.talk({ scenario: viva });
+  $('ex_pl').onclick = () => placement(ctx);
+}
+
+function travelView(ctx, backTo) {
+  const t = track('hotel'), group = TOPIC_GROUPS.find(g => /travel/i.test(g[1]))?.[1] || '';
+  const list = TOPICS.filter(x => x.group === group);
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Travel and abroad</h1><p class="lead">Real situations on a trip or in a new country.${ur(isBeginner(ctx.store), 'Safar ki baat cheet')}</p>
+    <div class="sect">Role plays</div><div class="list">${t.scenarios.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
+    <div class="sect">Topics</div><div class="list">${list.map((x, i) => `<button class="li" data-t="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.q)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
+  $('bk').onclick = backTo;
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: trackScenario(t, t.scenarios[+b.dataset.i]) })));
+  ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => ctx.talk({ topic: list[+b.dataset.t] })));
 }
 
 // ---------------------------------------------------------------- topics: topic of the day, random, or pick one
@@ -142,7 +191,7 @@ export function topicsView(ctx, backTo = () => hub(ctx), group = '') {
 export function workTalk(ctx, backTo = () => hub(ctx)) {
   const f = ctx.store.s.profile.field;
   view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Work talk</h1><p class="lead">Ava plays the other person at work.</p>
-    <button class="li solo" id="fld"><span class="ic">🧑‍💼</span><span class="grow"><b>${esc(f ? `My field: ${f}` : 'Add your own field')}</b><span class="muted small">${f ? 'Role-plays and key words for your work' : 'Any job or subject'}</span></span><span class="chev">›</span></button>
+    <button class="li solo" id="fld"><span class="ic">🧑‍💼</span><span class="grow"><b>${esc(f ? `My job ${f}` : 'Add your job')}</b><span class="muted small">${f ? 'Endless topics for your job' : 'Any job or subject'}</span></span><span class="chev">›</span></button>
     <div class="sect">Skills</div><div class="list">${TRACKS.map(t => li(t.id, t.icon, t.title, t.sub, 'data-tr')).join('')}</div>`);
   $('bk').onclick = backTo;
   $('fld').onclick = () => fieldHub(ctx, () => workTalk(ctx, backTo));
@@ -242,18 +291,8 @@ export function anything(ctx, backTo = () => hub(ctx)) {
 
 // ---------------------------------------------------------------- your field: any profession or subject
 export function fieldHub(ctx, backTo = () => hub(ctx)) {
-  const f = ctx.store.s.profile.field;
-  if (!f) return fieldPicker(ctx, () => (ctx.store.s.profile.field ? fieldHub(ctx, backTo) : backTo()));
-  const list = fieldScenarios(f);
-  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Your field</div><h1>${esc(f)}</h1>
-    <p class="lead">Speak about your own work, the way it happens in real life.</p>
-    <button class="li solo" id="fw"><span class="ic">🧠</span><span class="grow"><b>Key words for ${esc(f)}</b><span class="muted small">12 words you need · Urdu meaning + example</span></span><span class="chev">›</span></button>
-    <div class="sect">Role-plays</div><div class="list">${list.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
-    <button class="btn ghost" id="chg" style="margin-top:12px">Change field</button>`);
-  $('bk').onclick = backTo;
-  $('fw').onclick = () => fieldWords(ctx, () => fieldHub(ctx, backTo));
-  $('chg').onclick = () => fieldPicker(ctx, () => fieldHub(ctx, backTo));
-  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: list[+b.dataset.i] })));
+  const again = () => fieldHub(ctx, backTo);
+  careerView(ctx, backTo, { words: () => fieldWords(ctx, again) });
 }
 
 async function fieldWords(ctx, backTo, name = '') {
@@ -369,14 +408,14 @@ export function wordsView(ctx) {
 
 // ---------------------------------------------------------------- drills
 export const DRILLS = {
-  quick_fire: { icon: '⚡', title: 'Quick-fire', sub: 'Start in 3 seconds', kind: 'quick_fire', run: ctx => ctx.quickFire() },
-  urdu: { icon: '🔄', title: 'Urdu → English', sub: 'Stop translating in your head', kind: 'urdu_to_english', run: ctx => ctx.urduDrill() },
-  chunks: { icon: '🧩', title: 'Chunks', sub: "Today's spoken phrases", kind: 'chunks', run: ctx => chunksDrill(ctx) },
-  f432: { icon: '⏱', title: '4 / 3 / 2', sub: 'Same story, faster', kind: 'four_three_two', run: ctx => f432(ctx) },
-  shadowing: { icon: '🔁', title: 'Shadowing', sub: 'Copy rhythm & words', kind: 'shadowing', run: ctx => shadowing(ctx) },
-  roleplay: { icon: '🎭', title: 'Role-play', sub: 'Real situations', kind: 'roleplay', run: ctx => roleplays(ctx) },
-  retell: { icon: '🎧', title: 'Retell', sub: 'Listen, then tell it back', kind: 'retell', run: ctx => ctx.hw.retell(ctx, ctx.DATA.stories, () => hub(ctx)) },
-  narration: { icon: '🗓', title: 'Daily narration', sub: '2 minutes about your day', kind: 'narration', run: ctx => ctx.hw.narration(ctx, () => hub(ctx)) },
+  quick_fire: { icon: '⚡', title: 'Quick fire', sub: 'Start talking in 3 seconds', min: 'A2', kind: 'quick_fire', run: ctx => ctx.quickFire() },
+  urdu: { icon: '🔄', title: 'Urdu to English', sub: 'Stop translating in your head', min: 'A1', kind: 'urdu_to_english', run: ctx => ctx.urduDrill() },
+  chunks: { icon: '🧩', title: 'Chunks', sub: 'Ready phrases for today', min: 'A1', kind: 'chunks', run: ctx => chunksDrill(ctx) },
+  f432: { icon: '⏱', title: 'Faster each time', sub: 'Same story in 4 then 3 then 2 minutes', min: 'B1', kind: 'four_three_two', run: ctx => f432(ctx) },
+  shadowing: { icon: '🔁', title: 'Shadowing', sub: 'Copy the rhythm and words', min: 'A1', kind: 'shadowing', run: ctx => shadowing(ctx) },
+  roleplay: { icon: '🎭', title: 'Role play', sub: 'Real situations', min: 'A2', kind: 'roleplay', run: ctx => roleplays(ctx) },
+  retell: { icon: '🎧', title: 'Retell', sub: 'Listen and tell it back', min: 'B1', kind: 'retell', run: ctx => ctx.hw.retell(ctx, ctx.DATA.stories, () => hub(ctx)) },
+  narration: { icon: '🗓', title: 'Daily narration', sub: 'Two minutes about your day', min: 'A2', kind: 'narration', run: ctx => ctx.hw.narration(ctx, () => hub(ctx)) },
 };
 
 function drillShell(ctx, title, hint) {
@@ -608,7 +647,7 @@ export function progressExtra(ctx, el) {
   el.innerHTML = `<div class="card"><h2>This week vs last week</h2>
       <div class="row"><span class="grow">Minutes spoken</span><b>${tw.min.toFixed(0)}</b>${delta(tw.min, lw.min, '')}</div>
       <div class="row"><span class="grow">Answers</span><b>${tw.answers}</b></div>
-      <div class="row"><span class="grow">Speed (words/min)</span><b>${tw.wpm ? Math.round(tw.wpm) : '—'}</b>${delta(tw.wpm, lw.wpm, '', 'up')}</div>
+      <div class="row"><span class="grow">Speed in words a minute</span><b>${tw.wpm ? Math.round(tw.wpm) : '—'}</b>${delta(tw.wpm, lw.wpm, '', 'up')}</div>
       ${catsT.length ? `<div class="lbl2">Mistakes this week (last week)</div>${catsT.map(([c, n]) => `<div class="row small"><span class="grow">${esc((ctx.DATA.RULES[c] || ctx.DATA.RULES.other).title)}</span><b>${n}</b>&nbsp;<span class="muted">(${lw.cats[c] || 0})</span></div>`).join('')}` : '<p class="muted small">No mistakes recorded this week yet.</p>'}
       <p class="muted small">Improvement = the same mistake types getting fewer while you keep speaking.</p></div>
     <div class="card"><h2>Level</h2>${level ? `<p><span class="stat">${esc(level.result.cefr)}</span> <span class="muted small">range ${esc(level.result.low)}–${esc(level.result.high)} · ${esc(level.at.slice(0, 10))} · estimate</span></p>` : '<p class="muted">Take the placement test (Practice tab).</p>'}
@@ -616,6 +655,6 @@ export function progressExtra(ctx, el) {
     <div class="card"><h2>Benchmark: proof of progress</h2>${days.length ? `<table class="tbl"><tr><th></th>${days.map(d => `<th>Day ${d}</th>`).join('')}</tr>
       ${[['wpm', 'Words/min'], ['longPauses', 'Pauses > 2 s'], ['fillersPerMin', 'Fillers/min'], ['startS', 'Start (s)'], ['longestRunS', 'Longest run (s)'], ['errPer100', 'Errors/100 words']]
         .map(([k, n]) => `<tr><td>${n}</td>${days.map(d => { const v = avg(d, k); return `<td>${v == null ? '—' : v.toFixed(1)}</td>`; }).join('')}</tr>`).join('')}</table>`
-      : '<p class="muted">Not recorded yet, do the Day 1 benchmark in Practice.</p>'}</div>
+      : '<p class="muted">Not recorded yet. Do the first benchmark in Practice.</p>'}</div>
     <div class="card"><h2>Confidence</h2>${ratings.length ? ratings.map(r => `<div class="row small"><span class="grow">${esc(r.at.slice(5, 10))} ${esc(r.moment)}</span><span>nervous ${r.nervous}/5 · confident ${r.confident}/5</span></div>`).join('') : '<p class="muted">Rated after each talk session.</p>'}</div>`;
 }
