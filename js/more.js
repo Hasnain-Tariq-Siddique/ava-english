@@ -69,23 +69,23 @@ export function hub(ctx) {
   const st = ctx.store, due = st.dueMistakes().length;
   const li = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
   const f = st.s.profile.field;
-  view(ctx, `<h1>Practice</h1><p class="lead">Pick one · Koi aik chunein</p>
+  view(ctx, `<h1>Practice</h1><p class="lead">Pick one</p>
     <div class="quick">
-      <button class="qa" id="any"><span class="qi">🎯</span><b>Practise anything</b><span class="muted">Any situation — Ava plays the other person</span></button>
+      <button class="qa" id="any"><span class="qi">🎯</span><b>Practise anything</b><span class="muted">Any situation. Ava plays the other person</span></button>
       <button class="qa" id="fld"><span class="qi">🧑‍💼</span><b>${esc(f || 'Your field')}</b><span class="muted">${f ? 'Role-plays & words for your work' : 'Add your job or studies'}</span></button></div>
-    ${due ? `<button class="li hero2" id="due" style="margin-top:12px"><span class="ic">🔁</span><span class="grow"><b>${due} corrections due</b><span class="muted small">Say them right, then make your own · Ghaltiyan pakki karein</span></span><span class="chev">›</span></button>` : ''}
-    <h2 class="sect">🗣 Speak · Bolna</h2><div class="list">
-      ${li('rp', '🎭', 'Role-plays', 'Interview, client call, shop — or make your own')}
+    ${due ? `<button class="li hero2" id="due" style="margin-top:12px"><span class="ic">🔁</span><span class="grow"><b>${due} corrections due</b><span class="muted small">Say them right, then make your own</span></span><span class="chev">›</span></button>` : ''}
+    <h2 class="sect">Speak</h2><div class="list">
+      ${li('rp', '🎭', 'Role-plays', 'Interview, client call, shop, or make your own')}
       ${li('md', '🧑‍🏫', 'Talk modes', 'Friendly, strict teacher, examiner…')}
       ${li('pr', '🔊', 'Pronunciation', 'v/w, th, -ed, word stress')}</div>
-    <h2 class="sect">📘 Learn · Seekhna</h2><div class="list">
+    <h2 class="sect">Learn</h2><div class="list">
       ${li('les', '📘', 'Lessons', `${Object.values(st.s.lessons).filter(l => l.done).length}/${(ctx.DATA.topics || []).length} done`)}
-      ${li('wd', '🔤', 'Words of the day', '8 new words — use them when you talk')}
+      ${li('wd', '🔤', 'Words of the day', '8 new words, use them when you talk')}
       ${li('pl', '🎯', 'Find my level', st.s.assessments.some(a => a.kind === 'placement') ? `Your level: ${st.level()}` : '5-minute speaking test')}</div>
-    <h2 class="sect">⚡ Fluency drills</h2><div class="list">
+    <h2 class="sect">Fluency drills</h2><div class="list">
       ${Object.entries(DRILLS).map(([k, d]) => li('dr_' + k, d.icon, d.title, d.sub)).join('')}
       ${li('bm', '📍', 'Benchmark', 'Check-up recording every 2 weeks')}</div>
-    <h2 class="sect">🎓 IELTS</h2><div class="list">
+    <h2 class="sect">IELTS</h2><div class="list">
       ${li('ie', '🎙', 'Speaking test', 'Full mock · band estimate')}
       ${li('iw', '✍️', 'Writing', 'Essay & letter · band estimate')}
       ${li('il', '🎧', 'Listening', '4 parts · scored by answer key')}</div>`);
@@ -111,7 +111,7 @@ export function talkStart(ctx, showModes = false) {
   ctx.setTab('talk');
   const st = ctx.store;
   if (!showModes) return ctx.talk({ mode: st.s.settings.mode || 'partner' });
-  view(ctx, `<h1>How should Ava teach?</h1><p class="muted">Ava kaise sikhaye? Aap kabhi bhi badal sakte hain.</p>
+  view(ctx, `<h1>How should Ava teach?</h1><p class="lead">Choose a style. You can change it any time.</p>
     <div class="list">${Object.entries(MODES).map(([k, m]) => `<button class="li ${(st.s.settings.mode || 'partner') === k ? 'sel' : ''}" data-m="${k}"><span class="ic">${(st.s.settings.mode || 'partner') === k ? '●' : '○'}</span><span class="grow"><b>${esc(m.title)}</b><span class="muted small">${esc(m.text)}</span></span></button>`).join('')}</div>`);
   ctx.view.querySelectorAll('[data-m]').forEach(b => (b.onclick = () => {
     st.s.settings.mode = b.dataset.m; st.save();
@@ -121,9 +121,9 @@ export function talkStart(ctx, showModes = false) {
 
 export function afterSession(ctx, session, next) {
   if (session.answers < 2) return next();
-  view(ctx, `<h1>Nice work! 👏</h1><div class="card center"><h2>How confident do you feel now?</h2><p class="muted small">Ab kitna confident mehsoos kar rahe hain?</p>
-    <div class="emo" id="emo">${['😟', '😕', '😐', '🙂', '😄'].map((e, i) => `<button data-v="${i + 1}" aria-label="${i + 1} of 5">${e}</button>`).join('')}</div></div>
-    <button class="btn ghost" id="sk">Skip · See my report</button>`);
+  view(ctx, `<h1>Nice work</h1><div class="card center"><h2>How confident do you feel now?</h2><p class="muted small">1 = not at all, 5 = very confident</p>
+    <div class="emo" id="emo">${[1, 2, 3, 4, 5].map(i => `<button data-v="${i}" aria-label="${i} of 5">${i}</button>`).join('')}</div></div>
+    <button class="btn ghost" id="sk">Skip and see my report</button>`);
   ctx.view.querySelectorAll('#emo button').forEach(b => (b.onclick = () => {
     const v = +b.dataset.v;
     ctx.store.s.ratings.push({ at: new Date().toISOString(), moment: 'after', nervous: 6 - v, confident: v }); ctx.store.save(); next();
@@ -136,7 +136,7 @@ export function roleplays(ctx) {
   const mine = ctx.store.s.customScenarios || [];
   const all = [...mine, ...ctx.DATA.scenarios];
   view(ctx, `<h1>Role-plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
-    <div class="card"><h2>➕ Create your own</h2><p class="muted small">Describe any situation — e.g. “asking my landlord to fix the AC”, “explaining a server outage to my boss”.</p>
+    <div class="card"><h2>➕ Create your own</h2><p class="muted small">Describe any situation, e.g. “asking my landlord to fix the AC”, “explaining a server outage to my boss”.</p>
       <textarea id="desc" rows="2" placeholder="Describe the situation…"></textarea><button class="btn primary" id="mk" style="margin-top:8px">Create role-play</button></div>
     ${all.map((s, i) => `<button class="task" data-i="${i}"><span class="tick">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}</b>${s.custom ? ' <span class="pill">mine</span>' : ''}<br><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
   back(ctx);
@@ -161,18 +161,18 @@ const IDEAS = [['💼', 'A job interview for my dream job'], ['🛂', 'A visa in
 export function anything(ctx, backTo = () => hub(ctx)) {
   const mine = ctx.store.s.customScenarios || [];
   view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Practise anything</h1>
-    <p class="lead">Tell Ava any situation. She becomes the other person and helps you speak.<span class="ur">Koi bhi situation likhein — Ava doosra banda ban kar baat karegi.</span></p>
+    <p class="lead">Tell Ava any situation. She becomes the other person and helps you speak.</p>
     <div class="card anything"><label for="desc" style="margin-top:0">What do you want to practise?</label>
       <textarea id="desc" rows="3" maxlength="300" placeholder="e.g. I have a visa interview at the embassy tomorrow"></textarea>
       <button class="btn primary" id="mk" style="margin-top:12px">▶ Start role-play</button></div>
-    <div class="sect">Ideas · Misaalein</div><div class="chips">${IDEAS.map(([i, t], k) => `<button data-i="${k}">${i} ${esc(t)}</button>`).join('')}</div>
+    <div class="sect">Ideas</div><div class="chips">${IDEAS.map(([i, t], k) => `<button data-i="${k}">${i} ${esc(t)}</button>`).join('')}</div>
     ${mine.length ? `<div class="sect">Your role-plays</div><div class="list">${mine.map((x, i) => `<button class="li" data-m="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
     <div class="sect">Ready-made</div><div class="list">${ctx.DATA.scenarios.slice(0, 12).map((x, i) => `<button class="li" data-s="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
     <button class="btn" id="allrp" style="margin-top:12px">See all role-plays</button>`);
   $('bk').onclick = backTo;
   const create = async d => {
-    if (d.length < 6) { $('desc').focus(); return ctx.toast('Describe the situation in a few words · Thora sa likhein'); }
-    const b = $('mk'); b.disabled = true; b.textContent = 'Creating… · Bana rahi hoon';
+    if (d.length < 6) { $('desc').focus(); return ctx.toast('Describe the situation in a few words'); }
+    const b = $('mk'); b.disabled = true; b.textContent = 'Creating…';
     try {
       const sc = await ctx.feat.makeScenario(ctx, d);
       ctx.store.s.customScenarios = [sc, ...(ctx.store.s.customScenarios || [])].slice(0, 20); ctx.store.save();
@@ -192,7 +192,7 @@ export function fieldHub(ctx, backTo = () => hub(ctx)) {
   if (!f) return fieldPicker(ctx, () => (ctx.store.s.profile.field ? fieldHub(ctx, backTo) : backTo()));
   const list = fieldScenarios(f);
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Your field</div><h1>${esc(f)}</h1>
-    <p class="lead">Speak about your own work, the way it happens in real life.<span class="ur">Apne kaam ki English — asal halaat ki practice.</span></p>
+    <p class="lead">Speak about your own work, the way it happens in real life.</p>
     <button class="li solo" id="fw"><span class="ic">🧠</span><span class="grow"><b>Key words for ${esc(f)}</b><span class="muted small">12 words you need · Urdu meaning + example</span></span><span class="chev">›</span></button>
     <div class="sect">Role-plays</div><div class="list">${list.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
     <button class="btn ghost" id="chg" style="margin-top:12px">Change field</button>`);
@@ -204,7 +204,7 @@ export function fieldHub(ctx, backTo = () => hub(ctx)) {
 
 async function fieldWords(ctx, backTo) {
   const st = ctx.store, f = st.s.profile.field;
-  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${esc(f)}</div><h1>Key words</h1><p class="lead">Tap a word to hear it · Lafz par tap karein</p><div id="fwl"><div class="card center muted">Preparing your words… · Alfaaz tayyar ho rahe hain</div></div>`);
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${esc(f)}</div><h1>Key words</h1><p class="lead">Tap a word to hear it</p><div id="fwl"><div class="card center muted">Preparing your words…</div></div>`);
   $('bk').onclick = backTo;
   let items = st.s.fieldWords?.field === f ? st.s.fieldWords.items : null;
   if (!items) {
@@ -212,7 +212,7 @@ async function fieldWords(ctx, backTo) {
     catch (e) { if ($('fwl')) $('fwl').innerHTML = `<div class="card"><p>${esc(e.message)}</p><button class="btn" id="again">Try again</button></div>`; $('again') && ($('again').onclick = () => fieldWords(ctx, backTo)); return; }
   }
   if (!$('fwl')) return;
-  $('fwl').innerHTML = `<div class="list">${items.map((w, i) => `<button class="li" data-w="${i}"><span class="ic">🔊</span><span class="grow"><b>${esc(w.word)}</b><span class="muted small">${esc(w.ur)}</span><span class="small">“${esc(w.example)}”</span></span></button>`).join('')}</div>
+  $('fwl').innerHTML = `<div class="list">${items.map((w, i) => `<button class="li" data-w="${i}"><span class="ic">🔊</span><span class="grow"><b>${esc(w.word)}</b><span class="muted small">${esc(w.meaning || w.ur)}</span><span class="small">“${esc(w.example)}”</span></span></button>`).join('')}</div>
     <button class="btn primary" id="use" style="margin-top:14px">🎙 Use these words in a talk</button><button class="btn ghost" id="newer">Give me different words</button>`;
   ctx.view.querySelectorAll('[data-w]').forEach(b => (b.onclick = () => say(ctx, `${items[+b.dataset.w].word}. ${items[+b.dataset.w].example}`)));
   $('use').onclick = () => {
@@ -228,7 +228,7 @@ function lessons(ctx) {
   const st = ctx.store, lv = st.level();
   view(ctx, `<h1>Lessons</h1><p class="muted">Grammar for speaking, A2–B1. Your level: <b>${esc(lv)}</b>. Lessons that fix your most frequent mistakes come first on the Today plan.</p>
     ${ctx.DATA.topics.map((t, i) => { const p = st.s.lessons[t.id]; return `<button class="task ${p?.done ? 'done' : ''}" data-i="${i}"><span class="tick">${p?.done ? '✓' : esc(t.cefr)}</span><span class="grow"><b>${esc(t.title)}</b><br><span class="muted small">${p ? `last score ${p.score}%` : esc(t.objective)}</span></span><span class="muted">›</span></button>`; }).join('')}
-    <p class="muted small">Lesson texts are drafts written for this app (not copied) — tell us if something looks wrong.</p>`);
+    <p class="muted small">Lesson texts are drafts written for this app (not copied), tell us if something looks wrong.</p>`);
   back(ctx);
   ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => lesson(ctx, ctx.DATA.topics[+b.dataset.i])));
 }
@@ -244,8 +244,8 @@ export function lesson(ctx, t) {
   view(ctx, `<p class="muted"><span class="pill">${esc(t.cefr)}</span> Lesson</p><h1>${esc(t.title)}</h1>
     <div class="card"><div class="lbl2">Goal</div><p>${esc(t.objective)}</p>
       <div class="lbl2">Explanation</div><p>${esc(t.explanation)}</p>
-      <details><summary class="muted small">Urdu mein samjhao</summary><p class="small">${esc(t.urdu_explanation)}</p></details></div>
-    <div class="card"><div class="lbl2">Examples — tap to hear</div>${t.examples.map((e, i) => `<button class="ex" data-i="${i}">🔊 ${esc(e)}</button>`).join('')}
+      <details><summary class="muted small">Explain in Urdu</summary><p class="small">${esc(t.urdu_explanation)}</p></details></div>
+    <div class="card"><div class="lbl2">Examples (tap to hear)</div>${t.examples.map((e, i) => `<button class="ex" data-i="${i}">🔊 ${esc(e)}</button>`).join('')}
       <div class="lbl2">Common mistakes</div>${t.common_mistakes.map(m => `<p class="small"><span class="strike">${esc(m.wrong)}</span> → <span class="good">${esc(m.right)}</span></p>`).join('')}</div>
     <div class="card"><div class="lbl2">Exercises</div>${gaps.map((e, i) => `<div class="exq"><div class="small">${i + 1}. ${esc(e.q)}</div><div class="typebar"><input data-g="${i}" autocomplete="off" autocapitalize="off"><span class="res" id="gr${i}"></span></div></div>`).join('')}
       <button class="btn primary" id="chk" style="margin-top:12px">Check answers</button><div id="gsum" class="small"></div></div>
@@ -296,7 +296,7 @@ export function wordsView(ctx) {
   const st = ctx.store, words = st.pickDaily('word', ctx.DATA.words, 8, st.level());
   view(ctx, `<h1>Words of the day</h1><p class="muted">Learn them, then use each one in your own spoken sentence. A word counts as learned only when you use it while speaking.</p>
     ${words.map((w, i) => { const used = st.s.vocab[w.id]?.used > 0; return `<div class="card"><div class="row"><div class="grow"><span class="big">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)} · ${esc(w.level)}</span></div>${used ? '<span class="pill ok">used ✓</span>' : ''}</div>
-      <p>${esc(w.meaning)}</p><p class="muted small">Urdu: ${esc(w.urdu)} · say: <b>${esc(w.stress)}</b></p>
+      <p>${esc(w.meaning)}</p><p class="muted small">Stress: <b>${esc(w.stress)}</b></p>
       <p class="small">“${esc(w.example)}”</p>
       <div class="row"><button class="btn small" data-h="${i}">🔊 Hear</button><button class="btn small primary" data-u="${i}">🎙 Use it in a sentence</button></div><div class="small" id="wr${i}"></div></div>`; }).join('')}`);
   back(ctx);
@@ -335,7 +335,7 @@ function drillShell(ctx, title, hint) {
 
 async function chunksDrill(ctx) {
   const st = ctx.store, items = st.pickDaily('chunk', ctx.DATA.chunks, 4, st.level());
-  drillShell(ctx, '🧩 Chunks — say your own sentence using the phrase', 'A chunk counts only when you actually say it.');
+  drillShell(ctx, '🧩 Chunks: say your own sentence using the phrase', 'A chunk counts only when you actually say it.');
   let ok = 0;
   for (let i = 0; i < items.length; i++) {
     const c = items[i];
@@ -376,13 +376,13 @@ async function f432(ctx) {
   ctx.store.addDrill('four_three_two', Math.round(b.wpm), { rounds: res.map(m => ({ wpm: m.wpm, fillers: m.fillersPerMin, pauses: m.longPauses })) });
   $('q').textContent = 'Finished!'; $('t').textContent = '';
   $('r').innerHTML = res.map((m, k) => `Round ${k + 1}: <b>${Math.round(m.wpm)}</b> words/min · ${m.fillersPerMin.toFixed(1)} fillers/min · ${m.longPauses} long pauses`).join('<br>') +
-    `<p>${b.wpm > a.wpm ? `<span class="good">Faster by ${Math.round(b.wpm - a.wpm)} words/min.</span>` : 'Not faster this time — that is normal at first.'}</p>`;
+    `<p>${b.wpm > a.wpm ? `<span class="good">Faster by ${Math.round(b.wpm - a.wpm)} words/min.</span>` : 'Not faster this time, that is normal at first.'}</p>`;
 }
 
 async function shadowing(ctx) {
   const items = [...ctx.DATA.shadowing].sort(() => Math.random() - 0.5).slice(0, 5);
   const phones = ctx.S().headphones;
-  drillShell(ctx, '🔁 Shadowing', phones ? 'Headphones on: speak along with Ava.' : 'Listen, then repeat immediately with the same rhythm. (Turn on headphones mode in Settings to speak along.) Scores are approximate — no accent scoring.');
+  drillShell(ctx, '🔁 Shadowing', phones ? 'Headphones on: speak along with Ava.' : 'Listen, then repeat immediately with the same rhythm. (Turn on headphones mode in Settings to speak along.) Scores are approximate, no accent scoring.');
   const scores = [];
   for (let i = 0; i < items.length; i++) {
     $('n').textContent = `${i + 1} / ${items.length}`; $('q').textContent = items[i]; $('r').textContent = '';
@@ -425,7 +425,7 @@ export async function benchmark(ctx) {
     }).catch(() => {});
     await sleep(1200);
   }
-  $('q').textContent = 'Benchmark saved ✓ — see Progress.'; $('s').textContent = '';
+  $('q').textContent = 'Benchmark saved ✓, see Progress.'; $('s').textContent = '';
 }
 
 // ---------------------------------------------------------------- placement
@@ -446,7 +446,7 @@ export async function placement(ctx) {
     $('nx').onclick = res;
   });
   view(ctx, `<h1>Placement test</h1><div class="card"><p>About 10 minutes: grammar, vocabulary, listening and 2 short speaking tasks.</p>
-    <p class="muted small">Skip a question if you don't know — a guess tells us less than a skip. One answer never decides your level. The result is an estimate, not an official certificate.</p></div>
+    <p class="muted small">Skip a question if you don't know, a guess tells us less than a skip. One answer never decides your level. The result is an estimate, not an official certificate.</p></div>
     <button class="btn primary" id="go">Start</button>`);
   back(ctx);
   await new Promise(r => ($('go').onclick = r));
@@ -478,7 +478,7 @@ export async function placement(ctx) {
   if (!c) { view(ctx, '<h1>Not enough answers</h1><p class="muted">Please answer more questions to get an estimate.</p>'); return back(ctx); }
   st.s.assessments.push({ at: new Date().toISOString(), kind: 'placement', result: { ...c, sections: levels } }); st.save();
   const mid = L.indexOf(c.cefr);
-  view(ctx, `<h1>Your level: ${esc(c.cefr)}</h1><p class="muted">Likely range ${esc(c.low)}–${esc(c.high)} · Estimated by an AI practice tool — not an official result. Retake after 30 days.</p>
+  view(ctx, `<h1>Your level: ${esc(c.cefr)}</h1><p class="muted">Likely range ${esc(c.low)}–${esc(c.high)} · Practice estimate, not an official result. Retake after 30 days.</p>
     <div class="card">${Object.entries(levels).map(([k, v]) => `<div class="row"><span class="grow">${esc(k)}</span><b>${esc(v || '—')}</b> ${v && L.indexOf(v) > mid ? '<span class="pill ok">stronger</span>' : v && L.indexOf(v) < mid ? '<span class="pill warn">work on this</span>' : ''}</div>`).join('')}</div>
     <p class="muted small">Your lessons and words now match this level.</p><button class="btn primary" id="h">Done</button>`);
   $('h').onclick = () => ctx.go('home');
@@ -488,7 +488,7 @@ export async function placement(ctx) {
 async function ielts(ctx) {
   const I = ctx.DATA.ielts, k = Math.floor(Math.random() * I.part2.length);
   view(ctx, `<h1>IELTS speaking mock</h1><div class="card"><p>Part 1: 4 short questions · Part 2: 1 minute to prepare, up to 2 minutes to talk · Part 3: 3 discussion questions. About 12 minutes.</p>
-    <p class="muted small">Estimated by an AI practice tool — not an official IELTS result. Pronunciation is not scored (it needs audio analysis this app does not do). Questions are original practice questions.</p></div>
+    <p class="muted small">Practice estimate only, not an official IELTS result. Pronunciation is not scored (it needs audio analysis this app does not do). Questions are original practice questions.</p></div>
     <button class="btn primary" id="go">Start</button>`);
   back(ctx);
   await new Promise(r => ($('go').onclick = r));
@@ -511,7 +511,7 @@ async function ielts(ctx) {
     await sayThen(ctx, 'You have one minute to prepare.');
     if (!$('t')) throw new Error('stopped');
     await new Promise(res => { const t0 = performance.now(); const iv = setInterval(() => { const left = 60 - (performance.now() - t0) / 1000; if (!$('t')) { clearInterval(iv); return res(); } $('t').textContent = `0:${String(Math.max(0, Math.floor(left))).padStart(2, '0')}`; if (left <= 0) { clearInterval(iv); res(); } }, 250); $('sk').onclick = () => { clearInterval(iv); res(); }; });
-    await ask('Part 2', p2.cue + ' — please start speaking now.', { maxS: 125, pauseMs: 4000 });
+    await ask('Part 2', p2.cue + ', please start speaking now.', { maxS: 125, pauseMs: 4000 });
     for (const q of I.part3[k]) await ask('Part 3', q, { maxS: 75, pauseMs: 2500 });
   } catch { return hub(ctx); }
   view(ctx, '<h1>Scoring…</h1><p class="muted">The examiner model is reading your answers.</p>');
@@ -524,7 +524,7 @@ async function ielts(ctx) {
     const r = await scoreIelts(ctx.api(), ctx.S().checkModel, all.map(a => a.text).join(' '), note);
     ctx.store.s.assessments.push({ at: new Date().toISOString(), kind: 'ielts', result: r }); ctx.store.save();
     const name = { fluency_coherence: 'Fluency & coherence', lexical_resource: 'Vocabulary (lexical resource)', grammar_range_accuracy: 'Grammar range & accuracy' };
-    view(ctx, `<h1>Estimated band: ${r.estimate ?? '—'}</h1><p class="muted">Likely range ${r.range ? r.range.join('–') : '—'} · Estimated by an AI practice tool — not an official IELTS result. Not yet checked against human-rated answers, so treat it as rough.</p>
+    view(ctx, `<h1>Estimated band: ${r.estimate ?? '—'}</h1><p class="muted">Likely range ${r.range ? r.range.join('–') : '—'} · Practice estimate only, not an official IELTS result. Not yet checked against human-rated answers, so treat it as rough.</p>
       ${Object.entries(r.criteria).map(([k2, c]) => `<div class="card"><div class="row"><b class="grow">${esc(name[k2])}</b><span class="stat" style="font-size:22px">${c.band ?? '—'}</span></div><p class="small">${esc(c.reason)}</p>${c.quotes.map(q => `<p class="small muted">“${esc(q)}”</p>`).join('')}</div>`).join('')}
       <div class="card"><b>Pronunciation</b><p class="small muted">${esc(r.pronunciation)}</p></div>
       <div class="card"><b>Measured by the app</b><p class="small">${esc(note)}</p></div>
@@ -559,9 +559,9 @@ export function progressExtra(ctx, el) {
       <p class="muted small">Improvement = the same mistake types getting fewer while you keep speaking.</p></div>
     <div class="card"><h2>Level</h2>${level ? `<p><span class="stat">${esc(level.result.cefr)}</span> <span class="muted small">range ${esc(level.result.low)}–${esc(level.result.high)} · ${esc(level.at.slice(0, 10))} · estimate</span></p>` : '<p class="muted">Take the placement test (Practice tab).</p>'}
       ${ie ? `<p>IELTS speaking estimate: <b>${ie.result.estimate ?? '—'}</b> <span class="muted small">(${esc(ie.at.slice(0, 10))}, not official)</span></p>` : ''}</div>
-    <div class="card"><h2>Benchmark — proof of progress</h2>${days.length ? `<table class="tbl"><tr><th></th>${days.map(d => `<th>Day ${d}</th>`).join('')}</tr>
+    <div class="card"><h2>Benchmark: proof of progress</h2>${days.length ? `<table class="tbl"><tr><th></th>${days.map(d => `<th>Day ${d}</th>`).join('')}</tr>
       ${[['wpm', 'Words/min'], ['longPauses', 'Pauses > 2 s'], ['fillersPerMin', 'Fillers/min'], ['startS', 'Start (s)'], ['longestRunS', 'Longest run (s)'], ['errPer100', 'Errors/100 words']]
         .map(([k, n]) => `<tr><td>${n}</td>${days.map(d => { const v = avg(d, k); return `<td>${v == null ? '—' : v.toFixed(1)}</td>`; }).join('')}</tr>`).join('')}</table>`
-      : '<p class="muted">Not recorded yet — do the Day 1 benchmark in Practice.</p>'}</div>
+      : '<p class="muted">Not recorded yet, do the Day 1 benchmark in Practice.</p>'}</div>
     <div class="card"><h2>Confidence</h2>${ratings.length ? ratings.map(r => `<div class="row small"><span class="grow">${esc(r.at.slice(5, 10))} ${esc(r.moment)}</span><span>nervous ${r.nervous}/5 · confident ${r.confident}/5</span></div>`).join('') : '<p class="muted">Rated after each talk session.</p>'}</div>`;
 }

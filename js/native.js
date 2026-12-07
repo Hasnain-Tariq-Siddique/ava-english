@@ -80,7 +80,7 @@ export async function setReminder(on, hhmm) {
   const perm = await LN.requestPermissions();
   if (perm.display !== 'granted') return 'denied';
   const [hour, minute] = hhmm.split(':').map(Number);
-  await LN.schedule({ notifications: [{ id: 1, title: 'Time to speak with Ava 🎙', body: 'A few minutes today keeps your streak alive.',
+  await LN.schedule({ notifications: [{ id: 1, title: 'Time to practise with Ava', body: 'A few minutes today keeps your streak alive.',
     schedule: { on: { hour, minute }, allowWhileIdle: true }, smallIcon: 'ic_stat_ava' }] });
   return 'on';
 }

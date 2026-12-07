@@ -166,10 +166,21 @@ export class Store {
   }
 
   importJson(text) {
-    const j = JSON.parse(text);
-    if (j.version !== 1 || !j.profile) throw new Error('This is not an Ava backup file.');
-    const key = this.s.settings.apiKey;
-    this.s = { ...defaultState(), ...j, settings: { ...defaultState().settings, ...j.settings, apiKey: key } };
+    if (typeof text !== 'string' || text.length > 8e6) throw new Error('This file is too large to be an Ava backup.');
+    let j;
+    try { j = JSON.parse(text); } catch { throw new Error('This is not an Ava backup file.'); }
+    const obj = v => v && typeof v === 'object' && !Array.isArray(v);
+    if (!obj(j) || j.version !== 1 || !obj(j.profile)) throw new Error('This is not an Ava backup file.');
+    // keep only known fields with the right shape; never take a key or model list from a file
+    const d = defaultState(), clean = {};
+    for (const [k, v] of Object.entries(d)) {
+      if (!(k in j)) continue;
+      if (Array.isArray(v) ? Array.isArray(j[k]) : obj(v) ? obj(j[k]) : typeof j[k] === typeof v) clean[k] = j[k];
+    }
+    const set = obj(j.settings) ? j.settings : {};
+    const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1100, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'light',
+      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
+    this.s = { ...d, ...clean, version: 1, profile: { ...d.profile, ...j.profile }, settings: { ...this.s.settings, ...safe } };
     this.save();
   }
 

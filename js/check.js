@@ -83,3 +83,6 @@ export function fluency(words) {
 export function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+// learner/AI text placed inside <tag>…</tag> in a prompt must not be able to close or open tags
+export function safeTag(s) { return String(s ?? '').replace(/[<>]/g, ''); }

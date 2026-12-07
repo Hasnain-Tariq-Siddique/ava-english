@@ -117,7 +117,7 @@ async function talkTwo(ctx, t) {
     $('done').hidden = true;
     const f = fluency(r.words || []), secs = r.speechMs / 1000;
     const ok = secs >= 90;
-    $('r').innerHTML = `${ok ? '<b class="good">✓ Done!</b>' : `<b class="bad">${Math.round(secs)} s — aim for 90 s.</b>`} ${Math.round(f.wpm || 0)} words/min · ${f.fillersPerMin?.toFixed(1) ?? 0} fillers/min · ${f.longPauses || 0} long pauses<br><span class="muted">Checking grammar…</span>`;
+    $('r').innerHTML = `${ok ? '<b class="good">✓ Done!</b>' : `<b class="bad">${Math.round(secs)} s, aim for 90 s.</b>`} ${Math.round(f.wpm || 0)} words/min · ${f.fillersPerMin?.toFixed(1) ?? 0} fillers/min · ${f.longPauses || 0} long pauses<br><span class="muted">Checking grammar…</span>`;
     try {
       const c = await checkAnswer(ctx.api(), ctx.S().checkModel, r.text, t.title);
       if (c.mistakes.length) ctx.store.addMistakes(null, c.mistakes);
@@ -141,7 +141,7 @@ async function sentences(ctx, t) {
         const c = await checkAnswer(ctx.api(), ctx.S().checkModel, l, t.title);
         if (!c.mistakes.length) ok++; else ctx.store.addMistakes(null, c.mistakes);
         rows.push(c.mistakes.length ? `<p class="small">✗ ${esc(l)}<br>${c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span>`).join(' · ')}</p>` : `<p class="small good">✓ ${esc(l)}</p>`);
-      } catch (e) { rows.push(`<p class="small">${esc(l)} — not checked (${esc(e.message)})</p>`); }
+      } catch (e) { rows.push(`<p class="small">${esc(l)}, not checked (${esc(e.message)})</p>`); }
     }
     $('out').innerHTML = `<div class="card"><h2>${ok}/${lines.length} correct</h2>${rows.join('')}</div>`;
     $('chk').disabled = false; $('chk').textContent = 'Check again';
@@ -156,13 +156,13 @@ export async function retell(ctx, stories, back) {
   const pool = stories.filter(s => ['A1', 'A2', 'B1', 'B2', 'C1'].indexOf(s.level) <= lv + 1);
   const st = pool[Math.floor(Math.random() * pool.length)] || stories[0];
   ctx.view.innerHTML = `<button class="btn ghost small" id="bk">← Back</button><h1>🎧 Retell</h1>
-    <div class="card"><p>Listen to a short story (about 1 minute). Then tell it again in your own words.</p><p class="muted small">You can listen twice. The text is hidden — this trains listening.</p>
+    <div class="card"><p>Listen to a short story (about 1 minute). Then tell it again in your own words.</p><p class="muted small">You can listen twice. The text is hidden, this trains listening.</p>
     <div class="row"><button class="btn primary" id="play">▶ Listen</button><button class="btn" id="show">Show text</button></div><p class="small" id="txt" hidden>${esc(st.text)}</p></div>
     <div class="card center"><div class="state" id="s"></div><div id="r" class="small" style="text-align:left"></div><button class="btn primary" id="go" disabled>🎙 Retell now</button><button class="btn" id="done" hidden>I'm done</button></div>`;
   $('bk').onclick = () => { ctx.stopListening?.(); ctx.voice.stop(); back(); };
   ctx.setCleanup(() => ctx.stopListening?.());
   let plays = 0;
-  $('play').onclick = () => { if (plays >= 2) return ctx.toast('Twice is enough — now retell!'); plays++; ctx.voice.stop(); ctx.voice.say(st.text); $('go').disabled = false; };
+  $('play').onclick = () => { if (plays >= 2) return ctx.toast('Twice is enough, now retell!'); plays++; ctx.voice.stop(); ctx.voice.say(st.text); $('go').disabled = false; };
   $('show').onclick = () => ($('txt').hidden = !$('txt').hidden);
   $('go').onclick = async () => {
     ctx.voice.stop(); $('go').hidden = true; $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
@@ -203,7 +203,7 @@ export async function narration(ctx, back) {
     const f = fluency(r.words || []);
     const linkers = ['first', 'then', 'after', 'because', 'so', 'finally', 'but', 'also', 'however', 'later'].filter(w => normWords(r.text).includes(w));
     ctx.store.addDrill('narration', Math.round(r.speechMs / 1000), { wpm: f.wpm });
-    $('r').innerHTML = `<b>${Math.round(r.speechMs / 1000)} s spoken</b> · ${Math.round(f.wpm || 0)} words/min · longest run ${Math.round(f.longestRunS || 0)} s · linkers used: ${linkers.length ? esc(linkers.join(', ')) : 'none — try “first, then, because”'}`;
+    $('r').innerHTML = `<b>${Math.round(r.speechMs / 1000)} s spoken</b> · ${Math.round(f.wpm || 0)} words/min · longest run ${Math.round(f.longestRunS || 0)} s · linkers used: ${linkers.length ? esc(linkers.join(', ')) : 'none, try “first, then, because”'}`;
     try {
       const c = await checkAnswer(ctx.api(), ctx.S().checkModel, r.text, prompt);
       if (c.mistakes.length) { ctx.store.addMistakes(null, c.mistakes); $('r').innerHTML += '<br>' + c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span>`).join('<br>'); }

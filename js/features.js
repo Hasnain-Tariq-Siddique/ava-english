@@ -1,6 +1,6 @@
 // Features added after comparing with leading speaking apps: hints, Urdu help, translation, custom role-plays,
 // tutor memory, session reports + history, XP / levels / badges, pronunciation drill, native file save.
-import { escapeHtml as esc, fluency, normWords } from './check.js';
+import { escapeHtml as esc, fluency, normWords, safeTag } from './check.js';
 import { today } from './store.js';
 import { plugin } from './native.js';
 
@@ -17,7 +17,7 @@ export async function hints(ctx, question, level) {
 export async function urduToEnglish(ctx, text) {
   const j = await ctx.api().chatJson([
     { role: 'system', content: 'Translate what the learner said (Urdu, Roman Urdu or mixed) into ONE natural, simple spoken English sentence they can repeat. Return JSON only: {"english":"..."}' },
-    { role: 'user', content: `<said>${text}</said>` }], { model: ctx.S().chatModel, temperature: 0.2, maxTokens: 120 });
+    { role: 'user', content: `<said>${safeTag(text)}</said>` }], { model: ctx.S().chatModel, temperature: 0.2, maxTokens: 120 });
   return String(j.english || '').trim();
 }
 
@@ -35,7 +35,7 @@ export async function toUrdu(ctx, text) {
 export async function makeScenario(ctx, description) {
   const j = await ctx.api().chatJson([
     { role: 'system', content: 'Turn the learner\'s description into an English speaking role-play. Return JSON only: {"title":"short title","icon":"one emoji","role":"who the AI plays, with attitude and what they want","goal":"what the learner should practise, one sentence","opener":"the AI character\'s first line, one or two sentences ending with a question"}' },
-    { role: 'user', content: `<description>${description}</description>` }], { model: ctx.S().chatModel, temperature: 0.5, maxTokens: 300 });
+    { role: 'user', content: `<description>${safeTag(description)}</description>` }], { model: ctx.S().chatModel, temperature: 0.5, maxTokens: 300 });
   if (!j.role || !j.opener) throw new Error('Could not create the role-play. Try describing it differently.');
   return { id: 'custom_' + Date.now(), title: String(j.title || 'My role-play'), icon: String(j.icon || '🎬').slice(0, 4),
     role: String(j.role), goal: String(j.goal || 'Speak clearly and naturally.'), opener: String(j.opener), custom: true };
@@ -44,9 +44,9 @@ export async function makeScenario(ctx, description) {
 // the words a learner needs to talk about their own field (any profession or subject)
 export async function fieldWords(ctx, field, level) {
   const j = await ctx.api().chatJson([
-    { role: 'system', content: 'You build field vocabulary for an English speaking learner whose first language is Urdu. Return JSON only: {"words":[{"word":"a word or short phrase people really say at work in this field","ur":"its meaning in simple Roman Urdu","example":"one short natural spoken sentence using it"}]} with exactly 12 items, most useful first, matched to the learner level.' },
-    { role: 'user', content: `Field: <field>${field}</field>. Learner level: ${level}.` }], { model: ctx.S().chatModel, temperature: 0.4, maxTokens: 1200 });
-  const words = (j.words || []).filter(w => w && w.word).slice(0, 12).map(w => ({ word: String(w.word), ur: String(w.ur || ''), example: String(w.example || '') }));
+    { role: 'system', content: 'You build field vocabulary for an English speaking learner whose first language is Urdu. Return JSON only: {"words":[{"word":"a word or short phrase people really say at work in this field","meaning":"a short, simple English explanation (max 10 words)","example":"one short natural spoken sentence using it"}]} with exactly 12 items, most useful first, matched to the learner level.' },
+    { role: 'user', content: `Field: <field>${safeTag(field)}</field>. Learner level: ${level}.` }], { model: ctx.S().chatModel, temperature: 0.4, maxTokens: 1200 });
+  const words = (j.words || []).filter(w => w && w.word).slice(0, 12).map(w => ({ word: String(w.word), meaning: String(w.meaning || w.ur || ''), example: String(w.example || '') }));
   if (words.length < 4) throw new Error('Could not prepare words right now. Please try again.');
   return words;
 }
@@ -177,7 +177,7 @@ export function bindHistory(ctx, el, back) {
 
 // ---------------------------------------------------------------- pronunciation drill (approximate)
 export async function pronunciation(ctx, sets, back) {
-  ctx.view.innerHTML = `<h1>Pronunciation</h1><p class="muted">Sounds Urdu speakers often mix up. Listen, then say the sentence. The check is whether the speech recogniser heard the intended words — approximate, no accent score.</p>
+  ctx.view.innerHTML = `<h1>Pronunciation</h1><p class="muted">Sounds Urdu speakers often mix up. Listen, then say the sentence. The check is whether the speech recogniser heard the intended words, approximate, no accent score.</p>
     ${sets.map((s, i) => `<button class="task" data-set="${i}"><span class="tick">🗣</span><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.tip)}</span></span><span class="muted">›</span></button>`).join('')}
     <button class="btn ghost" id="bk">← Back</button>`;
   $('bk').onclick = back;

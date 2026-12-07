@@ -9,36 +9,36 @@ import { escapeHtml as esc } from './check.js';
 import { today } from './store.js';
 
 export const GOALS = {
-  daily: { icon: '💬', title: 'Everyday confidence', ur: 'Rozmarra ki baat-cheet' },
-  job: { icon: '💼', title: 'Job & interviews', ur: 'Naukri aur interview' },
-  office: { icon: '🏢', title: 'Office & business', ur: 'Daftar aur karobar' },
-  speaking: { icon: '🎤', title: 'Presentations & public speaking', ur: 'Logon ke saamne bolna' },
-  study: { icon: '🏫', title: 'Studies & university', ur: 'Parhai aur university' },
-  ielts: { icon: '🎓', title: 'IELTS speaking', ur: 'IELTS ki tayyari' },
-  abroad: { icon: '✈️', title: 'Living abroad', ur: 'Bahar mulk rehna' },
+  daily: { icon: '💬', title: 'Everyday confidence', sub: 'Chat with confidence in daily life' },
+  job: { icon: '💼', title: 'Job & interviews', sub: 'Interviews, HR and job talk' },
+  office: { icon: '🏢', title: 'Office & business', sub: 'Meetings, clients and calls' },
+  speaking: { icon: '🎤', title: 'Presentations & public speaking', sub: 'Talks, pitches and speeches' },
+  study: { icon: '🏫', title: 'Studies & university', sub: 'Class discussions, vivas, seminars' },
+  ielts: { icon: '🎓', title: 'IELTS speaking', sub: 'Practise for the speaking test' },
+  abroad: { icon: '✈️', title: 'Living abroad', sub: 'Shops, doctors, landlords, neighbours' },
 };
 const GOAL_FALLBACK = { speaking: 'office', study: 'ielts' };
 
 export const LEVELS = {
-  A1: { icon: '🌱', title: 'Starter', ur: 'Bilkul shuru se', sub: 'I know only a few English words' },
-  A2: { icon: '🌿', title: 'Beginner', ur: 'Thori si English', sub: 'I understand simple sentences but find speaking hard' },
-  B1: { icon: '🌳', title: 'Intermediate', ur: 'Guzara ho jata hai', sub: 'I can talk, but I stop often and make mistakes' },
-  B2: { icon: '🏔', title: 'Upper-intermediate', ur: 'Achi English', sub: 'I speak well and want to sound natural' },
-  C1: { icon: '🚀', title: 'Advanced', ur: 'Bohat achi English', sub: 'I want polished, professional, confident English' },
+  A1: { icon: '🌱', title: 'Starter', sub: 'I know only a few English words' },
+  A2: { icon: '🌿', title: 'Beginner', sub: 'I understand simple sentences but find speaking hard' },
+  B1: { icon: '🌳', title: 'Intermediate', sub: 'I can talk, but I stop often and make mistakes' },
+  B2: { icon: '🏔', title: 'Upper-intermediate', sub: 'I speak well and want to sound natural' },
+  C1: { icon: '🚀', title: 'Advanced', sub: 'I want polished, professional, confident English' },
 };
 // where each level starts on the road (B2 and C1 skip the basics; anyone can go back)
 const START_WEEK = { A1: 1, A2: 1, B1: 1, B2: 4, C1: 7 };
 export function startWeekFor(level) { return START_WEEK[level] || 1; }
 
 export const PACES = {
-  light: { icon: '🐢', title: 'Light', ur: 'Aahista', min: 10, sub: 'About 10 min a day · Thora thora roz' },
-  standard: { icon: '🚶', title: 'Normal', ur: 'Darmiyana', min: 20, sub: 'About 20 min a day · Behtareen balance' },
-  intensive: { icon: '🚀', title: 'Intensive', ur: 'Tez', min: 30, sub: 'About 30 min a day · Jaldi aage' },
+  light: { icon: '🐢', title: 'Light', min: 10, sub: 'About 10 min a day' },
+  standard: { icon: '🚶', title: 'Normal', min: 20, sub: 'About 20 min a day' },
+  intensive: { icon: '🚀', title: 'Intensive', min: 30, sub: 'About 30 min a day' },
 };
 
 export const LENGTHS = [
-  { w: 4, title: '1 month', ur: '1 mahina' }, { w: 8, title: '2 months', ur: '2 mahine' }, { w: 12, title: '3 months', ur: '3 mahine' },
-  { w: 24, title: '6 months', ur: '6 mahine' }, { w: 0, title: 'No limit', ur: 'Koi had nahi' },
+  { w: 4, title: '1 month' }, { w: 8, title: '2 months' }, { w: 12, title: '3 months' },
+  { w: 24, title: '6 months' }, { w: 0, title: 'No limit' },
 ];
 export function lengthTitle(w) { return (LENGTHS.find(x => x.w === w) || { title: `${w} weeks` }).title; }
 
@@ -66,9 +66,9 @@ export function isCheckpoint(n) { return n === 1 || n % 14 === 0; }
 export function checkpointFor(day) { return day < 14 ? 1 : Math.floor(day / 14) * 14; }
 export function nextCheckpoint(day) { return day < 14 ? 14 : (Math.floor(day / 14) + 1) * 14; }
 
-const PHASE_STARTER = { id: 'starter', title: 'Starter', ur: 'Shuruaat', aim: 'Your first English sentences — slow, simple, with lots of help.' };
-const phaseBeyond = r => ({ id: 'beyond', title: r > 1 ? `Beyond · round ${r}` : 'Beyond', ur: 'Aage se aage',
-  aim: 'Real-world speaking skills mixed with your own field. No end — keep growing.' });
+const PHASE_STARTER = { id: 'starter', title: 'Starter', aim: 'Your first English sentences, slow, simple, with lots of help.' };
+const phaseBeyond = r => ({ id: 'beyond', title: r > 1 ? `Beyond · round ${r}` : 'Beyond',
+  aim: 'Real-world speaking skills mixed with your own field. No end, keep growing.' });
 
 // Week k of this learner's road (k starts at 1). Works for any k.
 export function weekAt(P, k, profile = {}) {
@@ -95,7 +95,7 @@ export function fieldScenarios(field) {
     S(2, '🗓', 'Team meeting update', `the learner's team lead in ${f}, running a short weekly meeting. Ask for a progress update, one problem, and next steps; ask natural follow-up questions using real ${f} vocabulary.`,
       'Give a clear update: what is done, one problem, the next step.', "Okay, let's start. What have you been working on this week?"),
     S(3, '😟', 'A difficult client', `a client, customer or patient who is unhappy with a service in ${f}. Be a bit impatient but reasonable; calm down when the learner is polite, explains and offers a solution.`,
-      'Stay calm, apologise, explain and offer a solution.', "Hi. I need to talk to you — I'm not happy about what happened."),
+      'Stay calm, apologise, explain and offer a solution.', "Hi. I need to talk to you, I'm not happy about what happened."),
     S(4, '🧑‍🎓', 'Teach a beginner', `a new junior colleague or student who knows nothing about ${f}. Ask "why?" and "how?" questions and say honestly when something is unclear.`,
       `Explain an important idea from ${f} simply.`, `Hi! I'm new here. What is the most important thing I should understand about ${f}?`),
     S(5, '💡', 'Pitch an idea to your boss', `a busy senior manager in ${f}. Listen to the learner's idea, ask about cost, time and risks, and push back once before deciding.`,
@@ -111,9 +111,9 @@ export function buildSteps({ n, week, goal = 'daily', hasPlacement = true, due =
   const di = (n - 1) % 7, steps = [];
   const sc = week.scenarios[goal] || week.scenarios[GOAL_FALLBACK[goal]] || week.scenarios.default;
   const add = (id, kind, title, sub, min, icon, ref = null) => steps.push({ id, kind, title, sub, min, icon, ref });
-  if (n === 1 && !hasPlacement) add('level', 'level', 'Find your level', 'Short speaking test · Apna level jaanein', 5, '🎯');
+  if (n === 1 && !hasPlacement) add('level', 'level', 'Find your level', 'Short speaking test', 5, '🎯');
   if (isCheckpoint(n)) add('bench', 'bench', n === 1 ? 'Record your "before" voice' : `Check-up: day ${n} recording`,
-    'Same 3 questions — hear your progress · Apni taraqqi sunein', 4, '📍', n);
+    'Same 3 questions, hear your progress', 4, '📍', n);
   if (due > 0 && n > 1) add('review', 'review', `Fix ${due} past mistake${due > 1 ? 's' : ''}`, 'Say them right, then your own sentence', 3, '🔁');
   if (n > 1 || hasPlacement) {
     const learn = [['lesson', 0], ['words'], ['drill', 'chunks'], ['lesson', 1], ['words'], ['drill', 'chunks'], null][di];
@@ -137,8 +137,8 @@ export function buildSteps({ n, week, goal = 'daily', hasPlacement = true, due =
   // days once past the core weeks)
   const fieldRef = i => `F${(week.week * 2 + i) % 8}`;
   if (di === 6) add('check', 'check', `Weekly check: ${week.title}`, week.canDo, 5, '✅');
-  else if (di === 2) add('roleplay', 'roleplay', null, 'Role-play · Asal situation ki practice', 5, '🎭', field && week.kind === 'beyond' ? fieldRef(0) : sc[0]);
-  else if (di === 5) add('roleplay', 'roleplay', null, field ? `Your field · ${field}` : 'Role-play · Asal situation ki practice', 5, '🎭', field ? fieldRef(1) : sc[1 % sc.length]);
+  else if (di === 2) add('roleplay', 'roleplay', null, 'Role-play', 5, '🎭', field && week.kind === 'beyond' ? fieldRef(0) : sc[0]);
+  else if (di === 5) add('roleplay', 'roleplay', null, field ? `Your field · ${field}` : 'Role-play', 5, '🎭', field ? fieldRef(1) : sc[1 % sc.length]);
   else add('talk', 'talk', `Talk: ${week.title}`, week.talks[di], talkMin, '🗣');
   return steps;
 }
@@ -266,13 +266,13 @@ export function sessionCard(ctx) {
   const pct = Math.round((t.done / t.steps.length) * 100);
   return { t, next, html: `<section class="card today">
     <div class="row"><div class="grow"><div class="eyebrow">${esc(t.week.phase.title)} · Week ${t.week.week} · Day ${((t.n - 1) % 7) + 1}/7</div>
-      <h2 class="h2">${esc(t.week.title)}</h2><div class="ur">${esc(t.week.ur)}</div></div>
+      <h2 class="h2">${esc(t.week.title)}</h2></div>
       <div class="ring-s" style="--p:${pct}"><span>${t.done}/${t.steps.length}</span></div></div>
     <button class="btn primary big" id="go"><span>${t.complete ? '🎙 Free talk with Ava' : t.done ? '▶ Continue today\'s session' : '▶ Start today\'s session'}</span>
-      <small>${t.complete ? 'Today is done 🎉 · Aaj ka kaam mukammal' : `Next: ${esc(next.title)} · about ${mins} min`}</small></button>
+      <small>${t.complete ? 'Today is done 🎉' : `Next: ${esc(next.title)} · about ${mins} min`}</small></button>
     <div class="steps">${t.steps.map((x, i) => `<button class="step ${x.done ? 'done' : ''} ${x === next ? 'next' : ''}" data-step="${i}"><span class="sic">${x.done ? '✓' : x.icon}</span>
       <span class="grow"><b>${esc(x.title)}</b><span class="sub">${esc(x.sub || '')}</span></span><span class="min">${x.min} min</span></button>`).join('')}</div>
-    ${t.complete ? `<button class="btn soft" id="nextday">🚀 Want more? Start day ${t.n + 1} now<small>Agla din abhi — jaldi seekhne walon ke liye</small></button>` : ''}</section>` };
+    ${t.complete ? `<button class="btn soft" id="nextday">🚀 Want more? Start day ${t.n + 1} now<small>Keep going while you have time</small></button>` : ''}</section>` };
 }
 
 export function bindSession(ctx, root, sc) {
@@ -294,8 +294,8 @@ export function candoCard(ctx) {
   }
   if (!w) return '';
   return `<section class="card accent" id="cando" data-w="${w.week}"><div class="eyebrow">Week ${w.week} goal</div><h2 class="h2">Can you do this now?</h2><p>${esc(w.canDo)}</p>
-    <p class="ur">Kya ab aap ye kar sakte hain?</p><button class="btn primary" data-v="yes">Yes, I can ✓ · Haan</button>
-    <div class="seg" style="margin-top:10px"><button data-v="repeat">Not yet — repeat week<small>Hafta dobara</small></button><button data-v="notyet">Not yet — move on<small>Aage chalein</small></button></div></section>`;
+    <button class="btn primary" data-v="yes">Yes, I can ✓</button>
+    <div class="seg" style="margin-top:10px"><button data-v="repeat">Not yet<small>Repeat this week</small></button><button data-v="notyet">Move on<small>Keep practising later</small></button></div></section>`;
 }
 export function bindCando(ctx, root, rerender) {
   const c = root.querySelector('#cando'); if (!c) return;
@@ -303,7 +303,7 @@ export function bindCando(ctx, root, rerender) {
     const w = +c.dataset.w, v = b.dataset.v;
     prog(ctx.store.s).cando[w] = { v, at: new Date().toISOString() };
     if (v === 'repeat') jumpToWeek(ctx, w); else ctx.store.save();
-    ctx.toast(v === 'yes' ? 'Great — goal reached! 🎉' : v === 'repeat' ? `Week ${w} starts again with your next session · Hafta dobara shuru` : 'No problem — it comes back in your talks · Practice jaari rahegi', 4000);
+    ctx.toast(v === 'yes' ? 'Great, goal reached! 🎉' : v === 'repeat' ? `Week ${w} starts again with your next session` : 'No problem, it comes back in your talks · Practice jaari rahegi', 4000);
     rerender();
   }));
 }
@@ -313,14 +313,14 @@ export function planDoneCard(ctx) {
   const s = ctx.store.s, pi = planInfo(s);
   if (!pi.finished || s.profile.planAck === pi.total) return '';
   return `<section class="card accent center" id="plandone"><div style="font-size:44px">🏆</div><h2 class="h2">You finished your ${esc(lengthTitle(pi.total))} plan!</h2>
-    <p>Amazing work. Your road keeps going — choose what's next.</p><p class="ur">Mubarak ho! Ab aage kitna chalna hai?</p>
-    <button class="btn primary" data-ext="4">Add 1 more month</button><button class="btn" data-ext="0">Keep going — no limit</button></section>`;
+    <p>Amazing work. Your road keeps going, choose what's next.</p>
+    <button class="btn primary" data-ext="4">Add 1 more month</button><button class="btn" data-ext="0">Keep going, no limit</button></section>`;
 }
 export function bindPlanDone(ctx, root, rerender) {
   root.querySelectorAll('[data-ext]').forEach(b => (b.onclick = () => {
     const pr = ctx.store.s.profile, add = +b.dataset.ext;
     pr.planWeeks = add ? (pr.planWeeks || 0) + add : 0; pr.planAck = 0; ctx.store.save();
-    ctx.toast(add ? 'One more month added 💪' : 'No limit — keep growing 🚀', 3000); rerender();
+    ctx.toast(add ? 'One more month added 💪' : 'No limit, keep growing 🚀', 3000); rerender();
   }));
 }
 
@@ -333,31 +333,31 @@ function picker(ctx, { title, sub, items, cur, onPick, back }) {
   window.scrollTo(0, 0);
 }
 export function pacePicker(ctx, onDone) {
-  picker(ctx, { title: 'Your pace', sub: 'Har koi apni raftaar se seekhta hai. Change it any time — your progress stays.', back: onDone,
-    items: Object.entries(PACES).map(([k, x]) => [k, x.icon, `${x.title} · ${x.ur}`, x.sub]), cur: ctx.store.s.profile.pace || 'standard',
+  picker(ctx, { title: 'Your pace', sub: 'Everyone learns at their own speed. Change it any time; your progress stays.', back: onDone,
+    items: Object.entries(PACES).map(([k, x]) => [k, x.icon, x.title, x.sub]), cur: ctx.store.s.profile.pace || 'standard',
     onPick: k => { setPace(ctx, k); onDone(); } });
 }
 export function goalPicker(ctx, onDone, back = onDone) {
-  picker(ctx, { title: 'What is your goal?', sub: 'Aap English kis liye seekh rahe hain? Your role-plays follow this.', back: ctx.store.s.profile.goal ? back : null,
-    items: Object.entries(GOALS).map(([k, g]) => [k, g.icon, g.title, g.ur]), cur: ctx.store.s.profile.goal,
+  picker(ctx, { title: 'What is your goal?', sub: 'Your role-plays and daily talks follow this.', back: ctx.store.s.profile.goal ? back : null,
+    items: Object.entries(GOALS).map(([k, g]) => [k, g.icon, g.title, g.sub || '']), cur: ctx.store.s.profile.goal,
     onPick: k => { setGoal(ctx, k); onDone(); } });
 }
 export function levelPicker(ctx, onDone) {
-  picker(ctx, { title: 'Your English level', sub: 'Ava speaks at your level — slower and simpler, or faster and richer.', back: onDone,
-    items: Object.entries(LEVELS).map(([k, x]) => [k, x.icon, `${x.title} · ${x.ur}`, x.sub]), cur: ctx.store.s.profile.startLevel || 'B1',
+  picker(ctx, { title: 'Your English level', sub: 'Ava speaks at your level, slower and simpler, or faster and richer.', back: onDone,
+    items: Object.entries(LEVELS).map(([k, x]) => [k, x.icon, x.title, x.sub]), cur: ctx.store.s.profile.startLevel || 'B1',
     onPick: k => { setLevel(ctx, k); ctx.toast(`Level set: ${LEVELS[k].title}`); onDone(); } });
 }
 export function lengthPicker(ctx, onDone) {
   const pr = ctx.store.s.profile;
-  picker(ctx, { title: 'How long is your plan?', sub: 'Pick a target. When you reach it you can add more — the road never ends.', back: onDone,
-    items: LENGTHS.map(x => [String(x.w), x.w ? '📅' : '♾', `${x.title} · ${x.ur}`, x.w ? `${x.w} weeks of daily sessions` : 'Keep going as long as you like']),
+  picker(ctx, { title: 'How long is your plan?', sub: 'Pick a target. When you reach it you can add more, the road never ends.', back: onDone,
+    items: LENGTHS.map(x => [String(x.w), x.w ? '📅' : '♾', x.title, x.w ? `${x.w} weeks of daily sessions` : 'Keep going as long as you like']),
     cur: String(pr.planWeeks ?? 12), onPick: k => { pr.planWeeks = +k; pr.planAck = 0; ctx.store.save(); onDone(); } });
 }
 export function fieldPicker(ctx, onDone) {
   const cur = ctx.store.s.profile.field || '';
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>Your field</h1>
-    <p class="lead">Kis field ki English bolni hai? Ava will practise real situations from your work or studies — any field.</p>
-    <label for="fd">Type your field or job · Apni field likhein</label>
+    <p class="lead">Ava practises real situations from your work or studies. Any field works.</p>
+    <label for="fd">Type your field or job</label>
     <div class="row"><input id="fd" class="grow" maxlength="60" value="${esc(cur)}" placeholder="e.g. Nurse, Web developer, Shopkeeper"><button class="btn primary small" id="ok">Save</button></div>
     <div class="sect">Or pick one</div><div class="chips">${FIELDS.map(([i, t]) => `<button data-f="${esc(t)}" class="${cur === t ? 'on' : ''}">${i} ${esc(t)}</button>`).join('')}</div>
     ${cur ? '<button class="btn ghost" id="clr" style="margin-top:16px">Remove my field</button>' : ''}`;
@@ -381,7 +381,7 @@ export function journeyCard(ctx) {
       <div class="muted small">${pi.total ? `${Math.min(pi.doneWeeks, pi.total)} of ${pi.total} weeks done` : `${pi.doneWeeks} weeks done · no limit`} · ${Math.max(0, prog(s).completed - (pi.start - 1) * 7)} sessions done</div></div>
       ${pi.total ? `<span class="pill">${Math.min(100, Math.round((pi.doneWeeks / pi.total) * 100))}%</span>` : '<span class="pill">♾</span>'}</div>
     <div class="weeks">${cells.map(i => `<span class="${i < k ? 'on' : i === k ? 'cur' : ''}">${i}</span>`).join('')}</div>
-    <button class="btn" id="roadmap">🗺 See the full roadmap · Poora naqsha</button></section>`;
+    <button class="btn" id="roadmap">🗺 See the full roadmap</button></section>`;
 }
 
 export function roadmap(ctx, back) {
@@ -396,20 +396,20 @@ export function roadmap(ctx, back) {
   }
   const row = (icon, id, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>Your roadmap</h1>
-    <p class="lead">One short session a day. A day counts only when you finish it, so you never miss content. Your road has no end — set your own target, speed and direction.<span class="ur">Apni raftaar, apna maqsad, apni field — jitna chahein aage jaayein.</span></p>
+    <p class="lead">One short session a day. A day counts only when you finish it, so you never miss content. Your road has no end, set your own target, speed and direction.</p>
     <div class="grid2"><div class="card stat-c"><div class="muted small">Start level</div><div class="stat">${esc(start)}</div></div>
       <div class="card stat-c"><div class="muted small">Level now</div><div class="stat">${esc(ctx.store.level())}</div></div></div>
-    <div class="sect">Make it yours · Apne hisaab se</div><div class="list">
+    <div class="sect">Make it yours</div><div class="list">
       ${row((LEVELS[pr.startLevel] || LEVELS.B1).icon, 'lvl', `Level: ${(LEVELS[pr.startLevel] || LEVELS.B1).title}`, 'How Ava speaks to you')}
       ${row((GOALS[pr.goal] || GOALS.daily).icon, 'goal', `Goal: ${(GOALS[pr.goal] || GOALS.daily).title}`, 'Your role-plays follow this')}
       ${row('🧑‍💼', 'field', pr.field ? `Field: ${pr.field}` : 'Add your field or job', 'Real situations from your work or studies')}
       ${row((PACES[pr.pace] || PACES.standard).icon, 'pace', `Pace: ${(PACES[pr.pace] || PACES.standard).title}`, (PACES[pr.pace] || PACES.standard).sub)}
-      ${row(pr.planWeeks === 0 ? '♾' : '📅', 'len', `Plan: ${lengthTitle(pr.planWeeks ?? 12)}`, 'Your target — extend any time')}</div>
-    <p class="muted small" style="margin-top:16px">Tap any week to repeat it or jump to it · Kisi bhi hafte par tap karke wahan jaayein</p>
-    ${groups.map(g => `<div class="sect">${esc(g.phase.title)} · ${esc(g.phase.ur)}<span class="muted small" style="display:block;font-weight:400">${esc(g.phase.aim)}</span></div><div class="list">
+      ${row(pr.planWeeks === 0 ? '♾' : '📅', 'len', `Plan: ${lengthTitle(pr.planWeeks ?? 12)}`, 'Your target, extend any time')}</div>
+    <p class="muted small" style="margin-top:16px">Tap any week to repeat it or jump to it</p>
+    ${groups.map(g => `<div class="sect">${esc(g.phase.title)}<span class="muted small" style="display:block;font-weight:400">${esc(g.phase.aim)}</span></div><div class="list">
       ${g.weeks.map(wk => { const k = wk.week, mk = candoValue(p.cando[k]) === 'yes' ? '✓' : k < cur ? '↻' : k === cur ? '▶' : String(k);
         return `<button class="li ${k === cur ? 'sel' : ''}" data-k="${k}"><span class="ic ${k < cur ? 'done' : ''}">${mk}</span><span class="grow"><b>Week ${k}: ${esc(wk.title)}</b><span class="muted small">${esc(wk.canDo)}</span></span><span class="chev">›</span></button>`; }).join('')}</div>`).join('')}
-    <div class="card center" style="margin-top:14px"><b>♾ And it keeps going</b><p class="muted small">After these, the Beyond themes come round again — Ava talks at your current level and mixes in your field. There is no last week.</p></div>
+    <div class="card center" style="margin-top:14px"><b>♾ And it keeps going</b><p class="muted small">After these, the Beyond themes come round again, Ava talks at your current level and mixes in your field. There is no last week.</p></div>
     <p class="muted small" style="margin-top:14px">✓ goal reached · ↻ keep practising (it comes back in your talks) · 📍 a check-up recording on day 1 and every 14 days</p>`;
   const $ = id => ctx.view.querySelector('#' + id), again = () => roadmap(ctx, back);
   $('bk').onclick = back;
@@ -420,7 +420,7 @@ export function roadmap(ctx, back) {
   $('len').onclick = () => lengthPicker(ctx, again);
   ctx.view.querySelectorAll('[data-k]').forEach(b => (b.onclick = () => {
     const k = +b.dataset.k;
-    if (k === cur) return ctx.toast(`You are in week ${k} now · Aap abhi isi hafte mein hain`);
+    if (k === cur) return ctx.toast(`You are in week ${k} now`);
     if (!confirm(k < cur ? `Go back and repeat week ${k}? Your progress and history stay saved.` : `Skip ahead to week ${k}? You can come back any time.`)) return;
     jumpToWeek(ctx, k); ctx.toast(`Week ${k} starts with your next session`, 3000); again();
   }));
