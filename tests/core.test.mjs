@@ -193,3 +193,38 @@ test('update check reads the build number from the latest release', async () => 
   assert.equal(await latestBuild(fake), 23);
   await assert.rejects(() => latestBuild(async () => new Response('no', { status: 404 })), /update check failed/);
 });
+
+import { chooseHomework, rollHomework, homeworkStreak, storyCoverage } from '../js/homework.js';
+import { wordCount, listeningBand, verifyWritingScores } from '../js/ielts2.js';
+
+test('homework: two tasks a day, missed not carried over, streak', () => {
+  const a = chooseHomework(0, 'Past simple');
+  assert.equal(a.length, 2); assert.notEqual(a[0].type, a[1].type);
+  const hw = { '2026-12-05': [{ status: 'done' }, { status: 'done' }], '2026-12-06': [{ status: 'done' }, { status: 'pending' }], '2026-12-07': [{ status: 'done' }, { status: 'done' }] };
+  rollHomework(hw, '2026-12-07');
+  assert.equal(hw['2026-12-06'][1].status, 'missed');
+  assert.equal(homeworkStreak(hw, '2026-12-07'), 1);
+});
+
+test('retell coverage counts key points by code', () => {
+  const st = { key_points: [['rickshaw', 'market'], ['phone'], ['tea']] };
+  assert.deepEqual(storyCoverage(st, 'He went to the market and lost his phone.'), { got: 2, total: 3, missed: ['tea'] });
+});
+
+test('IELTS writing: word count, unverifiable quotes, listening band', () => {
+  assert.equal(wordCount("It's a test, isn't it?"), 5);
+  const text = 'Many people work from home now. This has advantages and disadvantages.';
+  const r = verifyWritingScores({ task: { band: 6, quotes: ['many people work from home'] }, coherence: { band: 6, quotes: ['This has advantages'] },
+    lexical: { band: 6, quotes: ['made up words here'] }, grammar: { band: 5, quotes: ['many people work'] } }, text);
+  assert.equal(r.criteria.lexical.band, null); assert.equal(r.estimate, null);   // all 4 needed for an overall estimate
+  assert.deepEqual(listeningBand(20, 20), { raw: 40, band: 9 });
+  assert.equal(listeningBand(14, 20).band, 6.5);   // 28/40
+});
+
+test('content sizes', () => {
+  const words = JSON.parse(readFileSync(new URL('../data/words.json', import.meta.url))).words;
+  const topics = JSON.parse(readFileSync(new URL('../data/topics.json', import.meta.url)));
+  assert.ok(words.length >= 190 && new Set(words.map(w => w.word)).size === words.length);
+  assert.ok(topics.length >= 19);
+  for (const t of topics) { assert.ok(t.examples.length >= 5, t.id); for (const p of t.prereqs) assert.ok(topics.some(x => x.id === p), `${t.id} → ${p}`); }
+});

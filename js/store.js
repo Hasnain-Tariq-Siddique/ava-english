@@ -35,6 +35,8 @@ export const defaultState = () => ({
   xp: 0,
   badges: {},      // { badgeId: 'YYYY-MM-DD' }
   customScenarios: [],
+  homework: {},    // { 'YYYY-MM-DD': [{ id, type, title, detail, status: pending|done|missed, result }] }
+  writing: [],     // IELTS writing attempts
 });
 
 export class Store {

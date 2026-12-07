@@ -1,0 +1,51 @@
+{
+  "_meta": {"status": "draft", "author": "Claude Code (original material; not copied from any test)", "note": "IELTS-style writing prompts and listening scripts for practice. Results are AI/code estimates, not official IELTS results."},
+  "writing_task2": [
+    "Some people believe that working from home is better for employees, while others think it harms teamwork. Discuss both views and give your own opinion.",
+    "In many cities, traffic is getting worse every year. What are the causes of this problem, and what can governments do to solve it?",
+    "Some people think that children should start learning a foreign language at primary school. Others believe it is better to start in secondary school. Discuss both views and give your opinion.",
+    "Technology has made it easier for people to communicate, but some say it has made relationships weaker. To what extent do you agree or disagree?",
+    "More and more young people are choosing to work for themselves instead of for a company. What are the advantages and disadvantages of this trend?",
+    "Some people say that university education should be free for everyone. Do you agree or disagree?"
+  ],
+  "writing_gt1": [
+    {"task": "You recently bought a laptop online, but it arrived damaged. Write a letter to the company. In your letter: describe what you bought and when; explain what is wrong with it; say what you want the company to do.", "tone": "formal"},
+    {"task": "A friend from abroad is going to visit your city next month. Write a letter to your friend. In your letter: suggest the best time to visit; describe two places they should see; offer to help with something.", "tone": "informal"},
+    {"task": "You want to take two weeks of leave from work to attend a family wedding. Write a letter to your manager. In your letter: explain why you need the leave; say when you want to take it; suggest how your work can be covered.", "tone": "semi-formal"},
+    {"task": "Your neighbour often plays loud music late at night. Write a letter to your neighbour. In your letter: explain the problem; describe how it affects you; suggest a solution.", "tone": "semi-formal"}
+  ],
+  "listening": [
+    {"id": "L1", "title": "A tour of the city library", "script": "Good morning, everyone, and welcome to the Central City Library. My name is Rina, and I'll be showing you around today. The library is open from nine in the morning until eight in the evening, Monday to Saturday, and it is closed on Sundays. On the ground floor you'll find the information desk and the children's section. The computer room is on the first floor, and you can use the computers for two hours per day for free. You just need your library card. If you want to print, it costs ten rupees per page. On the second floor there is a quiet study area with one hundred and twenty desks. Please remember that phone calls are not allowed there. Finally, the café is next to the main entrance, and it serves tea, coffee and sandwiches until six o'clock.",
+     "questions": [
+       {"q": "On which day is the library closed?", "options": ["Saturday", "Sunday", "Monday", "Friday"], "answer": 1},
+       {"q": "Where is the computer room?", "options": ["Ground floor", "First floor", "Second floor", "Next to the café"], "answer": 1},
+       {"q": "How long can you use a computer each day for free?", "options": ["One hour", "Two hours", "Three hours", "All day"], "answer": 1},
+       {"q": "How much does printing cost per page?", "options": ["Five rupees", "Ten rupees", "Twenty rupees", "It is free"], "answer": 1},
+       {"q": "How many desks are in the quiet study area?", "options": ["100", "112", "120", "220"], "answer": 2}
+     ]},
+    {"id": "L2", "title": "Radio news: the food festival", "script": "And now some local news. The city's annual food festival will take place this year in Jinnah Park, not in the stadium as in previous years, because the stadium is being repaired. The festival starts on Friday the twelfth and lasts for three days. More than eighty food stalls will be there, including a new section for healthy food. Tickets cost two hundred rupees for adults, and children under twelve can enter for free. The organisers advise visitors to come by bus, because there will be very little parking near the park. Free buses will run every fifteen minutes from the railway station. The festival ends each night with live music at ten o'clock.",
+     "questions": [
+       {"q": "Where will the festival be held this year?", "options": ["In the stadium", "In Jinnah Park", "At the railway station", "In a shopping mall"], "answer": 1},
+       {"q": "Why has the place changed?", "options": ["The park is bigger", "The stadium is being repaired", "Tickets are cheaper", "There is more parking"], "answer": 1},
+       {"q": "How long does the festival last?", "options": ["One day", "Two days", "Three days", "One week"], "answer": 2},
+       {"q": "Who can enter for free?", "options": ["Students", "Children under twelve", "Adults over sixty", "Everyone on Friday"], "answer": 1},
+       {"q": "How often do the free buses run?", "options": ["Every 10 minutes", "Every 15 minutes", "Every 30 minutes", "Every hour"], "answer": 1}
+     ]},
+    {"id": "L3", "title": "Talk: why we need sleep", "script": "Today I want to talk about sleep, something we all do but rarely think about. Most adults need between seven and nine hours of sleep every night. When we sleep less than six hours regularly, our memory gets worse and we make more mistakes at work. Interestingly, researchers have found that the brain cleans itself during deep sleep, removing waste that builds up during the day. One common problem is using phones in bed. The light from the screen tells the brain that it is still daytime, so we fall asleep later. Experts suggest stopping screen use at least one hour before bed and keeping the bedroom cool and dark. Another simple tip is to wake up at the same time every day, even at weekends.",
+     "questions": [
+       {"q": "How much sleep do most adults need?", "options": ["5 to 6 hours", "6 to 7 hours", "7 to 9 hours", "10 hours"], "answer": 2},
+       {"q": "What happens when people regularly sleep less than six hours?", "options": ["They feel hungry", "Their memory gets worse", "They grow taller", "They sleep better later"], "answer": 1},
+       {"q": "What does the brain do during deep sleep?", "options": ["It cleans itself", "It stops working", "It makes new cells", "It dreams only"], "answer": 0},
+       {"q": "Why are phones in bed a problem?", "options": ["They are noisy", "The screen light delays sleep", "They are expensive", "They get hot"], "answer": 1},
+       {"q": "What is one tip from the experts?", "options": ["Sleep in a warm room", "Wake up at the same time every day", "Use your phone until you are tired", "Sleep longer at weekends"], "answer": 1}
+     ]},
+    {"id": "L4", "title": "Lecture: the history of tea", "script": "Tea is now the second most popular drink in the world after water, but its history began in China more than four thousand years ago. According to an old story, leaves from a tea plant fell into a pot of hot water, and the emperor liked the taste. For centuries, tea was mainly used as medicine. It reached Europe in the seventeenth century through Dutch traders, and at first it was so expensive that only rich families could buy it. In the nineteenth century, the British started large tea farms in India and Sri Lanka to reduce their dependence on China. Today, India is one of the largest producers of tea, and in South Asia, tea is usually prepared with milk and sugar.",
+     "questions": [
+       {"q": "According to the speaker, tea is the second most popular drink after…", "options": ["coffee", "milk", "water", "juice"], "answer": 2},
+       {"q": "Where did the history of tea begin?", "options": ["India", "China", "Sri Lanka", "Holland"], "answer": 1},
+       {"q": "What was tea mainly used for at first?", "options": ["Medicine", "Trade", "Cooking", "Ceremonies"], "answer": 0},
+       {"q": "Who brought tea to Europe?", "options": ["British farmers", "Dutch traders", "Chinese emperors", "Indian merchants"], "answer": 1},
+       {"q": "Why did the British start tea farms in India and Sri Lanka?", "options": ["The weather was better", "To depend less on China", "Tea was cheaper there", "The emperor asked them"], "answer": 1}
+     ]}
+  ]
+}

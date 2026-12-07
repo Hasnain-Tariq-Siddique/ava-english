@@ -148,6 +148,15 @@ export class MockApi {
     if (sys.includes('Roman Urdu')) return { roman: 'Aap ka din kaisa guzra?', urdu: 'آپ کا دن کیسا گزرا؟' };
     if (sys.includes('role-play')) return { title: 'Landlord and the AC', icon: '🏠', role: 'a busy landlord', goal: 'Ask politely and firmly for a repair.', opener: 'Hello, what can I do for you?' };
     if (sys.includes('personal facts')) return { facts: ['Works in an office', 'Has a brother'] };
+    if (sys.includes('IELTS writing examiner')) {
+      const ans = (user.match(/<answer>([\s\S]*)<\/answer>/) || [])[1] || '';
+      const q = ans.split(/[.!?]/)[0].trim();
+      return { task: { band: 6, reason: 'Addresses the task with a clear position.', quotes: [q] },
+        coherence: { band: 6, reason: 'Logical order, some linking.', quotes: [q] },
+        lexical: { band: 5.5, reason: 'Adequate range.', quotes: [q] },
+        grammar: { band: 5.5, reason: 'Some tense errors.', quotes: [q] },
+        tips: ['Add a clear conclusion.', 'Use linkers like however and therefore.'], better_intro: 'Many people now work from home. ' };
+    }
     if (messages[0].content.includes('IELTS speaking examiner')) {
       const ans = (user.match(/<answer>([\s\S]*)<\/answer>/) || [])[1] || '';
       const q = ans.split(/[.!?]/)[0];

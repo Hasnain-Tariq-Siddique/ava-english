@@ -1,101 +1,2557 @@
 {
-  "_meta": {"version": 1, "status": "draft", "author": "Claude Code (original entries)", "note": "A2–B1 everyday and work words. Stress hints in CAPS are approximate. Roman Urdu meanings need learner review.", "count_target": "extend to 480+ in Phase 3"},
-  "words": [
-    {"id": "w001", "word": "schedule", "level": "A2", "pos": "noun/verb", "meaning": "a plan of times for things you will do", "urdu": "time table / waqt ka plan", "stress": "SHED-yool", "example": "My schedule is very busy on Mondays.", "synonyms": ["timetable", "plan"], "task": "Describe your schedule for tomorrow."},
-    {"id": "w002", "word": "deadline", "level": "B1", "pos": "noun", "meaning": "the time by which work must be finished", "urdu": "aakhri tareekh / muddat", "stress": "DED-line", "example": "The deadline for the report is Friday.", "synonyms": ["due date"], "task": "Talk about a deadline you had recently."},
-    {"id": "w003", "word": "colleague", "level": "B1", "pos": "noun", "meaning": "a person you work with", "urdu": "saath kaam karne wala", "stress": "KOL-eeg", "example": "My colleague helped me fix the bug.", "synonyms": ["co-worker"], "task": "Describe one of your colleagues."},
-    {"id": "w004", "word": "improve", "level": "A2", "pos": "verb", "meaning": "to make or become better", "urdu": "behtar karna", "stress": "im-PROOV", "example": "I want to improve my speaking.", "synonyms": ["get better"], "task": "Say three things you want to improve this year."},
-    {"id": "w005", "word": "explain", "level": "A2", "pos": "verb", "meaning": "to make something clear so people understand", "urdu": "samjhana", "stress": "ik-SPLAIN", "example": "Can you explain the problem to me?", "synonyms": ["describe", "clarify"], "task": "Explain how you make tea."},
-    {"id": "w006", "word": "available", "level": "A2", "pos": "adjective", "meaning": "free to use or to talk to", "urdu": "maujood / farigh", "stress": "uh-VAY-luh-bul", "example": "Are you available for a call at three?", "synonyms": ["free"], "task": "Say when you are available this week."},
-    {"id": "w007", "word": "issue", "level": "B1", "pos": "noun", "meaning": "a problem or something to discuss", "urdu": "masla", "stress": "ISH-oo", "example": "We have an issue with the server.", "synonyms": ["problem"], "task": "Describe an issue you solved at work."},
-    {"id": "w008", "word": "solution", "level": "B1", "pos": "noun", "meaning": "a way to solve a problem", "urdu": "hal", "stress": "suh-LOO-shun", "example": "We found a quick solution.", "synonyms": ["answer", "fix"], "task": "Suggest a solution for traffic in your city."},
-    {"id": "w009", "word": "decide", "level": "A2", "pos": "verb", "meaning": "to choose after thinking", "urdu": "faisla karna", "stress": "dih-SIDE", "example": "I decided to learn English every day.", "synonyms": ["choose"], "task": "Talk about an important decision you made."},
-    {"id": "w010", "word": "experience", "level": "B1", "pos": "noun", "meaning": "knowledge you get from doing something", "urdu": "tajurba", "stress": "ik-SPEER-ee-uns", "example": "I have three years of experience in IT.", "synonyms": ["practice"], "task": "Describe your work experience."},
-    {"id": "w011", "word": "responsible", "level": "B1", "pos": "adjective", "meaning": "having the duty to do something", "urdu": "zimmedar", "stress": "ri-SPON-suh-bul", "example": "I am responsible for the cloud servers.", "synonyms": ["in charge"], "task": "Say what you are responsible for."},
-    {"id": "w012", "word": "achieve", "level": "B1", "pos": "verb", "meaning": "to succeed in doing something after effort", "urdu": "haasil karna", "stress": "uh-CHEEV", "example": "She achieved her goal.", "synonyms": ["reach"], "task": "Talk about something you achieved."},
-    {"id": "w013", "word": "confident", "level": "B1", "pos": "adjective", "meaning": "feeling sure about yourself", "urdu": "pur-aitmaad", "stress": "KON-fi-dunt", "example": "I feel more confident now.", "synonyms": ["sure"], "task": "When do you feel confident?"},
-    {"id": "w014", "word": "nervous", "level": "A2", "pos": "adjective", "meaning": "a little afraid or worried", "urdu": "ghabrahat mein", "stress": "NUR-vus", "example": "I was nervous before the interview.", "synonyms": ["worried", "anxious"], "task": "Describe a time you felt nervous."},
-    {"id": "w015", "word": "suggest", "level": "B1", "pos": "verb", "meaning": "to give an idea for someone to consider", "urdu": "mashwara dena", "stress": "suh-JEST", "example": "I suggest we meet tomorrow.", "synonyms": ["propose"], "task": "Suggest a place for a weekend trip."},
-    {"id": "w016", "word": "agree", "level": "A2", "pos": "verb", "meaning": "to have the same opinion", "urdu": "mutafiq hona", "stress": "uh-GREE", "example": "I agree with you.", "synonyms": ["think the same"], "task": "Say something you agree with and why."},
-    {"id": "w017", "word": "prefer", "level": "A2", "pos": "verb", "meaning": "to like one thing more than another", "urdu": "zyada pasand karna", "stress": "pri-FUR", "example": "I prefer tea to coffee.", "synonyms": ["would rather"], "task": "Talk about what you prefer: city or village?"},
-    {"id": "w018", "word": "manage", "level": "B1", "pos": "verb", "meaning": "to control or be able to do something difficult", "urdu": "sambhalna / kar paana", "stress": "MAN-ij", "example": "I managed to finish on time.", "synonyms": ["handle"], "task": "How do you manage your time?"},
-    {"id": "w019", "word": "support", "level": "A2", "pos": "verb/noun", "meaning": "to help someone", "urdu": "madad karna / sahara", "stress": "suh-PORT", "example": "My family supports me.", "synonyms": ["help"], "task": "Who supports you the most?"},
-    {"id": "w020", "word": "delay", "level": "B1", "pos": "noun/verb", "meaning": "when something happens later than planned", "urdu": "der / takheer", "stress": "di-LAY", "example": "Sorry for the delay.", "synonyms": ["postpone"], "task": "Explain a delay politely."},
-    {"id": "w021", "word": "request", "level": "B1", "pos": "noun/verb", "meaning": "to ask for something politely", "urdu": "darkhwast", "stress": "ri-KWEST", "example": "I sent a request to IT.", "synonyms": ["ask for"], "task": "Make a polite request to your manager."},
-    {"id": "w022", "word": "update", "level": "A2", "pos": "noun/verb", "meaning": "new information, or to make something new", "urdu": "taaza maloomat", "stress": "up-DATE (verb)", "example": "Can you give me an update?", "synonyms": ["news"], "task": "Give an update about your week."},
-    {"id": "w023", "word": "progress", "level": "B1", "pos": "noun", "meaning": "movement towards a goal", "urdu": "taraqqi / pesh-raft", "stress": "PRO-gres", "example": "I am making progress in English.", "synonyms": ["improvement"], "task": "Describe your progress this month."},
-    {"id": "w024", "word": "require", "level": "B1", "pos": "verb", "meaning": "to need", "urdu": "zaroorat hona", "stress": "ri-KWIRE", "example": "This job requires good English.", "synonyms": ["need"], "task": "What does your job require?"},
-    {"id": "w025", "word": "opportunity", "level": "B1", "pos": "noun", "meaning": "a chance to do something good", "urdu": "mauqa", "stress": "op-er-TOO-ni-tee", "example": "This is a great opportunity.", "synonyms": ["chance"], "task": "Talk about an opportunity you want."},
-    {"id": "w026", "word": "comfortable", "level": "A2", "pos": "adjective", "meaning": "relaxed, without pain or worry", "urdu": "aaramdeh / mutmain", "stress": "KUMF-tuh-bul", "example": "I feel comfortable speaking with friends.", "synonyms": ["relaxed"], "task": "Where do you feel most comfortable?"},
-    {"id": "w027", "word": "focus", "level": "B1", "pos": "verb/noun", "meaning": "to give all your attention to one thing", "urdu": "tawajjo dena", "stress": "FOH-kus", "example": "I need to focus on fluency.", "synonyms": ["concentrate"], "task": "What helps you focus?"},
-    {"id": "w028", "word": "mention", "level": "B1", "pos": "verb", "meaning": "to say something briefly", "urdu": "zikr karna", "stress": "MEN-shun", "example": "He mentioned the meeting.", "synonyms": ["say"], "task": "Mention three things in your bag."},
-    {"id": "w029", "word": "realise", "level": "B1", "pos": "verb", "meaning": "to understand something suddenly", "urdu": "ehsaas hona", "stress": "REE-uh-lize", "example": "I realised I was late.", "synonyms": ["notice"], "task": "Tell me about something you realised recently."},
-    {"id": "w030", "word": "reduce", "level": "B1", "pos": "verb", "meaning": "to make smaller or less", "urdu": "kam karna", "stress": "ri-DYOOS", "example": "We reduced the cost.", "synonyms": ["cut", "lower"], "task": "How can people reduce stress?"},
-    {"id": "w031", "word": "increase", "level": "B1", "pos": "verb/noun", "meaning": "to become or make bigger", "urdu": "barhna / barhana", "stress": "in-KREES (verb)", "example": "Prices increased this year.", "synonyms": ["grow", "rise"], "task": "What has increased in your city?"},
-    {"id": "w032", "word": "compare", "level": "B1", "pos": "verb", "meaning": "to look at how things are the same or different", "urdu": "muqabla karna", "stress": "kum-PAIR", "example": "Compare these two options.", "synonyms": ["contrast"], "task": "Compare summer and winter in Pakistan."},
-    {"id": "w033", "word": "advantage", "level": "B1", "pos": "noun", "meaning": "something that helps you", "urdu": "faida", "stress": "ud-VAN-tij", "example": "Working from home has advantages.", "synonyms": ["benefit"], "task": "Give two advantages of learning English."},
-    {"id": "w034", "word": "disadvantage", "level": "B1", "pos": "noun", "meaning": "something that makes things harder", "urdu": "nuqsan", "stress": "dis-ud-VAN-tij", "example": "One disadvantage is the long journey.", "synonyms": ["drawback"], "task": "Give one disadvantage of social media."},
-    {"id": "w035", "word": "recommend", "level": "B1", "pos": "verb", "meaning": "to say something is good and others should try it", "urdu": "tajweez karna", "stress": "rek-uh-MEND", "example": "I recommend this book.", "synonyms": ["suggest"], "task": "Recommend a restaurant."},
-    {"id": "w036", "word": "patient", "level": "A2", "pos": "adjective", "meaning": "able to wait calmly", "urdu": "sabr wala", "stress": "PAY-shunt", "example": "Be patient with yourself.", "synonyms": ["calm"], "task": "Are you a patient person? Why?"},
-    {"id": "w037", "word": "polite", "level": "A2", "pos": "adjective", "meaning": "showing good manners", "urdu": "mohazzab / ba-adab", "stress": "puh-LITE", "example": "Always be polite with clients.", "synonyms": ["courteous"], "task": "How do you say no politely?"},
-    {"id": "w038", "word": "regularly", "level": "B1", "pos": "adverb", "meaning": "often, at the same times", "urdu": "baqaidagi se", "stress": "REG-yuh-ler-lee", "example": "I exercise regularly.", "synonyms": ["often"], "task": "What do you do regularly?"},
-    {"id": "w039", "word": "probably", "level": "A2", "pos": "adverb", "meaning": "very likely", "urdu": "shayad / ghaliban", "stress": "PROB-ub-lee", "example": "I will probably come late.", "synonyms": ["likely"], "task": "What will you probably do tonight?"},
-    {"id": "w040", "word": "actually", "level": "A2", "pos": "adverb", "meaning": "in fact (used to correct or add)", "urdu": "dar-asal", "stress": "AK-choo-uh-lee", "example": "Actually, I live in Islamabad.", "synonyms": ["in fact"], "task": "Correct a wrong idea using 'actually'."},
-    {"id": "w041", "word": "especially", "level": "B1", "pos": "adverb", "meaning": "more than usual; particularly", "urdu": "khaas tor par", "stress": "ih-SPESH-uh-lee", "example": "I like fruit, especially mangoes.", "synonyms": ["particularly"], "task": "Name food you like, especially one."},
-    {"id": "w042", "word": "although", "level": "B1", "pos": "conjunction", "meaning": "even though", "urdu": "agarche", "stress": "awl-THOH", "example": "Although it rained, we went out.", "synonyms": ["even though"], "task": "Make a sentence with 'although'."},
-    {"id": "w043", "word": "however", "level": "B1", "pos": "adverb", "meaning": "but (more formal)", "urdu": "lekin / taham", "stress": "how-EV-er", "example": "The plan is good. However, it is expensive.", "synonyms": ["but"], "task": "Say something good and then 'however'."},
-    {"id": "w044", "word": "therefore", "level": "B1", "pos": "adverb", "meaning": "for that reason", "urdu": "is liye", "stress": "THAIR-for", "example": "It was late; therefore, I took a taxi.", "synonyms": ["so"], "task": "Explain a result using 'therefore'."},
-    {"id": "w045", "word": "instead", "level": "A2", "pos": "adverb", "meaning": "in place of something", "urdu": "us ki jagah", "stress": "in-STED", "example": "I had tea instead of coffee.", "synonyms": ["rather"], "task": "What do you do instead of watching TV?"},
-    {"id": "w046", "word": "attend", "level": "B1", "pos": "verb", "meaning": "to go to an event", "urdu": "shirkat karna", "stress": "uh-TEND", "example": "I attended a meeting.", "synonyms": ["go to"], "task": "What events did you attend this month?"},
-    {"id": "w047", "word": "arrange", "level": "B1", "pos": "verb", "meaning": "to plan or organise", "urdu": "intezam karna", "stress": "uh-RAINJ", "example": "I arranged a call with the client.", "synonyms": ["organise"], "task": "How would you arrange a party?"},
-    {"id": "w048", "word": "confirm", "level": "B1", "pos": "verb", "meaning": "to say something is true or fixed", "urdu": "tasdeeq karna", "stress": "kun-FURM", "example": "Please confirm the time.", "synonyms": ["verify"], "task": "Confirm a meeting time politely."},
-    {"id": "w049", "word": "cancel", "level": "A2", "pos": "verb", "meaning": "to stop a planned event", "urdu": "mansookh karna", "stress": "KAN-sul", "example": "The flight was cancelled.", "synonyms": ["call off"], "task": "Explain why you cancelled a plan."},
-    {"id": "w050", "word": "borrow", "level": "A2", "pos": "verb", "meaning": "to take something and give it back later", "urdu": "udhaar lena", "stress": "BOR-oh", "example": "Can I borrow your pen?", "synonyms": [], "task": "Ask to borrow something politely."},
-    {"id": "w051", "word": "lend", "level": "A2", "pos": "verb", "meaning": "to give something for a short time", "urdu": "udhaar dena", "stress": "LEND", "example": "He lent me his laptop.", "synonyms": ["loan"], "task": "What would you never lend?"},
-    {"id": "w052", "word": "afford", "level": "B1", "pos": "verb", "meaning": "to have enough money for something", "urdu": "khareedne ki istitaat", "stress": "uh-FORD", "example": "I can't afford a new car.", "synonyms": [], "task": "What can't you afford right now?"},
-    {"id": "w053", "word": "expensive", "level": "A1", "pos": "adjective", "meaning": "costing a lot of money", "urdu": "mehnga", "stress": "ik-SPEN-siv", "example": "Phones are expensive now.", "synonyms": ["costly"], "task": "What is expensive in your city?"},
-    {"id": "w054", "word": "crowded", "level": "A2", "pos": "adjective", "meaning": "full of people", "urdu": "bheer wala", "stress": "KROW-did", "example": "The market was crowded.", "synonyms": ["busy", "packed"], "task": "Describe a crowded place you know."},
-    {"id": "w055", "word": "traffic", "level": "A2", "pos": "noun", "meaning": "cars and other vehicles on the road", "urdu": "traffic", "stress": "TRAF-ik", "example": "The traffic was terrible today.", "synonyms": [], "task": "Talk about traffic on your way to work."},
-    {"id": "w056", "word": "commute", "level": "B1", "pos": "noun/verb", "meaning": "the journey to and from work", "urdu": "rozana ka safar", "stress": "kuh-MYOOT", "example": "My commute takes an hour.", "synonyms": ["journey"], "task": "Describe your commute."},
-    {"id": "w057", "word": "hobby", "level": "A1", "pos": "noun", "meaning": "something you do for fun", "urdu": "shauq", "stress": "HOB-ee", "example": "My hobby is cricket.", "synonyms": ["pastime"], "task": "Talk about your hobby."},
-    {"id": "w058", "word": "relax", "level": "A2", "pos": "verb", "meaning": "to rest and become calm", "urdu": "aaram karna", "stress": "ri-LAKS", "example": "I relax by walking.", "synonyms": ["rest", "chill"], "task": "How do you relax after work?"},
-    {"id": "w059", "word": "habit", "level": "B1", "pos": "noun", "meaning": "something you do often, without thinking", "urdu": "aadat", "stress": "HAB-it", "example": "Reading is a good habit.", "synonyms": ["routine"], "task": "Describe a good and a bad habit."},
-    {"id": "w060", "word": "routine", "level": "A2", "pos": "noun", "meaning": "the usual order of things you do", "urdu": "rozana ka maamool", "stress": "roo-TEEN", "example": "My morning routine is simple.", "synonyms": ["schedule"], "task": "Describe your morning routine."},
-    {"id": "w061", "word": "healthy", "level": "A1", "pos": "adjective", "meaning": "good for your body", "urdu": "sehat-mand", "stress": "HEL-thee", "example": "I try to eat healthy food.", "synonyms": ["fit"], "task": "What do you do to stay healthy?"},
-    {"id": "w062", "word": "tired", "level": "A1", "pos": "adjective", "meaning": "needing rest or sleep", "urdu": "thaka hua", "stress": "TIRE-d", "example": "I'm tired after work.", "synonyms": ["exhausted"], "task": "When do you feel most tired?"},
-    {"id": "w063", "word": "bored", "level": "A2", "pos": "adjective", "meaning": "not interested; nothing to do", "urdu": "uktaya hua", "stress": "BORD", "example": "I was bored in the long meeting.", "synonyms": [], "task": "What makes you bored? (bored ≠ boring)"},
-    {"id": "w064", "word": "boring", "level": "A2", "pos": "adjective", "meaning": "not interesting", "urdu": "be-maza", "stress": "BOR-ing", "example": "The film was boring.", "synonyms": ["dull"], "task": "Describe something boring."},
-    {"id": "w065", "word": "excited", "level": "A2", "pos": "adjective", "meaning": "very happy and interested about something to come", "urdu": "josh mein", "stress": "ik-SITE-id", "example": "I'm excited about the trip.", "synonyms": ["thrilled"], "task": "What are you excited about?"},
-    {"id": "w066", "word": "worried", "level": "A2", "pos": "adjective", "meaning": "thinking about problems; anxious", "urdu": "pareshan", "stress": "WUR-eed", "example": "She is worried about the exam.", "synonyms": ["anxious"], "task": "What are people worried about these days?"},
-    {"id": "w067", "word": "proud", "level": "B1", "pos": "adjective", "meaning": "happy about something you or others did", "urdu": "fakhr mehsoos karna", "stress": "PROWD", "example": "I'm proud of my sister.", "synonyms": [], "task": "What are you proud of?"},
-    {"id": "w068", "word": "upset", "level": "B1", "pos": "adjective", "meaning": "unhappy or worried because of something", "urdu": "dukhi / naraz", "stress": "up-SET", "example": "He was upset about the result.", "synonyms": ["sad"], "task": "How do you help a friend who is upset?"},
-    {"id": "w069", "word": "fix", "level": "A2", "pos": "verb", "meaning": "to repair or solve", "urdu": "theek karna", "stress": "FIKS", "example": "I fixed the printer.", "synonyms": ["repair", "solve"], "task": "Talk about something you fixed."},
-    {"id": "w070", "word": "install", "level": "B1", "pos": "verb", "meaning": "to put software or equipment in place", "urdu": "lagana / install karna", "stress": "in-STAWL", "example": "I installed the new app.", "synonyms": ["set up"], "task": "Explain how to install an app."},
-    {"id": "w071", "word": "deploy", "level": "B1", "pos": "verb", "meaning": "to release software to users", "urdu": "chalana / release karna", "stress": "di-PLOY", "example": "We deploy every Friday.", "synonyms": ["release"], "task": "Describe how your team deploys."},
-    {"id": "w072", "word": "monitor", "level": "B1", "pos": "verb", "meaning": "to watch something carefully over time", "urdu": "nigrani karna", "stress": "MON-i-ter", "example": "We monitor the servers.", "synonyms": ["watch", "track"], "task": "What do you monitor at work or at home?"},
-    {"id": "w073", "word": "estimate", "level": "B1", "pos": "verb/noun", "meaning": "to guess a number or time carefully", "urdu": "andaza lagana", "stress": "ES-ti-mate (verb)", "example": "I estimate two days of work.", "synonyms": ["guess"], "task": "Estimate how long your commute takes."},
-    {"id": "w074", "word": "priority", "level": "B1", "pos": "noun", "meaning": "the most important thing to do first", "urdu": "tarjeeh", "stress": "pry-OR-i-tee", "example": "My priority is my family.", "synonyms": [], "task": "What are your three priorities this week?"},
-    {"id": "w075", "word": "feedback", "level": "B1", "pos": "noun", "meaning": "comments about how well you did", "urdu": "raaye / tabsira", "stress": "FEED-bak", "example": "My manager gave me good feedback.", "synonyms": ["comments"], "task": "How do you give feedback politely?"},
-    {"id": "w076", "word": "discuss", "level": "A2", "pos": "verb", "meaning": "to talk about something (no 'about' after it)", "urdu": "baat-cheet karna", "stress": "dis-KUS", "example": "We discussed the plan.", "synonyms": ["talk about"], "task": "What did you discuss at your last meeting?"},
-    {"id": "w077", "word": "reach", "level": "A2", "pos": "verb", "meaning": "to arrive at a place (no 'to' after it)", "urdu": "pohanchna", "stress": "REECH", "example": "We reached the office at nine.", "synonyms": ["arrive at"], "task": "When did you reach home yesterday?"},
-    {"id": "w078", "word": "advice", "level": "A2", "pos": "noun (uncountable)", "meaning": "an opinion about what someone should do", "urdu": "mashwara", "stress": "ud-VICE", "example": "He gave me some good advice.", "synonyms": ["guidance"], "task": "What is the best advice you ever got?"},
-    {"id": "w079", "word": "information", "level": "A2", "pos": "noun (uncountable)", "meaning": "facts about something", "urdu": "maloomat", "stress": "in-fer-MAY-shun", "example": "I need some information about the job.", "synonyms": ["details"], "task": "Ask for information about a course."},
-    {"id": "w080", "word": "equipment", "level": "B1", "pos": "noun (uncountable)", "meaning": "the tools you need for a job", "urdu": "saaz-o-samaan", "stress": "ih-KWIP-munt", "example": "The office has new equipment.", "synonyms": ["tools"], "task": "What equipment do you use at work?"},
-    {"id": "w081", "word": "appointment", "level": "A2", "pos": "noun", "meaning": "a fixed time to meet someone", "urdu": "mulaqat ka waqt", "stress": "uh-POYNT-munt", "example": "I have a doctor's appointment.", "synonyms": ["meeting"], "task": "Book an appointment on the phone."},
-    {"id": "w082", "word": "invite", "level": "A2", "pos": "verb", "meaning": "to ask someone to come to an event", "urdu": "dawat dena", "stress": "in-VITE", "example": "They invited me to the wedding.", "synonyms": [], "task": "Invite a friend for dinner."},
-    {"id": "w083", "word": "complain", "level": "B1", "pos": "verb", "meaning": "to say you are not happy about something", "urdu": "shikayat karna", "stress": "kum-PLAIN", "example": "He complained about the noise.", "synonyms": [], "task": "Complain politely about a cold meal."},
-    {"id": "w084", "word": "apologise", "level": "B1", "pos": "verb", "meaning": "to say sorry", "urdu": "maafi maangna", "stress": "uh-POL-uh-jize", "example": "I apologise for the mistake.", "synonyms": ["say sorry"], "task": "Apologise for being late to a meeting."},
-    {"id": "w085", "word": "remind", "level": "B1", "pos": "verb", "meaning": "to help someone remember", "urdu": "yaad dilana", "stress": "ri-MIND", "example": "Please remind me about the call.", "synonyms": [], "task": "Remind a colleague about a deadline."},
-    {"id": "w086", "word": "forget", "level": "A2", "pos": "verb", "meaning": "to not remember", "urdu": "bhool jaana", "stress": "fer-GET", "example": "I forgot my password.", "synonyms": [], "task": "What do you often forget?"},
-    {"id": "w087", "word": "recently", "level": "B1", "pos": "adverb", "meaning": "not long ago", "urdu": "haal hi mein", "stress": "REE-sunt-lee", "example": "I recently started a new job.", "synonyms": ["lately"], "task": "What have you done recently?"},
-    {"id": "w088", "word": "eventually", "level": "B1", "pos": "adverb", "meaning": "in the end, after a long time", "urdu": "aakhir-kaar", "stress": "ih-VEN-choo-uh-lee", "example": "Eventually, we found the bug.", "synonyms": ["finally"], "task": "Tell a short story ending with 'eventually'."},
-    {"id": "w089", "word": "quite", "level": "A2", "pos": "adverb", "meaning": "fairly; more than a little", "urdu": "kaafi", "stress": "KWITE", "example": "The test was quite easy.", "synonyms": ["fairly"], "task": "Describe your day with 'quite'."},
-    {"id": "w090", "word": "rarely", "level": "B1", "pos": "adverb", "meaning": "not often", "urdu": "kabhi kabhaar", "stress": "RAIR-lee", "example": "I rarely eat fast food.", "synonyms": ["seldom"], "task": "What do you rarely do?"},
-    {"id": "w091", "word": "challenge", "level": "B1", "pos": "noun", "meaning": "something difficult that tests you", "urdu": "chunauti / mushkil", "stress": "CHAL-unj", "example": "Speaking English is my biggest challenge.", "synonyms": ["difficulty"], "task": "Describe a challenge at work."},
-    {"id": "w092", "word": "goal", "level": "A2", "pos": "noun", "meaning": "something you want to achieve", "urdu": "maqsad / hadaf", "stress": "GOHL", "example": "My goal is to speak fluently.", "synonyms": ["aim", "target"], "task": "What is your goal for this year?"},
-    {"id": "w093", "word": "effort", "level": "B1", "pos": "noun", "meaning": "hard work to do something", "urdu": "koshish / mehnat", "stress": "EF-ert", "example": "Learning takes effort.", "synonyms": ["work"], "task": "What needs the most effort in your life?"},
-    {"id": "w094", "word": "practice", "level": "A2", "pos": "noun", "meaning": "doing something again and again to improve", "urdu": "mashq", "stress": "PRAK-tis", "example": "Daily practice helps a lot.", "synonyms": ["training"], "task": "How do you practise English?"},
-    {"id": "w095", "word": "fluent", "level": "B1", "pos": "adjective", "meaning": "able to speak easily and well", "urdu": "rawani se bolne wala", "stress": "FLOO-unt", "example": "I want to be fluent in English.", "synonyms": [], "task": "Who do you know that is fluent in English?"},
-    {"id": "w096", "word": "pronounce", "level": "B1", "pos": "verb", "meaning": "to say the sounds of a word", "urdu": "talaffuz karna", "stress": "pruh-NOWNS", "example": "How do you pronounce this word?", "synonyms": ["say"], "task": "Name a word that is hard for you to pronounce."}
-  ]
+ "_meta": {
+  "version": 1,
+  "status": "draft",
+  "author": "Claude Code (original entries)",
+  "note": "A2–B1 everyday and work words. Stress hints in CAPS are approximate. Roman Urdu meanings need learner review.",
+  "count_target": "extend to 480+ in Phase 3",
+  "count": 197
+ },
+ "words": [
+  {
+   "id": "w001",
+   "word": "schedule",
+   "level": "A2",
+   "pos": "noun/verb",
+   "meaning": "a plan of times for things you will do",
+   "urdu": "time table / waqt ka plan",
+   "stress": "SHED-yool",
+   "example": "My schedule is very busy on Mondays.",
+   "synonyms": [
+    "timetable",
+    "plan"
+   ],
+   "task": "Describe your schedule for tomorrow."
+  },
+  {
+   "id": "w002",
+   "word": "deadline",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "the time by which work must be finished",
+   "urdu": "aakhri tareekh / muddat",
+   "stress": "DED-line",
+   "example": "The deadline for the report is Friday.",
+   "synonyms": [
+    "due date"
+   ],
+   "task": "Talk about a deadline you had recently."
+  },
+  {
+   "id": "w003",
+   "word": "colleague",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a person you work with",
+   "urdu": "saath kaam karne wala",
+   "stress": "KOL-eeg",
+   "example": "My colleague helped me fix the bug.",
+   "synonyms": [
+    "co-worker"
+   ],
+   "task": "Describe one of your colleagues."
+  },
+  {
+   "id": "w004",
+   "word": "improve",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to make or become better",
+   "urdu": "behtar karna",
+   "stress": "im-PROOV",
+   "example": "I want to improve my speaking.",
+   "synonyms": [
+    "get better"
+   ],
+   "task": "Say three things you want to improve this year."
+  },
+  {
+   "id": "w005",
+   "word": "explain",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to make something clear so people understand",
+   "urdu": "samjhana",
+   "stress": "ik-SPLAIN",
+   "example": "Can you explain the problem to me?",
+   "synonyms": [
+    "describe",
+    "clarify"
+   ],
+   "task": "Explain how you make tea."
+  },
+  {
+   "id": "w006",
+   "word": "available",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "free to use or to talk to",
+   "urdu": "maujood / farigh",
+   "stress": "uh-VAY-luh-bul",
+   "example": "Are you available for a call at three?",
+   "synonyms": [
+    "free"
+   ],
+   "task": "Say when you are available this week."
+  },
+  {
+   "id": "w007",
+   "word": "issue",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a problem or something to discuss",
+   "urdu": "masla",
+   "stress": "ISH-oo",
+   "example": "We have an issue with the server.",
+   "synonyms": [
+    "problem"
+   ],
+   "task": "Describe an issue you solved at work."
+  },
+  {
+   "id": "w008",
+   "word": "solution",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a way to solve a problem",
+   "urdu": "hal",
+   "stress": "suh-LOO-shun",
+   "example": "We found a quick solution.",
+   "synonyms": [
+    "answer",
+    "fix"
+   ],
+   "task": "Suggest a solution for traffic in your city."
+  },
+  {
+   "id": "w009",
+   "word": "decide",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to choose after thinking",
+   "urdu": "faisla karna",
+   "stress": "dih-SIDE",
+   "example": "I decided to learn English every day.",
+   "synonyms": [
+    "choose"
+   ],
+   "task": "Talk about an important decision you made."
+  },
+  {
+   "id": "w010",
+   "word": "experience",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "knowledge you get from doing something",
+   "urdu": "tajurba",
+   "stress": "ik-SPEER-ee-uns",
+   "example": "I have three years of experience in IT.",
+   "synonyms": [
+    "practice"
+   ],
+   "task": "Describe your work experience."
+  },
+  {
+   "id": "w011",
+   "word": "responsible",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "having the duty to do something",
+   "urdu": "zimmedar",
+   "stress": "ri-SPON-suh-bul",
+   "example": "I am responsible for the cloud servers.",
+   "synonyms": [
+    "in charge"
+   ],
+   "task": "Say what you are responsible for."
+  },
+  {
+   "id": "w012",
+   "word": "achieve",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to succeed in doing something after effort",
+   "urdu": "haasil karna",
+   "stress": "uh-CHEEV",
+   "example": "She achieved her goal.",
+   "synonyms": [
+    "reach"
+   ],
+   "task": "Talk about something you achieved."
+  },
+  {
+   "id": "w013",
+   "word": "confident",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "feeling sure about yourself",
+   "urdu": "pur-aitmaad",
+   "stress": "KON-fi-dunt",
+   "example": "I feel more confident now.",
+   "synonyms": [
+    "sure"
+   ],
+   "task": "When do you feel confident?"
+  },
+  {
+   "id": "w014",
+   "word": "nervous",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "a little afraid or worried",
+   "urdu": "ghabrahat mein",
+   "stress": "NUR-vus",
+   "example": "I was nervous before the interview.",
+   "synonyms": [
+    "worried",
+    "anxious"
+   ],
+   "task": "Describe a time you felt nervous."
+  },
+  {
+   "id": "w015",
+   "word": "suggest",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to give an idea for someone to consider",
+   "urdu": "mashwara dena",
+   "stress": "suh-JEST",
+   "example": "I suggest we meet tomorrow.",
+   "synonyms": [
+    "propose"
+   ],
+   "task": "Suggest a place for a weekend trip."
+  },
+  {
+   "id": "w016",
+   "word": "agree",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to have the same opinion",
+   "urdu": "mutafiq hona",
+   "stress": "uh-GREE",
+   "example": "I agree with you.",
+   "synonyms": [
+    "think the same"
+   ],
+   "task": "Say something you agree with and why."
+  },
+  {
+   "id": "w017",
+   "word": "prefer",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to like one thing more than another",
+   "urdu": "zyada pasand karna",
+   "stress": "pri-FUR",
+   "example": "I prefer tea to coffee.",
+   "synonyms": [
+    "would rather"
+   ],
+   "task": "Talk about what you prefer: city or village?"
+  },
+  {
+   "id": "w018",
+   "word": "manage",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to control or be able to do something difficult",
+   "urdu": "sambhalna / kar paana",
+   "stress": "MAN-ij",
+   "example": "I managed to finish on time.",
+   "synonyms": [
+    "handle"
+   ],
+   "task": "How do you manage your time?"
+  },
+  {
+   "id": "w019",
+   "word": "support",
+   "level": "A2",
+   "pos": "verb/noun",
+   "meaning": "to help someone",
+   "urdu": "madad karna / sahara",
+   "stress": "suh-PORT",
+   "example": "My family supports me.",
+   "synonyms": [
+    "help"
+   ],
+   "task": "Who supports you the most?"
+  },
+  {
+   "id": "w020",
+   "word": "delay",
+   "level": "B1",
+   "pos": "noun/verb",
+   "meaning": "when something happens later than planned",
+   "urdu": "der / takheer",
+   "stress": "di-LAY",
+   "example": "Sorry for the delay.",
+   "synonyms": [
+    "postpone"
+   ],
+   "task": "Explain a delay politely."
+  },
+  {
+   "id": "w021",
+   "word": "request",
+   "level": "B1",
+   "pos": "noun/verb",
+   "meaning": "to ask for something politely",
+   "urdu": "darkhwast",
+   "stress": "ri-KWEST",
+   "example": "I sent a request to IT.",
+   "synonyms": [
+    "ask for"
+   ],
+   "task": "Make a polite request to your manager."
+  },
+  {
+   "id": "w022",
+   "word": "update",
+   "level": "A2",
+   "pos": "noun/verb",
+   "meaning": "new information, or to make something new",
+   "urdu": "taaza maloomat",
+   "stress": "up-DATE (verb)",
+   "example": "Can you give me an update?",
+   "synonyms": [
+    "news"
+   ],
+   "task": "Give an update about your week."
+  },
+  {
+   "id": "w023",
+   "word": "progress",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "movement towards a goal",
+   "urdu": "taraqqi / pesh-raft",
+   "stress": "PRO-gres",
+   "example": "I am making progress in English.",
+   "synonyms": [
+    "improvement"
+   ],
+   "task": "Describe your progress this month."
+  },
+  {
+   "id": "w024",
+   "word": "require",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to need",
+   "urdu": "zaroorat hona",
+   "stress": "ri-KWIRE",
+   "example": "This job requires good English.",
+   "synonyms": [
+    "need"
+   ],
+   "task": "What does your job require?"
+  },
+  {
+   "id": "w025",
+   "word": "opportunity",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a chance to do something good",
+   "urdu": "mauqa",
+   "stress": "op-er-TOO-ni-tee",
+   "example": "This is a great opportunity.",
+   "synonyms": [
+    "chance"
+   ],
+   "task": "Talk about an opportunity you want."
+  },
+  {
+   "id": "w026",
+   "word": "comfortable",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "relaxed, without pain or worry",
+   "urdu": "aaramdeh / mutmain",
+   "stress": "KUMF-tuh-bul",
+   "example": "I feel comfortable speaking with friends.",
+   "synonyms": [
+    "relaxed"
+   ],
+   "task": "Where do you feel most comfortable?"
+  },
+  {
+   "id": "w027",
+   "word": "focus",
+   "level": "B1",
+   "pos": "verb/noun",
+   "meaning": "to give all your attention to one thing",
+   "urdu": "tawajjo dena",
+   "stress": "FOH-kus",
+   "example": "I need to focus on fluency.",
+   "synonyms": [
+    "concentrate"
+   ],
+   "task": "What helps you focus?"
+  },
+  {
+   "id": "w028",
+   "word": "mention",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to say something briefly",
+   "urdu": "zikr karna",
+   "stress": "MEN-shun",
+   "example": "He mentioned the meeting.",
+   "synonyms": [
+    "say"
+   ],
+   "task": "Mention three things in your bag."
+  },
+  {
+   "id": "w029",
+   "word": "realise",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to understand something suddenly",
+   "urdu": "ehsaas hona",
+   "stress": "REE-uh-lize",
+   "example": "I realised I was late.",
+   "synonyms": [
+    "notice"
+   ],
+   "task": "Tell me about something you realised recently."
+  },
+  {
+   "id": "w030",
+   "word": "reduce",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to make smaller or less",
+   "urdu": "kam karna",
+   "stress": "ri-DYOOS",
+   "example": "We reduced the cost.",
+   "synonyms": [
+    "cut",
+    "lower"
+   ],
+   "task": "How can people reduce stress?"
+  },
+  {
+   "id": "w031",
+   "word": "increase",
+   "level": "B1",
+   "pos": "verb/noun",
+   "meaning": "to become or make bigger",
+   "urdu": "barhna / barhana",
+   "stress": "in-KREES (verb)",
+   "example": "Prices increased this year.",
+   "synonyms": [
+    "grow",
+    "rise"
+   ],
+   "task": "What has increased in your city?"
+  },
+  {
+   "id": "w032",
+   "word": "compare",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to look at how things are the same or different",
+   "urdu": "muqabla karna",
+   "stress": "kum-PAIR",
+   "example": "Compare these two options.",
+   "synonyms": [
+    "contrast"
+   ],
+   "task": "Compare summer and winter in Pakistan."
+  },
+  {
+   "id": "w033",
+   "word": "advantage",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "something that helps you",
+   "urdu": "faida",
+   "stress": "ud-VAN-tij",
+   "example": "Working from home has advantages.",
+   "synonyms": [
+    "benefit"
+   ],
+   "task": "Give two advantages of learning English."
+  },
+  {
+   "id": "w034",
+   "word": "disadvantage",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "something that makes things harder",
+   "urdu": "nuqsan",
+   "stress": "dis-ud-VAN-tij",
+   "example": "One disadvantage is the long journey.",
+   "synonyms": [
+    "drawback"
+   ],
+   "task": "Give one disadvantage of social media."
+  },
+  {
+   "id": "w035",
+   "word": "recommend",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to say something is good and others should try it",
+   "urdu": "tajweez karna",
+   "stress": "rek-uh-MEND",
+   "example": "I recommend this book.",
+   "synonyms": [
+    "suggest"
+   ],
+   "task": "Recommend a restaurant."
+  },
+  {
+   "id": "w036",
+   "word": "patient",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "able to wait calmly",
+   "urdu": "sabr wala",
+   "stress": "PAY-shunt",
+   "example": "Be patient with yourself.",
+   "synonyms": [
+    "calm"
+   ],
+   "task": "Are you a patient person? Why?"
+  },
+  {
+   "id": "w037",
+   "word": "polite",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "showing good manners",
+   "urdu": "mohazzab / ba-adab",
+   "stress": "puh-LITE",
+   "example": "Always be polite with clients.",
+   "synonyms": [
+    "courteous"
+   ],
+   "task": "How do you say no politely?"
+  },
+  {
+   "id": "w038",
+   "word": "regularly",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "often, at the same times",
+   "urdu": "baqaidagi se",
+   "stress": "REG-yuh-ler-lee",
+   "example": "I exercise regularly.",
+   "synonyms": [
+    "often"
+   ],
+   "task": "What do you do regularly?"
+  },
+  {
+   "id": "w039",
+   "word": "probably",
+   "level": "A2",
+   "pos": "adverb",
+   "meaning": "very likely",
+   "urdu": "shayad / ghaliban",
+   "stress": "PROB-ub-lee",
+   "example": "I will probably come late.",
+   "synonyms": [
+    "likely"
+   ],
+   "task": "What will you probably do tonight?"
+  },
+  {
+   "id": "w040",
+   "word": "actually",
+   "level": "A2",
+   "pos": "adverb",
+   "meaning": "in fact (used to correct or add)",
+   "urdu": "dar-asal",
+   "stress": "AK-choo-uh-lee",
+   "example": "Actually, I live in Islamabad.",
+   "synonyms": [
+    "in fact"
+   ],
+   "task": "Correct a wrong idea using 'actually'."
+  },
+  {
+   "id": "w041",
+   "word": "especially",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "more than usual; particularly",
+   "urdu": "khaas tor par",
+   "stress": "ih-SPESH-uh-lee",
+   "example": "I like fruit, especially mangoes.",
+   "synonyms": [
+    "particularly"
+   ],
+   "task": "Name food you like, especially one."
+  },
+  {
+   "id": "w042",
+   "word": "although",
+   "level": "B1",
+   "pos": "conjunction",
+   "meaning": "even though",
+   "urdu": "agarche",
+   "stress": "awl-THOH",
+   "example": "Although it rained, we went out.",
+   "synonyms": [
+    "even though"
+   ],
+   "task": "Make a sentence with 'although'."
+  },
+  {
+   "id": "w043",
+   "word": "however",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "but (more formal)",
+   "urdu": "lekin / taham",
+   "stress": "how-EV-er",
+   "example": "The plan is good. However, it is expensive.",
+   "synonyms": [
+    "but"
+   ],
+   "task": "Say something good and then 'however'."
+  },
+  {
+   "id": "w044",
+   "word": "therefore",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "for that reason",
+   "urdu": "is liye",
+   "stress": "THAIR-for",
+   "example": "It was late; therefore, I took a taxi.",
+   "synonyms": [
+    "so"
+   ],
+   "task": "Explain a result using 'therefore'."
+  },
+  {
+   "id": "w045",
+   "word": "instead",
+   "level": "A2",
+   "pos": "adverb",
+   "meaning": "in place of something",
+   "urdu": "us ki jagah",
+   "stress": "in-STED",
+   "example": "I had tea instead of coffee.",
+   "synonyms": [
+    "rather"
+   ],
+   "task": "What do you do instead of watching TV?"
+  },
+  {
+   "id": "w046",
+   "word": "attend",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to go to an event",
+   "urdu": "shirkat karna",
+   "stress": "uh-TEND",
+   "example": "I attended a meeting.",
+   "synonyms": [
+    "go to"
+   ],
+   "task": "What events did you attend this month?"
+  },
+  {
+   "id": "w047",
+   "word": "arrange",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to plan or organise",
+   "urdu": "intezam karna",
+   "stress": "uh-RAINJ",
+   "example": "I arranged a call with the client.",
+   "synonyms": [
+    "organise"
+   ],
+   "task": "How would you arrange a party?"
+  },
+  {
+   "id": "w048",
+   "word": "confirm",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to say something is true or fixed",
+   "urdu": "tasdeeq karna",
+   "stress": "kun-FURM",
+   "example": "Please confirm the time.",
+   "synonyms": [
+    "verify"
+   ],
+   "task": "Confirm a meeting time politely."
+  },
+  {
+   "id": "w049",
+   "word": "cancel",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to stop a planned event",
+   "urdu": "mansookh karna",
+   "stress": "KAN-sul",
+   "example": "The flight was cancelled.",
+   "synonyms": [
+    "call off"
+   ],
+   "task": "Explain why you cancelled a plan."
+  },
+  {
+   "id": "w050",
+   "word": "borrow",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to take something and give it back later",
+   "urdu": "udhaar lena",
+   "stress": "BOR-oh",
+   "example": "Can I borrow your pen?",
+   "synonyms": [],
+   "task": "Ask to borrow something politely."
+  },
+  {
+   "id": "w051",
+   "word": "lend",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to give something for a short time",
+   "urdu": "udhaar dena",
+   "stress": "LEND",
+   "example": "He lent me his laptop.",
+   "synonyms": [
+    "loan"
+   ],
+   "task": "What would you never lend?"
+  },
+  {
+   "id": "w052",
+   "word": "afford",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to have enough money for something",
+   "urdu": "khareedne ki istitaat",
+   "stress": "uh-FORD",
+   "example": "I can't afford a new car.",
+   "synonyms": [],
+   "task": "What can't you afford right now?"
+  },
+  {
+   "id": "w053",
+   "word": "expensive",
+   "level": "A1",
+   "pos": "adjective",
+   "meaning": "costing a lot of money",
+   "urdu": "mehnga",
+   "stress": "ik-SPEN-siv",
+   "example": "Phones are expensive now.",
+   "synonyms": [
+    "costly"
+   ],
+   "task": "What is expensive in your city?"
+  },
+  {
+   "id": "w054",
+   "word": "crowded",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "full of people",
+   "urdu": "bheer wala",
+   "stress": "KROW-did",
+   "example": "The market was crowded.",
+   "synonyms": [
+    "busy",
+    "packed"
+   ],
+   "task": "Describe a crowded place you know."
+  },
+  {
+   "id": "w055",
+   "word": "traffic",
+   "level": "A2",
+   "pos": "noun",
+   "meaning": "cars and other vehicles on the road",
+   "urdu": "traffic",
+   "stress": "TRAF-ik",
+   "example": "The traffic was terrible today.",
+   "synonyms": [],
+   "task": "Talk about traffic on your way to work."
+  },
+  {
+   "id": "w056",
+   "word": "commute",
+   "level": "B1",
+   "pos": "noun/verb",
+   "meaning": "the journey to and from work",
+   "urdu": "rozana ka safar",
+   "stress": "kuh-MYOOT",
+   "example": "My commute takes an hour.",
+   "synonyms": [
+    "journey"
+   ],
+   "task": "Describe your commute."
+  },
+  {
+   "id": "w057",
+   "word": "hobby",
+   "level": "A1",
+   "pos": "noun",
+   "meaning": "something you do for fun",
+   "urdu": "shauq",
+   "stress": "HOB-ee",
+   "example": "My hobby is cricket.",
+   "synonyms": [
+    "pastime"
+   ],
+   "task": "Talk about your hobby."
+  },
+  {
+   "id": "w058",
+   "word": "relax",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to rest and become calm",
+   "urdu": "aaram karna",
+   "stress": "ri-LAKS",
+   "example": "I relax by walking.",
+   "synonyms": [
+    "rest",
+    "chill"
+   ],
+   "task": "How do you relax after work?"
+  },
+  {
+   "id": "w059",
+   "word": "habit",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "something you do often, without thinking",
+   "urdu": "aadat",
+   "stress": "HAB-it",
+   "example": "Reading is a good habit.",
+   "synonyms": [
+    "routine"
+   ],
+   "task": "Describe a good and a bad habit."
+  },
+  {
+   "id": "w060",
+   "word": "routine",
+   "level": "A2",
+   "pos": "noun",
+   "meaning": "the usual order of things you do",
+   "urdu": "rozana ka maamool",
+   "stress": "roo-TEEN",
+   "example": "My morning routine is simple.",
+   "synonyms": [
+    "schedule"
+   ],
+   "task": "Describe your morning routine."
+  },
+  {
+   "id": "w061",
+   "word": "healthy",
+   "level": "A1",
+   "pos": "adjective",
+   "meaning": "good for your body",
+   "urdu": "sehat-mand",
+   "stress": "HEL-thee",
+   "example": "I try to eat healthy food.",
+   "synonyms": [
+    "fit"
+   ],
+   "task": "What do you do to stay healthy?"
+  },
+  {
+   "id": "w062",
+   "word": "tired",
+   "level": "A1",
+   "pos": "adjective",
+   "meaning": "needing rest or sleep",
+   "urdu": "thaka hua",
+   "stress": "TIRE-d",
+   "example": "I'm tired after work.",
+   "synonyms": [
+    "exhausted"
+   ],
+   "task": "When do you feel most tired?"
+  },
+  {
+   "id": "w063",
+   "word": "bored",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "not interested; nothing to do",
+   "urdu": "uktaya hua",
+   "stress": "BORD",
+   "example": "I was bored in the long meeting.",
+   "synonyms": [],
+   "task": "What makes you bored? (bored ≠ boring)"
+  },
+  {
+   "id": "w064",
+   "word": "boring",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "not interesting",
+   "urdu": "be-maza",
+   "stress": "BOR-ing",
+   "example": "The film was boring.",
+   "synonyms": [
+    "dull"
+   ],
+   "task": "Describe something boring."
+  },
+  {
+   "id": "w065",
+   "word": "excited",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "very happy and interested about something to come",
+   "urdu": "josh mein",
+   "stress": "ik-SITE-id",
+   "example": "I'm excited about the trip.",
+   "synonyms": [
+    "thrilled"
+   ],
+   "task": "What are you excited about?"
+  },
+  {
+   "id": "w066",
+   "word": "worried",
+   "level": "A2",
+   "pos": "adjective",
+   "meaning": "thinking about problems; anxious",
+   "urdu": "pareshan",
+   "stress": "WUR-eed",
+   "example": "She is worried about the exam.",
+   "synonyms": [
+    "anxious"
+   ],
+   "task": "What are people worried about these days?"
+  },
+  {
+   "id": "w067",
+   "word": "proud",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "happy about something you or others did",
+   "urdu": "fakhr mehsoos karna",
+   "stress": "PROWD",
+   "example": "I'm proud of my sister.",
+   "synonyms": [],
+   "task": "What are you proud of?"
+  },
+  {
+   "id": "w068",
+   "word": "upset",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "unhappy or worried because of something",
+   "urdu": "dukhi / naraz",
+   "stress": "up-SET",
+   "example": "He was upset about the result.",
+   "synonyms": [
+    "sad"
+   ],
+   "task": "How do you help a friend who is upset?"
+  },
+  {
+   "id": "w069",
+   "word": "fix",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to repair or solve",
+   "urdu": "theek karna",
+   "stress": "FIKS",
+   "example": "I fixed the printer.",
+   "synonyms": [
+    "repair",
+    "solve"
+   ],
+   "task": "Talk about something you fixed."
+  },
+  {
+   "id": "w070",
+   "word": "install",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to put software or equipment in place",
+   "urdu": "lagana / install karna",
+   "stress": "in-STAWL",
+   "example": "I installed the new app.",
+   "synonyms": [
+    "set up"
+   ],
+   "task": "Explain how to install an app."
+  },
+  {
+   "id": "w071",
+   "word": "deploy",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to release software to users",
+   "urdu": "chalana / release karna",
+   "stress": "di-PLOY",
+   "example": "We deploy every Friday.",
+   "synonyms": [
+    "release"
+   ],
+   "task": "Describe how your team deploys."
+  },
+  {
+   "id": "w072",
+   "word": "monitor",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to watch something carefully over time",
+   "urdu": "nigrani karna",
+   "stress": "MON-i-ter",
+   "example": "We monitor the servers.",
+   "synonyms": [
+    "watch",
+    "track"
+   ],
+   "task": "What do you monitor at work or at home?"
+  },
+  {
+   "id": "w073",
+   "word": "estimate",
+   "level": "B1",
+   "pos": "verb/noun",
+   "meaning": "to guess a number or time carefully",
+   "urdu": "andaza lagana",
+   "stress": "ES-ti-mate (verb)",
+   "example": "I estimate two days of work.",
+   "synonyms": [
+    "guess"
+   ],
+   "task": "Estimate how long your commute takes."
+  },
+  {
+   "id": "w074",
+   "word": "priority",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "the most important thing to do first",
+   "urdu": "tarjeeh",
+   "stress": "pry-OR-i-tee",
+   "example": "My priority is my family.",
+   "synonyms": [],
+   "task": "What are your three priorities this week?"
+  },
+  {
+   "id": "w075",
+   "word": "feedback",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "comments about how well you did",
+   "urdu": "raaye / tabsira",
+   "stress": "FEED-bak",
+   "example": "My manager gave me good feedback.",
+   "synonyms": [
+    "comments"
+   ],
+   "task": "How do you give feedback politely?"
+  },
+  {
+   "id": "w076",
+   "word": "discuss",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to talk about something (no 'about' after it)",
+   "urdu": "baat-cheet karna",
+   "stress": "dis-KUS",
+   "example": "We discussed the plan.",
+   "synonyms": [
+    "talk about"
+   ],
+   "task": "What did you discuss at your last meeting?"
+  },
+  {
+   "id": "w077",
+   "word": "reach",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to arrive at a place (no 'to' after it)",
+   "urdu": "pohanchna",
+   "stress": "REECH",
+   "example": "We reached the office at nine.",
+   "synonyms": [
+    "arrive at"
+   ],
+   "task": "When did you reach home yesterday?"
+  },
+  {
+   "id": "w078",
+   "word": "advice",
+   "level": "A2",
+   "pos": "noun (uncountable)",
+   "meaning": "an opinion about what someone should do",
+   "urdu": "mashwara",
+   "stress": "ud-VICE",
+   "example": "He gave me some good advice.",
+   "synonyms": [
+    "guidance"
+   ],
+   "task": "What is the best advice you ever got?"
+  },
+  {
+   "id": "w079",
+   "word": "information",
+   "level": "A2",
+   "pos": "noun (uncountable)",
+   "meaning": "facts about something",
+   "urdu": "maloomat",
+   "stress": "in-fer-MAY-shun",
+   "example": "I need some information about the job.",
+   "synonyms": [
+    "details"
+   ],
+   "task": "Ask for information about a course."
+  },
+  {
+   "id": "w080",
+   "word": "equipment",
+   "level": "B1",
+   "pos": "noun (uncountable)",
+   "meaning": "the tools you need for a job",
+   "urdu": "saaz-o-samaan",
+   "stress": "ih-KWIP-munt",
+   "example": "The office has new equipment.",
+   "synonyms": [
+    "tools"
+   ],
+   "task": "What equipment do you use at work?"
+  },
+  {
+   "id": "w081",
+   "word": "appointment",
+   "level": "A2",
+   "pos": "noun",
+   "meaning": "a fixed time to meet someone",
+   "urdu": "mulaqat ka waqt",
+   "stress": "uh-POYNT-munt",
+   "example": "I have a doctor's appointment.",
+   "synonyms": [
+    "meeting"
+   ],
+   "task": "Book an appointment on the phone."
+  },
+  {
+   "id": "w082",
+   "word": "invite",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to ask someone to come to an event",
+   "urdu": "dawat dena",
+   "stress": "in-VITE",
+   "example": "They invited me to the wedding.",
+   "synonyms": [],
+   "task": "Invite a friend for dinner."
+  },
+  {
+   "id": "w083",
+   "word": "complain",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to say you are not happy about something",
+   "urdu": "shikayat karna",
+   "stress": "kum-PLAIN",
+   "example": "He complained about the noise.",
+   "synonyms": [],
+   "task": "Complain politely about a cold meal."
+  },
+  {
+   "id": "w084",
+   "word": "apologise",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to say sorry",
+   "urdu": "maafi maangna",
+   "stress": "uh-POL-uh-jize",
+   "example": "I apologise for the mistake.",
+   "synonyms": [
+    "say sorry"
+   ],
+   "task": "Apologise for being late to a meeting."
+  },
+  {
+   "id": "w085",
+   "word": "remind",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to help someone remember",
+   "urdu": "yaad dilana",
+   "stress": "ri-MIND",
+   "example": "Please remind me about the call.",
+   "synonyms": [],
+   "task": "Remind a colleague about a deadline."
+  },
+  {
+   "id": "w086",
+   "word": "forget",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to not remember",
+   "urdu": "bhool jaana",
+   "stress": "fer-GET",
+   "example": "I forgot my password.",
+   "synonyms": [],
+   "task": "What do you often forget?"
+  },
+  {
+   "id": "w087",
+   "word": "recently",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "not long ago",
+   "urdu": "haal hi mein",
+   "stress": "REE-sunt-lee",
+   "example": "I recently started a new job.",
+   "synonyms": [
+    "lately"
+   ],
+   "task": "What have you done recently?"
+  },
+  {
+   "id": "w088",
+   "word": "eventually",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "in the end, after a long time",
+   "urdu": "aakhir-kaar",
+   "stress": "ih-VEN-choo-uh-lee",
+   "example": "Eventually, we found the bug.",
+   "synonyms": [
+    "finally"
+   ],
+   "task": "Tell a short story ending with 'eventually'."
+  },
+  {
+   "id": "w089",
+   "word": "quite",
+   "level": "A2",
+   "pos": "adverb",
+   "meaning": "fairly; more than a little",
+   "urdu": "kaafi",
+   "stress": "KWITE",
+   "example": "The test was quite easy.",
+   "synonyms": [
+    "fairly"
+   ],
+   "task": "Describe your day with 'quite'."
+  },
+  {
+   "id": "w090",
+   "word": "rarely",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "not often",
+   "urdu": "kabhi kabhaar",
+   "stress": "RAIR-lee",
+   "example": "I rarely eat fast food.",
+   "synonyms": [
+    "seldom"
+   ],
+   "task": "What do you rarely do?"
+  },
+  {
+   "id": "w091",
+   "word": "challenge",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "something difficult that tests you",
+   "urdu": "chunauti / mushkil",
+   "stress": "CHAL-unj",
+   "example": "Speaking English is my biggest challenge.",
+   "synonyms": [
+    "difficulty"
+   ],
+   "task": "Describe a challenge at work."
+  },
+  {
+   "id": "w092",
+   "word": "goal",
+   "level": "A2",
+   "pos": "noun",
+   "meaning": "something you want to achieve",
+   "urdu": "maqsad / hadaf",
+   "stress": "GOHL",
+   "example": "My goal is to speak fluently.",
+   "synonyms": [
+    "aim",
+    "target"
+   ],
+   "task": "What is your goal for this year?"
+  },
+  {
+   "id": "w093",
+   "word": "effort",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "hard work to do something",
+   "urdu": "koshish / mehnat",
+   "stress": "EF-ert",
+   "example": "Learning takes effort.",
+   "synonyms": [
+    "work"
+   ],
+   "task": "What needs the most effort in your life?"
+  },
+  {
+   "id": "w094",
+   "word": "practice",
+   "level": "A2",
+   "pos": "noun",
+   "meaning": "doing something again and again to improve",
+   "urdu": "mashq",
+   "stress": "PRAK-tis",
+   "example": "Daily practice helps a lot.",
+   "synonyms": [
+    "training"
+   ],
+   "task": "How do you practise English?"
+  },
+  {
+   "id": "w095",
+   "word": "fluent",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "able to speak easily and well",
+   "urdu": "rawani se bolne wala",
+   "stress": "FLOO-unt",
+   "example": "I want to be fluent in English.",
+   "synonyms": [],
+   "task": "Who do you know that is fluent in English?"
+  },
+  {
+   "id": "w096",
+   "word": "pronounce",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to say the sounds of a word",
+   "urdu": "talaffuz karna",
+   "stress": "pruh-NOWNS",
+   "example": "How do you pronounce this word?",
+   "synonyms": [
+    "say"
+   ],
+   "task": "Name a word that is hard for you to pronounce."
+  },
+  {
+   "id": "w097",
+   "word": "appreciate",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to be thankful for something",
+   "urdu": "qadar karna / shukar guzar hona",
+   "stress": "uh-PREE-shee-ate",
+   "example": "I really appreciate your help.",
+   "synonyms": [],
+   "task": "Thank someone for something they did."
+  },
+  {
+   "id": "w098",
+   "word": "arrangement",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a plan made for something to happen",
+   "urdu": "intezam",
+   "stress": "uh-RAINJ-munt",
+   "example": "We made an arrangement to meet at six.",
+   "synonyms": [],
+   "task": "Describe an arrangement you made this week."
+  },
+  {
+   "id": "w099",
+   "word": "assume",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to think something is true without proof",
+   "urdu": "farz karna",
+   "stress": "uh-SYOOM",
+   "example": "I assumed the meeting was cancelled.",
+   "synonyms": [],
+   "task": "Talk about a wrong assumption you made."
+  },
+  {
+   "id": "w100",
+   "word": "attitude",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "the way you think and feel about something",
+   "urdu": "rawayya",
+   "stress": "AT-i-tyood",
+   "example": "She has a positive attitude at work.",
+   "synonyms": [],
+   "task": "Describe the attitude of a good team member."
+  },
+  {
+   "id": "w101",
+   "word": "aware",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "knowing that something exists",
+   "urdu": "ba-khabar",
+   "stress": "uh-WAIR",
+   "example": "Are you aware of the new rules?",
+   "synonyms": [],
+   "task": "What should new employees be aware of?"
+  },
+  {
+   "id": "w102",
+   "word": "background",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a person's education, family and experience",
+   "urdu": "pas-e-manzar",
+   "stress": "BAK-grownd",
+   "example": "He has a background in finance.",
+   "synonyms": [],
+   "task": "Tell me about your background."
+  },
+  {
+   "id": "w103",
+   "word": "benefit",
+   "level": "B1",
+   "pos": "noun/verb",
+   "meaning": "a good result or advantage",
+   "urdu": "faida",
+   "stress": "BEN-i-fit",
+   "example": "Exercise has many benefits.",
+   "synonyms": [],
+   "task": "What are the benefits of learning English?"
+  },
+  {
+   "id": "w104",
+   "word": "brief",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "short",
+   "urdu": "mukhtasar",
+   "stress": "BREEF",
+   "example": "Can you give me a brief update?",
+   "synonyms": [],
+   "task": "Give a brief summary of your day."
+  },
+  {
+   "id": "w105",
+   "word": "candidate",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a person applying for a job",
+   "urdu": "ummeedwar",
+   "stress": "KAN-di-dut",
+   "example": "There are five candidates for the job.",
+   "synonyms": [],
+   "task": "What makes a good job candidate?"
+  },
+  {
+   "id": "w106",
+   "word": "capable",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "able to do something well",
+   "urdu": "qabil",
+   "stress": "KAY-puh-bul",
+   "example": "She is capable of leading the team.",
+   "synonyms": [],
+   "task": "What are you capable of doing well?"
+  },
+  {
+   "id": "w107",
+   "word": "career",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "the jobs you do over your working life",
+   "urdu": "peshewarana zindagi",
+   "stress": "kuh-REER",
+   "example": "I want a career in cloud computing.",
+   "synonyms": [],
+   "task": "Describe the career you want."
+  },
+  {
+   "id": "w108",
+   "word": "cause",
+   "level": "B1",
+   "pos": "noun/verb",
+   "meaning": "the reason something happens",
+   "urdu": "wajah",
+   "stress": "KAWZ",
+   "example": "What caused the delay?",
+   "synonyms": [],
+   "task": "What causes traffic jams in your city?"
+  },
+  {
+   "id": "w109",
+   "word": "claim",
+   "level": "B2",
+   "pos": "verb/noun",
+   "meaning": "to say something is true",
+   "urdu": "dawa karna",
+   "stress": "KLAIM",
+   "example": "He claims the system is safe.",
+   "synonyms": [],
+   "task": "Talk about a claim you don't believe."
+  },
+  {
+   "id": "w110",
+   "word": "concern",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a worry",
+   "urdu": "fikr / tashweesh",
+   "stress": "kun-SURN",
+   "example": "My main concern is the cost.",
+   "synonyms": [],
+   "task": "What is your biggest concern at work?"
+  },
+  {
+   "id": "w111",
+   "word": "consider",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to think carefully about something",
+   "urdu": "ghaur karna",
+   "stress": "kun-SID-er",
+   "example": "We are considering a new plan.",
+   "synonyms": [],
+   "task": "What are you considering doing next year?"
+  },
+  {
+   "id": "w112",
+   "word": "consistent",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "always the same; steady",
+   "urdu": "mustaqil",
+   "stress": "kun-SIS-tunt",
+   "example": "Consistent practice is the key.",
+   "synonyms": [],
+   "task": "Why is being consistent important?"
+  },
+  {
+   "id": "w113",
+   "word": "contribute",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to give or help with something",
+   "urdu": "hissa dalna",
+   "stress": "kun-TRIB-yoot",
+   "example": "Everyone contributed ideas.",
+   "synonyms": [],
+   "task": "How do you contribute to your team?"
+  },
+  {
+   "id": "w114",
+   "word": "convenient",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "easy and suitable",
+   "urdu": "aasaan / munasib",
+   "stress": "kun-VEE-nee-unt",
+   "example": "Is Friday convenient for you?",
+   "synonyms": [],
+   "task": "What is the most convenient way to travel?"
+  },
+  {
+   "id": "w115",
+   "word": "convince",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to make someone believe something",
+   "urdu": "qaail karna",
+   "stress": "kun-VINS",
+   "example": "She convinced me to join.",
+   "synonyms": [],
+   "task": "How would you convince a friend to exercise?"
+  },
+  {
+   "id": "w116",
+   "word": "crucial",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "extremely important",
+   "urdu": "nihayat ahem",
+   "stress": "KROO-shul",
+   "example": "Testing is crucial before release.",
+   "synonyms": [],
+   "task": "What is crucial for a good presentation?"
+  },
+  {
+   "id": "w117",
+   "word": "currently",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "now; at this time",
+   "urdu": "is waqt",
+   "stress": "KUR-unt-lee",
+   "example": "I'm currently working on a big project.",
+   "synonyms": [],
+   "task": "What are you currently learning?"
+  },
+  {
+   "id": "w118",
+   "word": "deal with",
+   "level": "B1",
+   "pos": "phrasal verb",
+   "meaning": "to handle a problem or person",
+   "urdu": "nimatna",
+   "stress": "DEEL with",
+   "example": "I dealt with an angry customer today.",
+   "synonyms": [],
+   "task": "How do you deal with stress?"
+  },
+  {
+   "id": "w119",
+   "word": "demand",
+   "level": "B2",
+   "pos": "noun/verb",
+   "meaning": "a strong request; need",
+   "urdu": "mutalba / maang",
+   "stress": "di-MAND",
+   "example": "There is high demand for cloud engineers.",
+   "synonyms": [],
+   "task": "Which jobs are in high demand?"
+  },
+  {
+   "id": "w120",
+   "word": "describe",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to say what something is like",
+   "urdu": "bayan karna",
+   "stress": "dih-SKRYB",
+   "example": "Can you describe the problem?",
+   "synonyms": [],
+   "task": "Describe your best friend."
+  },
+  {
+   "id": "w121",
+   "word": "efficient",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "working well without wasting time",
+   "urdu": "mo'assar / kifayati",
+   "stress": "ih-FISH-unt",
+   "example": "The new process is more efficient.",
+   "synonyms": [],
+   "task": "How can you make your mornings more efficient?"
+  },
+  {
+   "id": "w122",
+   "word": "encourage",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to give someone confidence",
+   "urdu": "hosla dena",
+   "stress": "in-KUR-ij",
+   "example": "My teacher encouraged me to speak.",
+   "synonyms": [],
+   "task": "Who encourages you the most?"
+  },
+  {
+   "id": "w123",
+   "word": "enormous",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "very big",
+   "urdu": "bohat bara",
+   "stress": "ih-NOR-mus",
+   "example": "It was an enormous task.",
+   "synonyms": [],
+   "task": "Describe an enormous building you have seen."
+  },
+  {
+   "id": "w124",
+   "word": "ensure",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to make sure",
+   "urdu": "yaqeeni banana",
+   "stress": "in-SHOOR",
+   "example": "Please ensure the door is locked.",
+   "synonyms": [],
+   "task": "How do you ensure you don't forget tasks?"
+  },
+  {
+   "id": "w125",
+   "word": "entire",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "whole; complete",
+   "urdu": "poora",
+   "stress": "in-TIRE",
+   "example": "I spent the entire day studying.",
+   "synonyms": [],
+   "task": "Describe an entire day you enjoyed."
+  },
+  {
+   "id": "w126",
+   "word": "evidence",
+   "level": "B2",
+   "pos": "noun",
+   "meaning": "facts that show something is true",
+   "urdu": "saboot",
+   "stress": "EV-i-duns",
+   "example": "There is no evidence of a problem.",
+   "synonyms": [],
+   "task": "What evidence shows you are improving?"
+  },
+  {
+   "id": "w127",
+   "word": "exactly",
+   "level": "A2",
+   "pos": "adverb",
+   "meaning": "completely correct",
+   "urdu": "bilkul theek",
+   "stress": "ig-ZAKT-lee",
+   "example": "That's exactly what I meant.",
+   "synonyms": [],
+   "task": "Explain exactly how to get to your home."
+  },
+  {
+   "id": "w128",
+   "word": "expect",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to think something will happen",
+   "urdu": "tawaqqo rakhna",
+   "stress": "ik-SPEKT",
+   "example": "I expect the results tomorrow.",
+   "synonyms": [],
+   "task": "What do you expect from this course?"
+  },
+  {
+   "id": "w129",
+   "word": "familiar",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "well known to you",
+   "urdu": "jana pehchana",
+   "stress": "fuh-MIL-yer",
+   "example": "This place looks familiar.",
+   "synonyms": [],
+   "task": "Which apps are you most familiar with?"
+  },
+  {
+   "id": "w130",
+   "word": "figure out",
+   "level": "B1",
+   "pos": "phrasal verb",
+   "meaning": "to understand or solve",
+   "urdu": "samajh lena / hal nikalna",
+   "stress": "FIG-yer OWT",
+   "example": "I finally figured out the bug.",
+   "synonyms": [],
+   "task": "Talk about something you figured out alone."
+  },
+  {
+   "id": "w131",
+   "word": "flexible",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "able to change easily",
+   "urdu": "lachakdar",
+   "stress": "FLEK-suh-bul",
+   "example": "My working hours are flexible.",
+   "synonyms": [],
+   "task": "Is your schedule flexible?"
+  },
+  {
+   "id": "w132",
+   "word": "former",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "previous",
+   "urdu": "sabiqa",
+   "stress": "FOR-mer",
+   "example": "My former boss was very kind.",
+   "synonyms": [],
+   "task": "Talk about a former teacher."
+  },
+  {
+   "id": "w133",
+   "word": "frequently",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "often",
+   "urdu": "aksar",
+   "stress": "FREE-kwunt-lee",
+   "example": "I frequently work late.",
+   "synonyms": [],
+   "task": "What do you frequently do on weekends?"
+  },
+  {
+   "id": "w134",
+   "word": "generous",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "happy to give",
+   "urdu": "sakhi / fayyaz",
+   "stress": "JEN-er-us",
+   "example": "My uncle is very generous.",
+   "synonyms": [],
+   "task": "Describe a generous person you know."
+  },
+  {
+   "id": "w135",
+   "word": "get used to",
+   "level": "B1",
+   "pos": "phrase",
+   "meaning": "to become familiar with something new",
+   "urdu": "aadi ho jana",
+   "stress": "get YOOST to",
+   "example": "I'm getting used to the new system.",
+   "synonyms": [],
+   "task": "What did you have to get used to recently?"
+  },
+  {
+   "id": "w136",
+   "word": "guarantee",
+   "level": "B2",
+   "pos": "verb/noun",
+   "meaning": "to promise that something will happen",
+   "urdu": "zamanat dena",
+   "stress": "gar-un-TEE",
+   "example": "I can't guarantee it will work.",
+   "synonyms": [],
+   "task": "What can't money guarantee?"
+  },
+  {
+   "id": "w137",
+   "word": "handle",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to deal with",
+   "urdu": "sambhalna",
+   "stress": "HAN-dul",
+   "example": "She handles customer complaints.",
+   "synonyms": [],
+   "task": "How do you handle pressure?"
+  },
+  {
+   "id": "w138",
+   "word": "ignore",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to pay no attention to",
+   "urdu": "nazar-andaz karna",
+   "stress": "ig-NOR",
+   "example": "Don't ignore the warning messages.",
+   "synonyms": [],
+   "task": "What should people not ignore?"
+  },
+  {
+   "id": "w139",
+   "word": "immediately",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "at once; now",
+   "urdu": "foran",
+   "stress": "ih-MEE-dee-ut-lee",
+   "example": "Please call me immediately.",
+   "synonyms": [],
+   "task": "What do you do immediately after waking up?"
+  },
+  {
+   "id": "w140",
+   "word": "impact",
+   "level": "B2",
+   "pos": "noun",
+   "meaning": "a strong effect",
+   "urdu": "asar",
+   "stress": "IM-pakt",
+   "example": "Social media has a big impact on us.",
+   "synonyms": [],
+   "task": "What impact has technology had on your life?"
+  },
+  {
+   "id": "w141",
+   "word": "impression",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "an idea or feeling about someone",
+   "urdu": "taassur",
+   "stress": "im-PRESH-un",
+   "example": "She made a good first impression.",
+   "synonyms": [],
+   "task": "How do you make a good first impression?"
+  },
+  {
+   "id": "w142",
+   "word": "individual",
+   "level": "B2",
+   "pos": "noun/adjective",
+   "meaning": "one person",
+   "urdu": "fard / infiradi",
+   "stress": "in-di-VID-yoo-ul",
+   "example": "Each individual has different needs.",
+   "synonyms": [],
+   "task": "Do you prefer individual or team work?"
+  },
+  {
+   "id": "w143",
+   "word": "involve",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to include as a part",
+   "urdu": "shamil karna",
+   "stress": "in-VOLV",
+   "example": "My job involves a lot of meetings.",
+   "synonyms": [],
+   "task": "What does your job involve?"
+  },
+  {
+   "id": "w144",
+   "word": "lack",
+   "level": "B2",
+   "pos": "noun/verb",
+   "meaning": "not having enough",
+   "urdu": "kami",
+   "stress": "LAK",
+   "example": "The project failed because of a lack of time.",
+   "synonyms": [],
+   "task": "What do you lack to reach your goals?"
+  },
+  {
+   "id": "w145",
+   "word": "likely",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "probably going to happen",
+   "urdu": "mumkina",
+   "stress": "LIKE-lee",
+   "example": "It's likely to rain today.",
+   "synonyms": [],
+   "task": "What is likely to change in your city?"
+  },
+  {
+   "id": "w146",
+   "word": "look forward to",
+   "level": "B1",
+   "pos": "phrase",
+   "meaning": "to feel happy about something coming",
+   "urdu": "intezar karna (khushi se)",
+   "stress": "look FOR-wurd to",
+   "example": "I'm looking forward to the weekend.",
+   "synonyms": [],
+   "task": "What are you looking forward to?"
+  },
+  {
+   "id": "w147",
+   "word": "maintain",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to keep in good condition",
+   "urdu": "barqarar rakhna",
+   "stress": "mayn-TAYN",
+   "example": "We maintain the servers every month.",
+   "synonyms": [],
+   "task": "How do you maintain good health?"
+  },
+  {
+   "id": "w148",
+   "word": "major",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "very important or big",
+   "urdu": "bara / ahem",
+   "stress": "MAY-jer",
+   "example": "There was a major change in the plan.",
+   "synonyms": [],
+   "task": "What was a major event in your life?"
+  },
+  {
+   "id": "w149",
+   "word": "measure",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to find the size or amount",
+   "urdu": "napna",
+   "stress": "MEZH-er",
+   "example": "We measure our progress every week.",
+   "synonyms": [],
+   "task": "How do you measure your progress?"
+  },
+  {
+   "id": "w150",
+   "word": "method",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a way of doing something",
+   "urdu": "tareeqa",
+   "stress": "METH-ud",
+   "example": "What method do you use to learn words?",
+   "synonyms": [],
+   "task": "Describe your method for studying."
+  },
+  {
+   "id": "w151",
+   "word": "negotiate",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to discuss to reach an agreement",
+   "urdu": "mazakraat karna",
+   "stress": "ni-GOH-shee-ate",
+   "example": "We negotiated a better price.",
+   "synonyms": [],
+   "task": "Have you ever negotiated a price?"
+  },
+  {
+   "id": "w152",
+   "word": "obvious",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "easy to see or understand",
+   "urdu": "wazeh",
+   "stress": "OB-vee-us",
+   "example": "The answer was obvious.",
+   "synonyms": [],
+   "task": "What is obvious to you but not to others?"
+  },
+  {
+   "id": "w153",
+   "word": "occur",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to happen",
+   "urdu": "waqe hona",
+   "stress": "uh-KUR",
+   "example": "The error occurs every morning.",
+   "synonyms": [],
+   "task": "When do traffic jams usually occur?"
+  },
+  {
+   "id": "w154",
+   "word": "option",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a choice",
+   "urdu": "ikhtiyar / option",
+   "stress": "OP-shun",
+   "example": "We have two options.",
+   "synonyms": [],
+   "task": "Compare two options for your next holiday."
+  },
+  {
+   "id": "w155",
+   "word": "overall",
+   "level": "B1",
+   "pos": "adverb/adjective",
+   "meaning": "in general; total",
+   "urdu": "majmooi tor par",
+   "stress": "oh-ver-AWL",
+   "example": "Overall, the trip was great.",
+   "synonyms": [],
+   "task": "How was your week overall?"
+  },
+  {
+   "id": "w156",
+   "word": "particular",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "specific; special",
+   "urdu": "khaas",
+   "stress": "per-TIK-yoo-ler",
+   "example": "Is there a particular reason?",
+   "synonyms": [],
+   "task": "Do you like any particular type of music?"
+  },
+  {
+   "id": "w157",
+   "word": "perform",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to do a task or activity",
+   "urdu": "anjam dena / karkardagi",
+   "stress": "per-FORM",
+   "example": "The app performs well.",
+   "synonyms": [],
+   "task": "How did you perform in your last exam?"
+  },
+  {
+   "id": "w158",
+   "word": "permanent",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "lasting for a long time",
+   "urdu": "mustaqil / pakka",
+   "stress": "PUR-muh-nunt",
+   "example": "Is this a permanent job?",
+   "synonyms": [],
+   "task": "Do you prefer a permanent job or freelancing?"
+  },
+  {
+   "id": "w159",
+   "word": "persuade",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to make someone agree",
+   "urdu": "qaail karna",
+   "stress": "per-SWAYD",
+   "example": "I persuaded him to come.",
+   "synonyms": [],
+   "task": "Persuade me to visit your city."
+  },
+  {
+   "id": "w160",
+   "word": "possibility",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "something that might happen",
+   "urdu": "imkaan",
+   "stress": "pos-uh-BIL-i-tee",
+   "example": "There's a possibility of rain.",
+   "synonyms": [],
+   "task": "Talk about a possibility for your future."
+  },
+  {
+   "id": "w161",
+   "word": "practical",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "useful in real life",
+   "urdu": "amli",
+   "stress": "PRAK-ti-kul",
+   "example": "This is a practical solution.",
+   "synonyms": [],
+   "task": "Give practical advice for learning English."
+  },
+  {
+   "id": "w162",
+   "word": "prevent",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to stop something from happening",
+   "urdu": "rokna",
+   "stress": "pri-VENT",
+   "example": "Backups prevent data loss.",
+   "synonyms": [],
+   "task": "How can we prevent accidents on the road?"
+  },
+  {
+   "id": "w163",
+   "word": "previous",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "happening before",
+   "urdu": "pichhla",
+   "stress": "PREE-vee-us",
+   "example": "In my previous job, I was a tester.",
+   "synonyms": [],
+   "task": "Talk about your previous school or job."
+  },
+  {
+   "id": "w164",
+   "word": "process",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "a series of steps",
+   "urdu": "amal / tareeqa-e-kaar",
+   "stress": "PROH-ses",
+   "example": "The hiring process takes two weeks.",
+   "synonyms": [],
+   "task": "Explain the process of making tea."
+  },
+  {
+   "id": "w165",
+   "word": "produce",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to make",
+   "urdu": "paida karna / banana",
+   "stress": "pruh-DYOOS",
+   "example": "This factory produces cars.",
+   "synonyms": [],
+   "task": "What does your city produce?"
+  },
+  {
+   "id": "w166",
+   "word": "purpose",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "the reason for doing something",
+   "urdu": "maqsad",
+   "stress": "PUR-pus",
+   "example": "What is the purpose of this meeting?",
+   "synonyms": [],
+   "task": "What is the purpose of your English learning?"
+  },
+  {
+   "id": "w167",
+   "word": "qualified",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "having the right skills or exams",
+   "urdu": "ahal / qualified",
+   "stress": "KWOL-i-fide",
+   "example": "She is qualified for the job.",
+   "synonyms": [],
+   "task": "What job are you qualified for?"
+  },
+  {
+   "id": "w168",
+   "word": "rather",
+   "level": "B1",
+   "pos": "adverb",
+   "meaning": "quite; or prefer",
+   "urdu": "kuch had tak / balke",
+   "stress": "RA-ther",
+   "example": "I'd rather stay home tonight.",
+   "synonyms": [],
+   "task": "Would you rather travel or stay home?"
+  },
+  {
+   "id": "w169",
+   "word": "reasonable",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "fair; not too expensive",
+   "urdu": "munasib",
+   "stress": "REE-zun-uh-bul",
+   "example": "The price is reasonable.",
+   "synonyms": [],
+   "task": "What is a reasonable working day?"
+  },
+  {
+   "id": "w170",
+   "word": "recognise",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to know someone or something you saw before",
+   "urdu": "pehchanna",
+   "stress": "REK-ug-nize",
+   "example": "I didn't recognise you!",
+   "synonyms": [],
+   "task": "Talk about someone you didn't recognise."
+  },
+  {
+   "id": "w171",
+   "word": "reflect",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to think carefully about the past",
+   "urdu": "ghaur-o-fikr karna",
+   "stress": "ri-FLEKT",
+   "example": "I reflect on my day before sleeping.",
+   "synonyms": [],
+   "task": "Reflect on your last month."
+  },
+  {
+   "id": "w172",
+   "word": "regret",
+   "level": "B1",
+   "pos": "verb/noun",
+   "meaning": "to feel sorry about something you did",
+   "urdu": "pachtawa",
+   "stress": "ri-GRET",
+   "example": "I regret not studying harder.",
+   "synonyms": [],
+   "task": "Do you regret anything from school?"
+  },
+  {
+   "id": "w173",
+   "word": "relationship",
+   "level": "B1",
+   "pos": "noun",
+   "meaning": "the way people are connected",
+   "urdu": "taalluq / rishta",
+   "stress": "ri-LAY-shun-ship",
+   "example": "I have a good relationship with my manager.",
+   "synonyms": [],
+   "task": "Describe your relationship with a colleague."
+  },
+  {
+   "id": "w174",
+   "word": "relevant",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "connected to what is happening",
+   "urdu": "mutalliqa",
+   "stress": "REL-uh-vunt",
+   "example": "Is this information relevant?",
+   "synonyms": [],
+   "task": "What skills are relevant to your job?"
+  },
+  {
+   "id": "w175",
+   "word": "rely on",
+   "level": "B1",
+   "pos": "phrasal verb",
+   "meaning": "to trust or depend on",
+   "urdu": "bharosa karna",
+   "stress": "ri-LIE on",
+   "example": "You can rely on me.",
+   "synonyms": [],
+   "task": "Who do you rely on most?"
+  },
+  {
+   "id": "w176",
+   "word": "replace",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to put something new in place of",
+   "urdu": "badalna",
+   "stress": "ri-PLAYS",
+   "example": "We need to replace the old laptop.",
+   "synonyms": [],
+   "task": "What would you like to replace at home?"
+  },
+  {
+   "id": "w177",
+   "word": "resolve",
+   "level": "B2",
+   "pos": "verb",
+   "meaning": "to solve a problem",
+   "urdu": "hal karna",
+   "stress": "ri-ZOLV",
+   "example": "We resolved the issue quickly.",
+   "synonyms": [],
+   "task": "How do you resolve disagreements?"
+  },
+  {
+   "id": "w178",
+   "word": "resource",
+   "level": "B2",
+   "pos": "noun",
+   "meaning": "something useful like money, time or people",
+   "urdu": "wasail",
+   "stress": "REE-sors",
+   "example": "We don't have enough resources.",
+   "synonyms": [],
+   "task": "What resources help you learn English?"
+  },
+  {
+   "id": "w179",
+   "word": "satisfied",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "happy with something",
+   "urdu": "mutmain",
+   "stress": "SAT-is-fide",
+   "example": "Are you satisfied with your work?",
+   "synonyms": [],
+   "task": "What are you satisfied with in life?"
+  },
+  {
+   "id": "w180",
+   "word": "significant",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "important or large enough to notice",
+   "urdu": "numayan / ahem",
+   "stress": "sig-NIF-i-kunt",
+   "example": "There was a significant improvement.",
+   "synonyms": [],
+   "task": "Describe a significant change in your life."
+  },
+  {
+   "id": "w181",
+   "word": "similar",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "almost the same",
+   "urdu": "milta julta",
+   "stress": "SIM-i-ler",
+   "example": "Our jobs are similar.",
+   "synonyms": [],
+   "task": "What two things are similar in your life?"
+  },
+  {
+   "id": "w182",
+   "word": "situation",
+   "level": "A2",
+   "pos": "noun",
+   "meaning": "what is happening at a time",
+   "urdu": "soorat-e-haal",
+   "stress": "sich-oo-AY-shun",
+   "example": "It was a difficult situation.",
+   "synonyms": [],
+   "task": "Describe a difficult situation you handled."
+  },
+  {
+   "id": "w183",
+   "word": "skill",
+   "level": "A2",
+   "pos": "noun",
+   "meaning": "an ability to do something well",
+   "urdu": "hunar / maharat",
+   "stress": "SKIL",
+   "example": "Communication is an important skill.",
+   "synonyms": [],
+   "task": "What skill do you want to improve?"
+  },
+  {
+   "id": "w184",
+   "word": "solve",
+   "level": "A2",
+   "pos": "verb",
+   "meaning": "to find an answer",
+   "urdu": "hal karna",
+   "stress": "SOLV",
+   "example": "We solved the problem together.",
+   "synonyms": [],
+   "task": "How do you solve problems at work?"
+  },
+  {
+   "id": "w185",
+   "word": "specific",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "clear and exact",
+   "urdu": "makhsoos",
+   "stress": "spuh-SIF-ik",
+   "example": "Can you be more specific?",
+   "synonyms": [],
+   "task": "Give a specific example of good teamwork."
+  },
+  {
+   "id": "w186",
+   "word": "stressful",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "causing worry",
+   "urdu": "pareshan-kun",
+   "stress": "STRES-ful",
+   "example": "My job is stressful sometimes.",
+   "synonyms": [],
+   "task": "What is the most stressful part of your week?"
+  },
+  {
+   "id": "w187",
+   "word": "succeed",
+   "level": "B1",
+   "pos": "verb",
+   "meaning": "to achieve what you want",
+   "urdu": "kamyab hona",
+   "stress": "suk-SEED",
+   "example": "If you practise, you will succeed.",
+   "synonyms": [],
+   "task": "What do you need to succeed?"
+  },
+  {
+   "id": "w188",
+   "word": "sufficient",
+   "level": "B2",
+   "pos": "adjective",
+   "meaning": "enough",
+   "urdu": "kaafi",
+   "stress": "suh-FISH-unt",
+   "example": "Is one hour sufficient?",
+   "synonyms": [],
+   "task": "Is your salary sufficient for your needs?"
+  },
+  {
+   "id": "w189",
+   "word": "suitable",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "right for a purpose",
+   "urdu": "munasib",
+   "stress": "SOO-tuh-bul",
+   "example": "This room is suitable for meetings.",
+   "synonyms": [],
+   "task": "What job is suitable for you?"
+  },
+  {
+   "id": "w190",
+   "word": "temporary",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "lasting a short time",
+   "urdu": "aarzi",
+   "stress": "TEM-puh-rer-ee",
+   "example": "This is a temporary solution.",
+   "synonyms": [],
+   "task": "Talk about a temporary job or home."
+  },
+  {
+   "id": "w191",
+   "word": "tend to",
+   "level": "B1",
+   "pos": "phrase",
+   "meaning": "to usually do something",
+   "urdu": "aam tor par",
+   "stress": "TEND to",
+   "example": "I tend to sleep late.",
+   "synonyms": [],
+   "task": "What do you tend to do when you are tired?"
+  },
+  {
+   "id": "w192",
+   "word": "unless",
+   "level": "B1",
+   "pos": "conjunction",
+   "meaning": "except if",
+   "urdu": "jab tak ke na",
+   "stress": "un-LES",
+   "example": "I'll come unless it rains.",
+   "synonyms": [],
+   "task": "Make a sentence about your plans with 'unless'."
+  },
+  {
+   "id": "w193",
+   "word": "valuable",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "very useful or worth a lot",
+   "urdu": "qeemti",
+   "stress": "VAL-yoo-uh-bul",
+   "example": "Thanks for the valuable advice.",
+   "synonyms": [],
+   "task": "What is the most valuable thing you learned?"
+  },
+  {
+   "id": "w194",
+   "word": "various",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "several different",
+   "urdu": "mukhtalif",
+   "stress": "VAIR-ee-us",
+   "example": "I tried various methods.",
+   "synonyms": [],
+   "task": "Talk about various ways to relax."
+  },
+  {
+   "id": "w195",
+   "word": "whereas",
+   "level": "B2",
+   "pos": "conjunction",
+   "meaning": "used to compare two different facts",
+   "urdu": "jabke",
+   "stress": "wair-AZ",
+   "example": "I like tea, whereas my wife likes coffee.",
+   "synonyms": [],
+   "task": "Compare two people using 'whereas'."
+  },
+  {
+   "id": "w196",
+   "word": "willing",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "happy to do something",
+   "urdu": "aamada / raazi",
+   "stress": "WIL-ing",
+   "example": "I'm willing to learn new things.",
+   "synonyms": [],
+   "task": "What are you willing to do to improve?"
+  },
+  {
+   "id": "w197",
+   "word": "worth",
+   "level": "B1",
+   "pos": "adjective",
+   "meaning": "good enough to do",
+   "urdu": "laaiq",
+   "stress": "WURTH",
+   "example": "The film is worth watching.",
+   "synonyms": [],
+   "task": "What place is worth visiting in your country?"
+  }
+ ]
 }

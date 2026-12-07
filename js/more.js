@@ -33,8 +33,8 @@ export function todayPlan(ctx) {
   const words = st.pickDaily('word', D.words || [], 8, level);
   const chunks = st.pickDaily('chunk', D.chunks || [], 4, level);
   const week = Math.ceil(Math.min(day, 60) / 7);
-  const rota = week <= 2 ? ['quick_fire', 'chunks', 'shadowing', 'urdu'] : week <= 4 ? ['f432', 'chunks', 'quick_fire', 'urdu']
-    : week <= 6 ? ['roleplay', 'f432', 'chunks', 'shadowing'] : ['f432', 'roleplay', 'quick_fire', 'chunks'];
+  const rota = week <= 2 ? ['quick_fire', 'chunks', 'shadowing', 'urdu', 'narration'] : week <= 4 ? ['f432', 'chunks', 'quick_fire', 'urdu', 'retell', 'narration']
+    : week <= 6 ? ['roleplay', 'f432', 'chunks', 'shadowing', 'retell'] : ['f432', 'roleplay', 'quick_fire', 'chunks', 'retell'];
   const k = (day - 1) % rota.length;
   const drills = [...rota.slice(k), ...rota.slice(0, k)].slice(0, 2);
   const benchDue = (D.benchmark?.checkpoints || []).filter(c => c <= day).slice(-1)[0];
@@ -73,7 +73,9 @@ export function hub(ctx) {
       ${tile('les', '📘', 'Lessons', `${Object.values(st.s.lessons).filter(l => l.done).length}/${(ctx.DATA.topics || []).length} done`)}
       ${tile('wd', '🔤', 'Words of the day', '8 new words')}
       ${tile('pl', '🎯', 'Placement test', st.s.assessments.some(a => a.kind === 'placement') ? `Level ${st.level()}` : 'Find your level')}
-      ${tile('ie', '🎓', 'IELTS speaking', 'Mock test · band estimate')}</div>
+      ${tile('ie', '🎓', 'IELTS speaking', 'Mock test · band estimate')}
+      ${tile('iw', '✍️', 'IELTS writing', 'Essay & letter · band estimate')}
+      ${tile('il', '🎧', 'IELTS listening', '4 parts · scored by key')}</div>
     <h2 style="margin-top:18px">Speak</h2><div class="tiles">
       ${tile('rp', '🎭', 'Role-plays', 'Interview, client call, shop…')}
       ${tile('md', '🧑‍🏫', 'Talk modes', 'Strict, coach, examiner…')}</div>
@@ -87,6 +89,8 @@ export function hub(ctx) {
   $('wd').onclick = () => wordsView(ctx);
   $('pl').onclick = () => placement(ctx);
   $('ie').onclick = () => ielts(ctx);
+  $('iw').onclick = () => ctx.ielts2.writing(ctx, ctx.DATA.ielts2, () => hub(ctx));
+  $('il').onclick = () => ctx.ielts2.listening(ctx, ctx.DATA.ielts2, () => hub(ctx));
   $('rp').onclick = () => roleplays(ctx);
   $('md').onclick = () => talkStart(ctx, true);
   $('bm').onclick = () => benchmark(ctx);
@@ -136,7 +140,7 @@ export function afterSession(ctx, session, next) {
 }
 
 // ---------------------------------------------------------------- role-plays
-function roleplays(ctx) {
+export function roleplays(ctx) {
   const mine = ctx.store.s.customScenarios || [];
   const all = [...mine, ...ctx.DATA.scenarios];
   view(ctx, `<h1>Role-plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
@@ -226,7 +230,7 @@ function lesson(ctx, t) {
 }
 
 // ---------------------------------------------------------------- words of the day
-function wordsView(ctx) {
+export function wordsView(ctx) {
   const st = ctx.store, words = st.pickDaily('word', ctx.DATA.words, 8, st.level());
   view(ctx, `<h1>Words of the day</h1><p class="muted">Learn them, then use each one in your own spoken sentence. A word counts as learned only when you use it while speaking.</p>
     ${words.map((w, i) => { const used = st.s.vocab[w.id]?.used > 0; return `<div class="card"><div class="row"><div class="grow"><span class="big">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)} · ${esc(w.level)}</span></div>${used ? '<span class="pill ok">used ✓</span>' : ''}</div>
@@ -255,6 +259,8 @@ const DRILLS = {
   f432: { icon: '⏱', title: '4 / 3 / 2', sub: 'Same story, faster', kind: 'four_three_two', run: ctx => f432(ctx) },
   shadowing: { icon: '🔁', title: 'Shadowing', sub: 'Copy rhythm & words', kind: 'shadowing', run: ctx => shadowing(ctx) },
   roleplay: { icon: '🎭', title: 'Role-play', sub: 'Real situations', kind: 'roleplay', run: ctx => roleplays(ctx) },
+  retell: { icon: '🎧', title: 'Retell', sub: 'Listen, then tell it back', kind: 'retell', run: ctx => ctx.hw.retell(ctx, ctx.DATA.stories, () => hub(ctx)) },
+  narration: { icon: '🗓', title: 'Daily narration', sub: '2 minutes about your day', kind: 'narration', run: ctx => ctx.hw.narration(ctx, () => hub(ctx)) },
 };
 
 function drillShell(ctx, title, hint) {

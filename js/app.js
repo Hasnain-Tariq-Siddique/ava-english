@@ -6,6 +6,8 @@ import { MODES, MockApi, checkAnswer, checkPractice, systemPrompt } from './tuto
 import { Voice, splitSentences } from './tts.js';
 import * as more from './more.js';
 import * as feat from './features.js';
+import * as hw from './homework.js';
+import * as ielts2 from './ielts2.js';
 import { NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
@@ -108,7 +110,7 @@ const ctx = {
   setCleanup(f) { cleanup?.(); cleanup = f; },
   setTab(tab) { currentTab = tab; [...$tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); },
   addXp: n => feat.addXp(ctx, n),
-  feat,
+  feat, hw, more, ielts2,
   talk: opts => talk(opts),
   practiceCards: fromSession => practice(fromSession),
   quickFire: () => quickFire(),
@@ -195,6 +197,10 @@ function home() {
   document.getElementById('prac').onclick = () => practice();
   more.renderPlan(ctx, document.getElementById('plan'));
   bindUpdate($view);
+  if (ctx.DATA.topics) {
+    document.getElementById('plan').insertAdjacentHTML('afterend', '<div id="hwbox">' + hw.homeworkCard(ctx) + '</div>');
+    hw.bindHomework(ctx, document.getElementById('hwbox'));
+  }
   document.getElementById('plan').insertAdjacentHTML('afterend', feat.xpCard(ctx));
   document.getElementById('qf').onclick = () => quickFire();
 }
@@ -692,6 +698,8 @@ async function boot() {
     const [topics, words, chunks, shadowing, benchmark, placement, scenarios, ielts] = await Promise.all(
       ['topics', 'words', 'chunks', 'shadowing', 'benchmark', 'placement', 'scenarios', 'ielts'].map(n => load(`data/${n}.json`)));
     const pron = await load('data/pronunciation.json');
+    ctx.DATA.stories = (await load('data/stories.json')).stories;
+    ctx.DATA.ielts2 = await load('data/ielts2.json');
     Object.assign(ctx.DATA, { RULES, topics, words: words.words, chunks: chunks.chunks, shadowing: shadowing.sentences,
       benchmark, placement, scenarios: scenarios.scenarios, ielts, pronunciation: pron.sets });
   } catch { toast('Could not load lesson data'); }
