@@ -18,25 +18,30 @@ export class NativeVoice {
     this.speaking = false;
     this.rate = 1;
     this.voiceIndex = undefined;
-    this.list = [];
+
     this.onIdle = null;
     this.onStart = null;
     this.gen = 0;
+    this.all = [];
+    this.lang = 'en-US';
   }
 
   async load() {
     try {
       const r = await this.tts.getSupportedVoices();
-      this.list = (r.voices || []).map((v, i) => ({ ...v, index: i })).filter(v => /^en/i.test(v.lang || ''));
-    } catch { this.list = []; }
+      this.all = (r.voices || []).map((v, i) => ({ ...v, index: i }));
+    } catch { this.all = []; }
     return this.list;
   }
+
+  // voices for the language Ava speaks now
+  get list() { const b = this.lang.slice(0, 2).toLowerCase(); return this.all.filter(v => String(v.lang || '').replace('_', '-').toLowerCase().split('-')[0] === b); }
 
   voices() { return this.list.map(v => ({ voiceURI: String(v.index), name: v.name || v.voiceURI, lang: v.lang })); }
 
   pick(uri) {
     const v = this.list.find(x => String(x.index) === String(uri)) ||
-      this.list.find(x => /en-US/i.test(x.lang) && !/network/i.test(x.voiceURI || '')) || this.list[0];
+      this.list.find(x => String(x.lang).replace('_', '-').toLowerCase() === this.lang.toLowerCase() && !/network/i.test(x.voiceURI || '')) || this.list[0];
     this.voiceIndex = v?.index;
     return v;
   }
@@ -56,7 +61,7 @@ export class NativeVoice {
     const g = this.gen;
     this.onStart?.(text);
     try {
-      await this.tts.speak({ text, lang: 'en-US', rate: this.rate, pitch: 1.0, volume: 1.0, category: 'playback',
+      await this.tts.speak({ text, lang: this.lang, rate: this.rate, pitch: 1.0, volume: 1.0, category: 'playback',
         ...(this.voiceIndex != null ? { voice: this.voiceIndex } : {}) });
     } catch { /* interrupted or engine error */ }
     if (g !== this.gen) return;   // stop() was called meanwhile

@@ -70,6 +70,10 @@ const P = {
   languages: '<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',
   alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
   dot: '<circle cx="12" cy="12" r="3"/>',
+  chevR: '<path d="m9 6 6 6-6 6"/>',
+  chevL: '<path d="m15 6-6 6 6 6"/>',
+  shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
 };
 
 const E = {
@@ -82,7 +86,7 @@ const E = {
   '💰': 'wallet', '🎤': 'mic', '✈️': 'plane', '🏦': 'bank', '⚖️': 'scale', '🔒': 'lock', '⌨': 'keyboard', '☀️': 'sun', '🌙': 'moon',
   '🔗': 'link', '🎬': 'film', '🧑‍🏫': 'users', '➕': 'plus', '🛂': 'globe', '🧠': 'layers', '🌱': 'leaf', '🌿': 'leaf', '🌳': 'leaf',
   '🏔': 'mountain', '🚶': 'walk', '💻': 'laptop', '📈': 'trend', '🏪': 'store', '🍎': 'book', '⚙️': 'gear', '🧑‍💻': 'laptop',
-  '🏨': 'building', '🧑‍🎓': 'cap', '💪': 'star', '🏠': 'home', '🏡': 'home', '☁️': 'globe', '☕': 'coffee', '🛍': 'bag', '🗒': 'pen', '📦': 'box',
+  '🏨': 'building', '🧑‍🎓': 'cap', '💪': 'star', '🏠': 'home', '🏡': 'home', '☁️': 'globe', '☕': 'coffee', '🛍': 'bag', '🗒': 'pen', '📦': 'box', '🎲': 'shuffle', '🕘': 'history',
 };
 
 export function svg(name, size = 22) {
@@ -107,15 +111,35 @@ export function iconize(root) {
     if (!m || t.replace(EMOJI, '').trim()) return;   // a letter, number or ✓ stays as text
     el.innerHTML = svg(iconFor(m[0]) || iconFor(m[0].replace(/️/g, '')) || 'dot');
   });
+  // arrows and ticks become real icons
+  root.querySelectorAll('.chev, .tickc, .back').forEach(el => {
+    if (el.querySelector('svg')) return;
+    if (el.classList.contains('chev')) el.innerHTML = svg('chevR', 20);
+    else if (el.classList.contains('tickc')) el.innerHTML = svg('check', 16);
+    else el.innerHTML = svg('chevL', 20) + '<span>' + el.textContent.replace(/^[‹←<\s]+/, '') + '</span>';
+  });
+  root.querySelectorAll?.('[placeholder]').forEach(el => { const v = el.getAttribute('placeholder'); if (SYM.test(v)) el.setAttribute('placeholder', plain(v)); });
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const hit = [];
-  for (let n = w.nextNode(); n; n = w.nextNode()) if (HAS.test(n.nodeValue)) hit.push(n);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (HAS.test(n.nodeValue) || SYM.test(n.nodeValue)) hit.push(n);
   for (const n of hit) {
     const p = n.parentElement;
-    if (!p || p.closest('script,style,textarea,input,[dir=rtl]')) continue;
-    n.nodeValue = n.nodeValue.replace(EMOJI, '').replace(/ {2,}/g, ' ');
+    if (!p || p.closest('script,style,textarea,input,[dir=rtl],.keep')) continue;
+    n.nodeValue = plain(n.nodeValue.replace(EMOJI, '')).replace(/ {2,}/g, ' ');
     if (n === p.firstChild) n.nodeValue = n.nodeValue.replace(/^ /, '');
   }
+}
+
+// typographic signs that make text look machine-made → plain words and punctuation
+// separators become a clean gap (no dots, dashes or commas between label parts)
+const SYM = /[—–·→←✎✓✔✗›‹…▾▴•“”"‘’|&]/;
+const GAP = ' ';
+export function plain(t) {
+  return String(t)
+    .replace(/(\d)\s*[–—]\s*(\d)/g, '$1 to $2').replace(/\s*[—–|]\s*/g, GAP).replace(/\s*·\s*/g, GAP)
+    .replace(/\s*→\s*/g, ' to ').replace(/[←✎✓✔✗›‹▾▴•]/g, '').replace(/\.{3}|…/g, '')
+    .replace(/\s&\s/g, ' and ').replace(/[“”"]/g, '').replace(/[‘’]/g, "'")
+    .replace(new RegExp(`^${GAP}+|${GAP}+$`, 'g'), '').replace(new RegExp(`${GAP}{2,}`, 'g'), GAP);
 }
 
 // keep every screen clean as it renders

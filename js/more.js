@@ -3,14 +3,17 @@ import { escapeHtml as esc, fluency, normWords, repeatMatches, similarity } from
 import { addDays, today } from './store.js';
 import { programDay, checkpointFor, nextCheckpoint, fieldScenarios, fieldPicker } from './program.js';
 import { MODES, checkAnswer, combineLevels, objectiveLevel, scoreIelts, speakingLevel } from './tutor.js';
+import { LANGS, langOf } from './langs.js';
+import { TOPICS, TOPIC_GROUPS, randomTopic, topicOfDay } from './topics.js';
+import { TRACKS, track, trackScenario } from './comms.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const L = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 function view(ctx, html) { ctx.view.innerHTML = html; window.scrollTo(0, 0); }
-function back(ctx, label = '← Back', to = () => hub(ctx)) {
-  const b = document.createElement('button'); b.className = 'btn ghost small'; b.textContent = label; b.onclick = to;
+function back(ctx, label = '‹ Back', to = () => hub(ctx)) {
+  const b = document.createElement('button'); b.className = 'back'; b.textContent = label.replace('←', '‹'); b.onclick = to;
   ctx.view.prepend(b);
 }
 function say(ctx, text) { ctx.voice.stop(); ctx.voice.rate = ctx.S().rate; ctx.voice.pick(ctx.S().voiceURI); ctx.voice.say(text); }
@@ -64,45 +67,96 @@ export function renderPlan(ctx, el) {
 }
 
 // ---------------------------------------------------------------- practice hub (grouped list: easy to scan, big targets)
+const li = (id, icon, title, sub, attr = 'id') => `<button class="li" ${attr}="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
+
 export function hub(ctx) {
   ctx.setCleanup(null); ctx.setTab('practice');
-  const st = ctx.store, due = st.dueMistakes().length;
-  const li = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
+  const st = ctx.store, due = st.dueMistakes().length, code = langOf(st.s), en = code === 'en', L = LANGS[code];
   const f = st.s.profile.field;
-  view(ctx, `<h1>Practice</h1><p class="lead">Pick one</p>
+  const convs = (st.s.sessions || []).filter(x => x.answers > 0).length;
+  view(ctx, `<h1>Practice</h1><p class="lead">${en ? 'Choose one' : `Practising ${esc(L.name)}`}</p>
     <div class="quick">
-      <button class="qa" id="any"><span class="qi">🎯</span><b>Practise anything</b><span class="muted">Any situation. Ava plays the other person</span></button>
-      <button class="qa" id="fld"><span class="qi">🧑‍💼</span><b>${esc(f || 'Your field')}</b><span class="muted">${f ? 'Role-plays & words for your work' : 'Add your job or studies'}</span></button></div>
-    ${due ? `<button class="li hero2" id="due" style="margin-top:12px"><span class="ic">🔁</span><span class="grow"><b>${due} corrections due</b><span class="muted small">Say them right, then make your own</span></span><span class="chev">›</span></button>` : ''}
-    <h2 class="sect">Speak</h2><div class="list">
-      ${li('rp', '🎭', 'Role-plays', 'Interview, client call, shop, or make your own')}
-      ${li('md', '🧑‍🏫', 'Talk modes', 'Friendly, strict teacher, examiner…')}
-      ${li('pr', '🔊', 'Pronunciation', 'v/w, th, -ed, word stress')}</div>
-    <h2 class="sect">Learn</h2><div class="list">
+      <button class="qa" id="tp"><span class="qi">💬</span><b>Topics</b><span class="muted">Pick a subject</span></button>
+      <button class="qa" id="cm"><span class="qi">🤝</span><b>Work talk</b><span class="muted">Real work calls</span></button>
+      <button class="qa" id="any"><span class="qi">🎯</span><b>Any situation</b><span class="muted">You describe it</span></button>
+      <button class="qa" id="fld"><span class="qi">🧑‍💼</span><b>${esc(f || 'Your field')}</b><span class="muted">${f ? 'Your own work' : 'Add your job'}</span></button></div>
+    ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right, then make your own</span></span><span class="chev">›</span></button>` : ''}
+    <div class="sect">Speak</div><div class="list">
+      ${li('rp', '🎭', 'Role-plays', 'Ready-made or make your own')}
+      ${li('md', '🧑‍🏫', 'Talk styles', 'Choose how Ava teaches')}
+      ${li('hist', '🕘', 'Past conversations', convs ? `${convs} saved` : 'Every talk is saved here')}
+      ${en ? li('pr', '🔊', 'Pronunciation', 'v/w, th, -ed, word stress') : ''}</div>
+    ${en ? `<div class="sect">Learn</div><div class="list">
       ${li('les', '📘', 'Lessons', `${Object.values(st.s.lessons).filter(l => l.done).length}/${(ctx.DATA.topics || []).length} done`)}
       ${li('wd', '🔤', 'Words of the day', '8 new words, use them when you talk')}
+      ${li('hw', '📝', 'Daily homework', 'Small tasks for today, optional')}
       ${li('pl', '🎯', 'Find my level', st.s.assessments.some(a => a.kind === 'placement') ? `Your level: ${st.level()}` : '5-minute speaking test')}</div>
-    <h2 class="sect">Fluency drills</h2><div class="list">
+    <div class="sect">Fluency drills</div><div class="list">
       ${Object.entries(DRILLS).map(([k, d]) => li('dr_' + k, d.icon, d.title, d.sub)).join('')}
       ${li('bm', '📍', 'Benchmark', 'Check-up recording every 2 weeks')}</div>
-    <h2 class="sect">IELTS</h2><div class="list">
-      ${li('ie', '🎙', 'Speaking test', 'Full mock · band estimate')}
-      ${li('iw', '✍️', 'Writing', 'Essay & letter · band estimate')}
-      ${li('il', '🎧', 'Listening', '4 parts · scored by answer key')}</div>`);
-  $('any').onclick = () => anything(ctx);
-  $('fld').onclick = () => fieldHub(ctx);
-  $('pr').onclick = () => ctx.feat.pronunciation(ctx, ctx.DATA.pronunciation, () => hub(ctx));
-  if (due) $('due').onclick = () => ctx.practiceCards();
-  $('les').onclick = () => lessons(ctx);
-  $('wd').onclick = () => wordsView(ctx);
-  $('pl').onclick = () => placement(ctx);
-  $('ie').onclick = () => ielts(ctx);
-  $('iw').onclick = () => ctx.ielts2.writing(ctx, ctx.DATA.ielts2, () => hub(ctx));
-  $('il').onclick = () => ctx.ielts2.listening(ctx, ctx.DATA.ielts2, () => hub(ctx));
-  $('rp').onclick = () => roleplays(ctx);
-  $('md').onclick = () => talkStart(ctx, true);
-  $('bm').onclick = () => benchmark(ctx);
-  for (const k of Object.keys(DRILLS)) $('dr_' + k).onclick = () => DRILLS[k].run(ctx);
+    <div class="sect">IELTS</div><div class="list">
+      ${li('ie', '🎙', 'Speaking test', 'Full mock with band estimate')}
+      ${li('iw', '✍️', 'Writing', 'Essay and letter')}
+      ${li('il', '🎧', 'Listening', 'Four parts with answer key')}</div>`
+    : `<div class="card note"><b>Lessons and IELTS are in English only.</b><p class="muted small">In ${esc(L.name)} you can talk, play roles and get instant corrections.</p></div>`}`);
+  const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+  on('tp', () => topicsView(ctx));
+  on('cm', () => workTalk(ctx));
+  on('any', () => anything(ctx));
+  on('fld', () => fieldHub(ctx));
+  on('due', () => ctx.practiceCards());
+  on('rp', () => roleplays(ctx));
+  on('md', () => talkStart(ctx, true));
+  on('hist', () => ctx.feat.conversations(ctx, () => hub(ctx)));
+  if (!en) return;
+  on('pr', () => ctx.feat.pronunciation(ctx, ctx.DATA.pronunciation, () => hub(ctx)));
+  on('les', () => lessons(ctx));
+  on('wd', () => wordsView(ctx));
+  on('hw', () => { view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Daily homework</h1><p class="lead">Optional small tasks for today.</p><div id="hwbox"></div>`);
+    $('bk').onclick = () => hub(ctx); $('hwbox').innerHTML = ctx.hw.homeworkCard(ctx); ctx.hw.bindHomework(ctx, $('hwbox')); });
+  on('pl', () => placement(ctx));
+  on('ie', () => ielts(ctx));
+  on('iw', () => ctx.ielts2.writing(ctx, ctx.DATA.ielts2, () => hub(ctx)));
+  on('il', () => ctx.ielts2.listening(ctx, ctx.DATA.ielts2, () => hub(ctx)));
+  on('bm', () => benchmark(ctx));
+  for (const k of Object.keys(DRILLS)) on('dr_' + k, () => DRILLS[k].run(ctx));
+}
+
+// ---------------------------------------------------------------- topics: topic of the day, random, or pick one
+export function topicsView(ctx, backTo = () => hub(ctx), group = '') {
+  const tod = topicOfDay();
+  const list = group ? TOPICS.filter(t => t.group === group) : TOPICS;
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Topics</h1><p class="lead">Pick a subject. Ava asks and fixes mistakes as you talk.</p>
+    <div class="card topiccard"><div class="eyebrow">Topic of the day</div><h2>${esc(tod.title)}</h2><p class="muted">${esc(tod.q)}</p>
+      <button class="btn primary" id="tod">🎙 Talk about this</button><button class="btn" id="rnd">🎲 Surprise me</button></div>
+    <div class="chips scrollx" id="grp"><button data-g="" class="${group ? '' : 'on'}">All</button>${TOPIC_GROUPS.map(([, g]) => `<button data-g="${esc(g)}" class="${group === g ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>
+    <div class="list" style="margin-top:12px">${list.map((t, i) => `<button class="li" data-t="${i}"><span class="ic">${t.icon}</span><span class="grow"><b>${esc(t.title)}</b><span class="muted small">${esc(t.q)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
+  $('bk').onclick = backTo;
+  $('tod').onclick = () => ctx.talk({ topic: tod });
+  $('rnd').onclick = () => ctx.talk({ topic: randomTopic() });
+  ctx.view.querySelectorAll('#grp button').forEach(b => (b.onclick = () => { topicsView(ctx, backTo, b.dataset.g); }));
+  ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => ctx.talk({ topic: list[+b.dataset.t] })));
+}
+
+// ---------------------------------------------------------------- work talk: communication skills for many kinds of work
+export function workTalk(ctx, backTo = () => hub(ctx)) {
+  const f = ctx.store.s.profile.field;
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Work talk</h1><p class="lead">Ava plays the other person at work.</p>
+    <button class="li solo" id="fld"><span class="ic">🧑‍💼</span><span class="grow"><b>${esc(f ? `My field: ${f}` : 'Add your own field')}</b><span class="muted small">${f ? 'Role-plays and key words for your work' : 'Any job or subject'}</span></span><span class="chev">›</span></button>
+    <div class="sect">Skills</div><div class="list">${TRACKS.map(t => li(t.id, t.icon, t.title, t.sub, 'data-tr')).join('')}</div>`);
+  $('bk').onclick = backTo;
+  $('fld').onclick = () => fieldHub(ctx, () => workTalk(ctx, backTo));
+  ctx.view.querySelectorAll('[data-tr]').forEach(b => (b.onclick = () => trackView(ctx, track(b.dataset.tr), () => workTalk(ctx, backTo))));
+}
+
+function trackView(ctx, t, backTo) {
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Work talk</div><h1>${esc(t.title)}</h1>
+    <p class="lead">You practise ${esc(t.focus)}.</p>
+    <button class="li solo" id="kw"><span class="ic">🧠</span><span class="grow"><b>Key phrases for ${esc(t.title.toLowerCase())}</b><span class="muted small">12 phrases with meaning and an example</span></span><span class="chev">›</span></button>
+    <div class="sect">Role-plays</div><div class="list">${t.scenarios.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
+  $('bk').onclick = backTo;
+  $('kw').onclick = () => fieldWords(ctx, () => trackView(ctx, t, backTo), `${t.title} communication`);
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: trackScenario(t, t.scenarios[+b.dataset.i]) })));
 }
 
 // ---------------------------------------------------------------- talk start: mode picker
@@ -202,14 +256,14 @@ export function fieldHub(ctx, backTo = () => hub(ctx)) {
   ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: list[+b.dataset.i] })));
 }
 
-async function fieldWords(ctx, backTo) {
-  const st = ctx.store, f = st.s.profile.field;
+async function fieldWords(ctx, backTo, name = '') {
+  const st = ctx.store, f = name || st.s.profile.field, lang = LANGS[langOf(st.s)].name;
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${esc(f)}</div><h1>Key words</h1><p class="lead">Tap a word to hear it</p><div id="fwl"><div class="card center muted">Preparing your words…</div></div>`);
   $('bk').onclick = backTo;
-  let items = st.s.fieldWords?.field === f ? st.s.fieldWords.items : null;
+  let items = st.s.fieldWords?.field === f && (st.s.fieldWords.lang || 'English') === lang ? st.s.fieldWords.items : null;
   if (!items) {
-    try { items = await ctx.feat.fieldWords(ctx, f, st.level()); st.s.fieldWords = { field: f, items }; st.save(); }
-    catch (e) { if ($('fwl')) $('fwl').innerHTML = `<div class="card"><p>${esc(e.message)}</p><button class="btn" id="again">Try again</button></div>`; $('again') && ($('again').onclick = () => fieldWords(ctx, backTo)); return; }
+    try { items = await ctx.feat.fieldWords(ctx, f, st.level(), lang); st.s.fieldWords = { field: f, lang, items }; st.save(); }
+    catch (e) { if ($('fwl')) $('fwl').innerHTML = `<div class="card"><p>${esc(e.message)}</p><button class="btn" id="again">Try again</button></div>`; $('again') && ($('again').onclick = () => fieldWords(ctx, backTo, name)); return; }
   }
   if (!$('fwl')) return;
   $('fwl').innerHTML = `<div class="list">${items.map((w, i) => `<button class="li" data-w="${i}"><span class="ic">🔊</span><span class="grow"><b>${esc(w.word)}</b><span class="muted small">${esc(w.meaning || w.ur)}</span><span class="small">“${esc(w.example)}”</span></span></button>`).join('')}</div>
@@ -220,7 +274,7 @@ async function fieldWords(ctx, backTo) {
     ctx.talk({ scenario: { ...sc, title: `Field words: ${f}`, goal: `Use these words: ${items.slice(0, 6).map(w => w.word).join(', ')}`,
       role: `${sc.role} Naturally create chances for the learner to use these words: ${items.map(w => w.word).join(', ')}.` } });
   };
-  $('newer').onclick = () => { delete st.s.fieldWords; st.save(); fieldWords(ctx, backTo); };
+  $('newer').onclick = () => { delete st.s.fieldWords; st.save(); fieldWords(ctx, backTo, name); };
 }
 
 // ---------------------------------------------------------------- lessons
@@ -246,7 +300,7 @@ export function lesson(ctx, t) {
       <div class="lbl2">Explanation</div><p>${esc(t.explanation)}</p>
       <details><summary class="muted small">Explain in Urdu</summary><p class="small">${esc(t.urdu_explanation)}</p></details></div>
     <div class="card"><div class="lbl2">Examples (tap to hear)</div>${t.examples.map((e, i) => `<button class="ex" data-i="${i}">🔊 ${esc(e)}</button>`).join('')}
-      <div class="lbl2">Common mistakes</div>${t.common_mistakes.map(m => `<p class="small"><span class="strike">${esc(m.wrong)}</span> → <span class="good">${esc(m.right)}</span></p>`).join('')}</div>
+      <div class="lbl2">Common mistakes</div>${t.common_mistakes.map(m => `<p class="small"><span class="strike">${esc(m.wrong)}</span>&nbsp; <span class="good">${esc(m.right)}</span></p>`).join('')}</div>
     <div class="card"><div class="lbl2">Exercises</div>${gaps.map((e, i) => `<div class="exq"><div class="small">${i + 1}. ${esc(e.q)}</div><div class="typebar"><input data-g="${i}" autocomplete="off" autocapitalize="off"><span class="res" id="gr${i}"></span></div></div>`).join('')}
       <button class="btn primary" id="chk" style="margin-top:12px">Check answers</button><div id="gsum" class="small"></div></div>
     <div class="card"><div class="lbl2">Speak</div>${speaks.map((e, i) => `<div class="exq"><p>${esc(e.q)}</p><button class="btn" data-s="${i}">🎙 Answer by voice</button><div class="small" id="sr${i}"></div></div>`).join('')}</div>
@@ -276,7 +330,7 @@ export function lesson(ctx, t) {
       if (c.mistakes.length) ctx.store.addMistakes(null, c.mistakes);
       spoke++;
       out.innerHTML = `I heard: “${esc(r.text)}”<br>` + (c.mistakes.length
-        ? c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span>`).join('<br>') + '<br><span class="muted">Saved to your practice list.</span>'
+        ? c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span>`).join('<br>') + '<br><span class="muted">Saved to your practice list.</span>'
         : '<span class="good">✓ No clear mistakes.</span>');
     } catch (e) { out.textContent = e.message; }
   }));

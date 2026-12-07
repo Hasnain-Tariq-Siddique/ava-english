@@ -71,7 +71,7 @@ export class Store {
   addMistakes(turn, list) {
     for (const m of list) {
       const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      this.s.mistakes.push({ id, at: new Date().toISOString(), ...m, repeatOk: null, practiceOk: null,
+      this.s.mistakes.push({ id, at: new Date().toISOString(), lang: this.lang, ...m, repeatOk: null, practiceOk: null,
         step: 0, due: addDays(today(), 1), fixed: false });
       if (turn) turn.mistakes.push(id);
     }
@@ -89,8 +89,11 @@ export class Store {
     this.save();
   }
 
+  get lang() { return this.s.profile.lang || 'en'; }
+  mine(m) { return (m.lang || 'en') === this.lang; }   // mistakes of the language being practised now
+
   dueMistakes(d = today()) {
-    return this.s.mistakes.filter(m => !m.fixed && m.due <= d).slice(0, 15);
+    return this.s.mistakes.filter(m => !m.fixed && m.due <= d && this.mine(m)).slice(0, 15);
   }
 
   streak(d = today()) {
@@ -103,7 +106,7 @@ export class Store {
   categoryCounts(days = 7) {
     const since = addDays(today(), -(days - 1));
     const c = {};
-    for (const m of this.s.mistakes) if (!m.fixed && m.at.slice(0, 10) >= since) c[m.category] = (c[m.category] || 0) + 1;
+    for (const m of this.s.mistakes) if (!m.fixed && m.at.slice(0, 10) >= since && this.mine(m)) c[m.category] = (c[m.category] || 0) + 1;
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
   }
 
@@ -150,6 +153,7 @@ export class Store {
   }
 
   level() {
+    if (this.lang !== 'en') return (this.s.profile.langLevels || {})[this.lang] || 'A1';
     const a = [...this.s.assessments].reverse().find(x => x.kind === 'placement');
     return a?.result?.cefr || this.s.profile.startLevel || 'B1';
   }
@@ -179,7 +183,7 @@ export class Store {
     }
     const set = obj(j.settings) ? j.settings : {};
     const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1100, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'light',
-      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
+      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: set.fixMode === 'show' ? 'show' : 'speak', reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
     this.s = { ...d, ...clean, version: 1, profile: { ...d.profile, ...j.profile }, settings: { ...this.s.settings, ...safe } };
     this.save();
   }

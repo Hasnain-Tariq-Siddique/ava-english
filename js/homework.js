@@ -97,7 +97,7 @@ async function openHomework(ctx, t) {
 }
 
 function shell(ctx, title, body) {
-  ctx.view.innerHTML = `<button class="btn ghost small" id="bk">← Home</button><h1>${esc(title)}</h1>${body}`;
+  ctx.view.innerHTML = `<button class="back" id="bk">‹ Home</button><h1>${esc(title)}</h1>${body}`;
   $('bk').onclick = () => { ctx.stopListening?.(); ctx.go('home'); };
   ctx.setCleanup(() => ctx.stopListening?.());
   window.scrollTo(0, 0);
@@ -121,7 +121,7 @@ async function talkTwo(ctx, t) {
     try {
       const c = await checkAnswer(ctx.api(), ctx.S().checkModel, r.text, t.title);
       if (c.mistakes.length) ctx.store.addMistakes(null, c.mistakes);
-      $('r').innerHTML += `<br>${c.mistakes.length ? c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span>`).join('<br>') + '<br><span class="muted">Saved for practice.</span>' : '<span class="good">No clear mistakes.</span>'}`;
+      $('r').innerHTML += `<br>${c.mistakes.length ? c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span>`).join('<br>') + '<br><span class="muted">Saved for practice.</span>' : '<span class="good">No clear mistakes.</span>'}`;
     } catch {}
     if (ok) finish(ctx, t, `${Math.round(secs)} s spoken, ${Math.round(f.wpm || 0)} words/min`);
     else { $('go').hidden = false; $('go').textContent = '🎙 Try again'; }
@@ -140,7 +140,7 @@ async function sentences(ctx, t) {
       try {
         const c = await checkAnswer(ctx.api(), ctx.S().checkModel, l, t.title);
         if (!c.mistakes.length) ok++; else ctx.store.addMistakes(null, c.mistakes);
-        rows.push(c.mistakes.length ? `<p class="small">✗ ${esc(l)}<br>${c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span>`).join(' · ')}</p>` : `<p class="small good">✓ ${esc(l)}</p>`);
+        rows.push(c.mistakes.length ? `<p class="small">✗ ${esc(l)}<br>${c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span>`).join(' · ')}</p>` : `<p class="small good">✓ ${esc(l)}</p>`);
       } catch (e) { rows.push(`<p class="small">${esc(l)}, not checked (${esc(e.message)})</p>`); }
     }
     $('out').innerHTML = `<div class="card"><h2>${ok}/${lines.length} correct</h2>${rows.join('')}</div>`;
@@ -155,7 +155,7 @@ export async function retell(ctx, stories, back) {
   const lv = ['A1', 'A2', 'B1', 'B2', 'C1'].indexOf(ctx.store.level());
   const pool = stories.filter(s => ['A1', 'A2', 'B1', 'B2', 'C1'].indexOf(s.level) <= lv + 1);
   const st = pool[Math.floor(Math.random() * pool.length)] || stories[0];
-  ctx.view.innerHTML = `<button class="btn ghost small" id="bk">← Back</button><h1>🎧 Retell</h1>
+  ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>🎧 Retell</h1>
     <div class="card"><p>Listen to a short story (about 1 minute). Then tell it again in your own words.</p><p class="muted small">You can listen twice. The text is hidden, this trains listening.</p>
     <div class="row"><button class="btn primary" id="play">▶ Listen</button><button class="btn" id="show">Show text</button></div><p class="small" id="txt" hidden>${esc(st.text)}</p></div>
     <div class="card center"><div class="state" id="s"></div><div id="r" class="small" style="text-align:left"></div><button class="btn primary" id="go" disabled>🎙 Retell now</button><button class="btn" id="done" hidden>I'm done</button></div>`;
@@ -174,7 +174,7 @@ export async function retell(ctx, stories, back) {
     $('r').innerHTML = `<b>${cov.got}/${cov.total} key points</b> · ${Math.round(f.wpm || 0)} words/min · ${f.longPauses || 0} long pauses${cov.missed.length ? `<br><span class="muted">Missed: ${esc(cov.missed.join(', '))}</span>` : ''}<br>You said: “${esc(r.text)}”`;
     try {
       const c = await checkAnswer(ctx.api(), ctx.S().checkModel, r.text, 'Retell the story');
-      if (c.mistakes.length) { ctx.store.addMistakes(null, c.mistakes); $('r').innerHTML += '<br>' + c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span>`).join('<br>'); }
+      if (c.mistakes.length) { ctx.store.addMistakes(null, c.mistakes); $('r').innerHTML += '<br>' + c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span>`).join('<br>'); }
     } catch {}
     $('txt').hidden = false;
   };
@@ -186,7 +186,7 @@ const NARR = ['Describe your day yesterday, from morning to night.', 'Describe y
 
 export async function narration(ctx, back) {
   const prompt = NARR[new Date().getDate() % NARR.length];
-  ctx.view.innerHTML = `<button class="btn ghost small" id="bk">← Back</button><h1>🗓 Daily narration</h1>
+  ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>🗓 Daily narration</h1>
     <div class="card"><p class="big">${esc(prompt)}</p><p class="muted small">Talk for 2 minutes. Use linkers: first, then, after that, because, so, finally.</p></div>
     <div class="card center"><div class="timer" id="t">2:00</div><div class="state" id="s"></div><div id="r" class="small" style="text-align:left"></div>
     <button class="btn primary" id="go">🎙 Start</button><button class="btn" id="done" hidden>I'm done</button></div>`;
@@ -206,7 +206,7 @@ export async function narration(ctx, back) {
     $('r').innerHTML = `<b>${Math.round(r.speechMs / 1000)} s spoken</b> · ${Math.round(f.wpm || 0)} words/min · longest run ${Math.round(f.longestRunS || 0)} s · linkers used: ${linkers.length ? esc(linkers.join(', ')) : 'none, try “first, then, because”'}`;
     try {
       const c = await checkAnswer(ctx.api(), ctx.S().checkModel, r.text, prompt);
-      if (c.mistakes.length) { ctx.store.addMistakes(null, c.mistakes); $('r').innerHTML += '<br>' + c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span>`).join('<br>'); }
+      if (c.mistakes.length) { ctx.store.addMistakes(null, c.mistakes); $('r').innerHTML += '<br>' + c.mistakes.map(m => `<span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span>`).join('<br>'); }
     } catch {}
     $('go').hidden = false; $('go').textContent = '🎙 Again';
   };

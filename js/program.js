@@ -10,21 +10,21 @@ import { today } from './store.js';
 
 export const GOALS = {
   daily: { icon: '💬', title: 'Everyday confidence', sub: 'Chat with confidence in daily life' },
-  job: { icon: '💼', title: 'Job & interviews', sub: 'Interviews, HR and job talk' },
-  office: { icon: '🏢', title: 'Office & business', sub: 'Meetings, clients and calls' },
-  speaking: { icon: '🎤', title: 'Presentations & public speaking', sub: 'Talks, pitches and speeches' },
-  study: { icon: '🏫', title: 'Studies & university', sub: 'Class discussions, vivas, seminars' },
+  job: { icon: '💼', title: 'Job & interviews', sub: 'Interviews and job talk' },
+  office: { icon: '🏢', title: 'Office & business', sub: 'Meetings and client calls' },
+  speaking: { icon: '🎤', title: 'Presentations & public speaking', sub: 'Talks and speeches' },
+  study: { icon: '🏫', title: 'Studies & university', sub: 'Classes and vivas' },
   ielts: { icon: '🎓', title: 'IELTS speaking', sub: 'Practise for the speaking test' },
-  abroad: { icon: '✈️', title: 'Living abroad', sub: 'Shops, doctors, landlords, neighbours' },
+  abroad: { icon: '✈️', title: 'Living abroad', sub: 'Shops doctors and landlords' },
 };
 const GOAL_FALLBACK = { speaking: 'office', study: 'ielts' };
 
 export const LEVELS = {
   A1: { icon: '🌱', title: 'Starter', sub: 'I know only a few English words' },
   A2: { icon: '🌿', title: 'Beginner', sub: 'I understand simple sentences but find speaking hard' },
-  B1: { icon: '🌳', title: 'Intermediate', sub: 'I can talk, but I stop often and make mistakes' },
+  B1: { icon: '🌳', title: 'Intermediate', sub: 'I can talk but I stop often' },
   B2: { icon: '🏔', title: 'Upper-intermediate', sub: 'I speak well and want to sound natural' },
-  C1: { icon: '🚀', title: 'Advanced', sub: 'I want polished, professional, confident English' },
+  C1: { icon: '🚀', title: 'Advanced', sub: 'I want polished professional English' },
 };
 // where each level starts on the road (B2 and C1 skip the basics; anyone can go back)
 const START_WEEK = { A1: 1, A2: 1, B1: 1, B2: 4, C1: 7 };
@@ -265,7 +265,7 @@ export function sessionCard(ctx) {
   const mins = t.steps.filter(x => !x.done).reduce((a, x) => a + x.min, 0);
   const pct = Math.round((t.done / t.steps.length) * 100);
   return { t, next, html: `<section class="card today">
-    <div class="row"><div class="grow"><div class="eyebrow">${esc(t.week.phase.title)} · Week ${t.week.week} · Day ${((t.n - 1) % 7) + 1}/7</div>
+    <div class="row"><div class="grow"><div class="eyebrow">${esc(t.week.phase.title)} · Week ${t.week.week} · Day ${((t.n - 1) % 7) + 1} of 7</div>
       <h2 class="h2">${esc(t.week.title)}</h2></div>
       <div class="ring-s" style="--p:${pct}"><span>${t.done}/${t.steps.length}</span></div></div>
     <button class="btn primary big" id="go"><span>${t.complete ? '🎙 Free talk with Ava' : t.done ? '▶ Continue today\'s session' : '▶ Start today\'s session'}</span>
@@ -333,7 +333,7 @@ function picker(ctx, { title, sub, items, cur, onPick, back }) {
   window.scrollTo(0, 0);
 }
 export function pacePicker(ctx, onDone) {
-  picker(ctx, { title: 'Your pace', sub: 'Everyone learns at their own speed. Change it any time; your progress stays.', back: onDone,
+  picker(ctx, { title: 'Your pace', sub: 'Change it any time. Your progress stays.', back: onDone,
     items: Object.entries(PACES).map(([k, x]) => [k, x.icon, x.title, x.sub]), cur: ctx.store.s.profile.pace || 'standard',
     onPick: k => { setPace(ctx, k); onDone(); } });
 }
@@ -343,13 +343,13 @@ export function goalPicker(ctx, onDone, back = onDone) {
     onPick: k => { setGoal(ctx, k); onDone(); } });
 }
 export function levelPicker(ctx, onDone) {
-  picker(ctx, { title: 'Your English level', sub: 'Ava speaks at your level, slower and simpler, or faster and richer.', back: onDone,
+  picker(ctx, { title: 'Your English level', sub: 'Ava speaks at your level.', back: onDone,
     items: Object.entries(LEVELS).map(([k, x]) => [k, x.icon, x.title, x.sub]), cur: ctx.store.s.profile.startLevel || 'B1',
     onPick: k => { setLevel(ctx, k); ctx.toast(`Level set: ${LEVELS[k].title}`); onDone(); } });
 }
 export function lengthPicker(ctx, onDone) {
   const pr = ctx.store.s.profile;
-  picker(ctx, { title: 'How long is your plan?', sub: 'Pick a target. When you reach it you can add more, the road never ends.', back: onDone,
+  picker(ctx, { title: 'How long is your plan?', sub: 'Pick a target. You can always add more.', back: onDone,
     items: LENGTHS.map(x => [String(x.w), x.w ? '📅' : '♾', x.title, x.w ? `${x.w} weeks of daily sessions` : 'Keep going as long as you like']),
     cur: String(pr.planWeeks ?? 12), onPick: k => { pr.planWeeks = +k; pr.planAck = 0; ctx.store.save(); onDone(); } });
 }

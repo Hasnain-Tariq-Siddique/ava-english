@@ -5,10 +5,13 @@
 
 export const FILLERS = new Set(['um', 'umm', 'uh', 'uhh', 'er', 'erm', 'ah', 'ahh', 'hmm', 'mm', 'eh']);
 export const CATEGORIES = ['articles', 'verb_tense', 'subject_verb_agreement', 'plurals', 'prepositions',
-  'word_order', 'missing_word', 'extra_word', 'wrong_word', 'verb_form', 'pronouns', 'question_form', 'other'];
+  'word_order', 'missing_word', 'extra_word', 'wrong_word', 'verb_form', 'pronouns', 'question_form', 'gender_case', 'other'];
 
+// Words in any script. Chinese and Japanese have no spaces, so each character counts as a word there.
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 export function normWords(s) {
-  return (String(s || '').toLowerCase().replace(/’/g, "'").match(/[a-z0-9']+/g) || []).filter(w => !FILLERS.has(w));
+  const toks = String(s || '').toLowerCase().normalize('NFC').replace(/’/g, "'").match(/[\p{L}\p{M}\p{N}']+/gu) || [];
+  return toks.flatMap(t => (CJK.test(t) ? [...t] : [t])).filter(w => !FILLERS.has(w));
 }
 
 function contains(hay, needle) {
@@ -63,7 +66,7 @@ export function stripFillers(s) {
 // Fluency metrics from word timestamps (code-computed, never AI-estimated).
 export function fluency(words) {
   // words: [{word, start, end}]
-  const toks = words.map(w => ({ w: (String(w.word).toLowerCase().match(/[a-z']+/) || [''])[0], s: w.start, e: w.end }))
+  const toks = words.map(w => ({ w: (String(w.word).toLowerCase().match(/[\p{L}\p{M}']+/u) || [''])[0], s: w.start, e: w.end }))
     .filter(t => t.w);
   if (!toks.length) return { words: 0, wpm: 0, fillers: 0, fillersPerMin: 0, longPauses: 0, longestRunS: 0, speakingS: 0 };
   const fillers = toks.filter(t => FILLERS.has(t.w)).length;

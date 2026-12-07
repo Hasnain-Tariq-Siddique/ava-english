@@ -2,7 +2,7 @@ import { escapeHtml as esc, fixWords, fluency, normWords, repeatMatches, safeTag
 import { Groq } from './groq.js';
 import { Mic } from './mic.js';
 import { Store, addDays, today } from './store.js';
-import { MODES, MockApi, checkAnswer, checkPractice, systemPrompt } from './tutor.js';
+import { MODES, MockApi, checkAnswer, checkPractice, openerPrompt, speakable, systemPrompt } from './tutor.js';
 import { Voice, splitSentences } from './tts.js';
 import * as more from './more.js';
 import * as feat from './features.js';
@@ -10,6 +10,8 @@ import * as hw from './homework.js';
 import * as ielts2 from './ielts2.js';
 import * as program from './program.js';
 import { watch as watchIcons, svg } from './icons.js';
+import * as langs from './langs.js';
+import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
@@ -46,6 +48,9 @@ let RULES = {}, QUICK = [], URDU = [];
 let mic = null;
 let cleanup = null;           // called when leaving a view
 const STT_PROMPT = 'Umm, uh, so I go to office yesterday, and, er, he don\'t know. Like, I am thinking that...';
+const SAMPLE = { es: '¡Hola! Así sonaré cuando hablemos.', fr: 'Bonjour ! Voici ma voix quand nous parlerons.', de: 'Hallo! So klinge ich, wenn wir sprechen.',
+  zh: '你好！我们聊天时我就是这个声音。', ar: 'مرحبا! هكذا سيكون صوتي عندما نتحدث.', ja: 'こんにちは！話すときはこの声です。', ko: '안녕하세요! 대화할 때 이런 목소리예요.',
+  it: 'Ciao! Questa è la mia voce quando parliamo.', pt: 'Olá! Esta é a minha voz quando conversarmos.', ru: 'Привет! Так я буду звучать, когда мы будем говорить.', tr: 'Merhaba! Konuşurken sesim böyle olacak.' };
 
 // One shared client per key. It picks working models itself and remembers them (self-healing if Groq
 // removes or restricts a model — the cause of "AI model not available").
@@ -97,6 +102,7 @@ function go(tab) {
   currentTab = tab;
   cleanup?.(); cleanup = null;
   voice.stop();
+  syncVoiceLang();
   mic?.mute();
   [...$tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ({ home, talk: () => more.talkStart(ctx), practice: () => more.hub(ctx), progress, settings }[tab] || home)();
@@ -150,7 +156,7 @@ store.addDrill = (...a) => { _addDrill(...a); feat.addXp(ctx, 15, 'drill'); };
 $tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); });
 
 // ---------------------------------------------------------------- onboarding (short steps, one decision each)
-const OB = 6;
+const OB = 7;
 function dots(i) { return `<div class="dots" aria-label="Step ${i + 1} of ${OB}">${Array.from({ length: OB }, (_, k) => `<span class="${k <= i ? 'on' : ''}"></span>`).join('')}</div>`; }
 function onboarding(step = 0) {
   $tabs.hidden = true;
@@ -167,7 +173,7 @@ function onboarding(step = 0) {
       <p class="muted small center">Free for everyone</p></div>`;
     $('imp0').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
-      try { store.importJson(await f.text()); toast('Progress restored ✓', 4000); onboarding(store.s.settings.apiKey || MOCK ? 5 : 4); }
+      try { store.importJson(await f.text()); toast('Progress restored ✓', 4000); onboarding(store.s.settings.apiKey || MOCK ? 6 : 5); }
       catch (err) { toast(err.message, 5000); }
     };
     const next = () => {
@@ -177,38 +183,47 @@ function onboarding(step = 0) {
     };
     $('n').onclick = next; $('nm').onkeydown = e => e.key === 'Enter' && next();
   } else if (step === 1) {
+    const cur = langs.langOf(store.s);
+    $view.innerHTML = `${dots(1)}${backBtn()}<h1>Which language do you want to speak?</h1><p class="lead">Talk with Ava in any of these. English also has the full course.</p>${langs.langList(cur)}`;
+    bindBack(0);
+    $view.querySelectorAll('[data-lang]').forEach(b => (b.onclick = () => {
+      p.lang = b.dataset.lang; store.save();
+      if (p.lang === 'en') return onboarding(2);
+      langs.levelPick(ctx, p.lang, () => onboarding(MOCK || S().apiKey ? 6 : 5), () => onboarding(1));
+    }));
+  } else if (step === 2) {
     const cur = p.startLevel || '';
-    $view.innerHTML = `${dots(1)}${backBtn()}<h1>How is your English now?</h1><p class="lead">Ava will talk at your level, no level is too low or too high.</p>
+    $view.innerHTML = `${dots(2)}${backBtn()}<h1>How is your English now?</h1><p class="lead">Ava will talk at your level, no level is too low or too high.</p>
       <div class="list">${Object.entries(program.LEVELS).map(([k, x]) => `<button class="li ${cur === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span><span class="chev">›</span></button>`).join('')}</div>
       <p class="muted small center" style="margin-top:14px">Not sure? Pick one, you can take a level test later.</p>`;
-    bindBack(0);
-    $view.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => { program.setLevel(ctx, b.dataset.v); onboarding(2); }));
-  } else if (step === 2) {
+    bindBack(1);
+    $view.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => { program.setLevel(ctx, b.dataset.v); onboarding(3); }));
+  } else if (step === 3) {
     let aim = p.goal || 'daily', field = p.field || '';
-    $view.innerHTML = `${dots(2)}${backBtn()}<h1>What do you want to speak?</h1><p class="lead">Your daily plan and role-plays follow this.</p>
+    $view.innerHTML = `${dots(3)}${backBtn()}<h1>What do you want to speak?</h1><p class="lead">Your daily plan and role-plays follow this.</p>
       <label>Main goal · Maqsad</label><div class="chips" id="gl">${Object.entries(program.GOALS).map(([k, g]) => `<button data-v="${k}" class="${aim === k ? 'on' : ''}">${g.icon} ${esc(g.title)}</button>`).join('')}</div>
       <label for="fd">Your field or job <span class="muted">(optional)</span></label>
       <input id="fd" maxlength="60" value="${esc(field)}" placeholder="Any field, e.g. Nurse, Developer, Shopkeeper">
       <div class="chips" id="fl" style="margin-top:10px">${program.FIELDS.slice(0, 8).map(([i, t]) => `<button data-v="${esc(t)}" class="${field === t ? 'on' : ''}">${i} ${esc(t)}</button>`).join('')}</div>
       <p class="muted small">Ava will practise real situations from your field: meetings, clients, interviews.</p>
       <div class="foot"><button class="btn primary big" id="n">Continue</button></div>`;
-    bindBack(1);
+    bindBack(2);
     $view.querySelectorAll('#gl button').forEach(b => (b.onclick = () => { aim = b.dataset.v; $view.querySelectorAll('#gl button').forEach(x => x.classList.toggle('on', x === b)); }));
     $view.querySelectorAll('#fl button').forEach(b => (b.onclick = () => { $('fd').value = b.dataset.v; $view.querySelectorAll('#fl button').forEach(x => x.classList.toggle('on', x === b)); }));
-    $('n').onclick = () => { program.setGoal(ctx, aim); program.setField(ctx, $('fd').value); onboarding(3); };
-  } else if (step === 3) {
+    $('n').onclick = () => { program.setGoal(ctx, aim); program.setField(ctx, $('fd').value); onboarding(4); };
+  } else if (step === 4) {
     let pace = p.pace || 'standard', len = p.planWeeks ?? 12;
-    $view.innerHTML = `${dots(3)}${backBtn()}<h1>Make your own plan</h1><p class="lead">Slow or fast, you decide. Change it any time; your progress stays.</p>
+    $view.innerHTML = `${dots(4)}${backBtn()}<h1>Make your own plan</h1><p class="lead">Slow or fast, you decide. Change it any time; your progress stays.</p>
       <label>Time each day</label><div class="list" id="pc">${Object.entries(program.PACES).map(([k, x]) => `<button class="li ${pace === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span></button>`).join('')}</div>
       <label>Plan length · Kitne arse ka plan</label><div class="chips" id="ln">${program.LENGTHS.map(x => `<button data-v="${x.w}" class="${len === x.w ? 'on' : ''}">${x.w ? '📅' : '♾'} ${esc(x.title)}</button>`).join('')}</div>
       <p class="muted small">It's a target, not a wall, when you reach it you can keep going.</p>
       <div class="foot"><button class="btn primary big" id="n">Continue</button></div>`;
-    bindBack(2);
+    bindBack(3);
     $view.querySelectorAll('#pc [data-v]').forEach(b => (b.onclick = () => { pace = b.dataset.v; $view.querySelectorAll('#pc [data-v]').forEach(x => x.classList.toggle('sel', x === b)); }));
     $view.querySelectorAll('#ln button').forEach(b => (b.onclick = () => { len = +b.dataset.v; $view.querySelectorAll('#ln button').forEach(x => x.classList.toggle('on', x === b)); }));
-    $('n').onclick = () => { program.setPace(ctx, pace); p.planWeeks = len; store.save(); onboarding(MOCK || S().apiKey ? 5 : 4); };
-  } else if (step === 4) {
-    $view.innerHTML = `${dots(4)}${backBtn()}<h1>One-time setup</h1>
+    $('n').onclick = () => { program.setPace(ctx, pace); p.planWeeks = len; store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
+  } else if (step === 5) {
+    $view.innerHTML = `${dots(5)}${backBtn()}<h1>One-time setup</h1>
       <p class="lead">Ava's voice and corrections run on Groq, a free service. Create a free key once. It takes about 2 minutes and needs no card.</p>
       <div class="card"><ol class="steps">
         <li>Tap <b>Get my free key</b> and sign in with Google.</li>
@@ -218,7 +233,7 @@ function onboarding(step = 0) {
       <label for="key">Paste your key</label><div class="row"><input id="key" class="keybox grow" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn small" id="paste">Paste</button></div>
       <p class="muted small">🔒 Saved only on this phone. Every learner uses their own free key, that's how Ava stays free for everyone.</p>
       <div class="foot"><button class="btn primary big" id="test">Connect · Jorein</button></div>`;
-    bindBack(3);
+    bindBack(langs.langOf(store.s) === 'en' ? 4 : 1);
     $('paste').onclick = async () => {
       try { $('key').value = (await navigator.clipboard.readText()).trim(); } catch { toast('Long-press the box and choose Paste'); }
     };
@@ -226,13 +241,14 @@ function onboarding(step = 0) {
       const k = $('key').value.trim(), btn = e.currentTarget;
       if (!/^gsk_/.test(k)) return toast('A Groq key starts with gsk_', 4000);
       btn.disabled = true; btn.textContent = 'Connecting…';
-      try { S().models = {}; await newClient(k).testKey(); S().apiKey = k; _api = null; store.save(); onboarding(5); }
+      try { S().models = {}; await newClient(k).testKey(); S().apiKey = k; _api = null; store.save(); onboarding(6); }
       catch (err) { toast(err.message, 6000); btn.disabled = false; btn.textContent = 'Connect · Jorein'; }
     };
   } else {
-    $view.innerHTML = `${dots(5)}<div class="hero"><div class="logo">${svg('message', 44)}</div><h1>All set, ${esc(p.name)}!</h1>
+    $view.innerHTML = `${dots(6)}<div class="hero"><div class="logo">${svg('message', 44)}</div><h1>All set, ${esc(p.name)}!</h1>
       <p class="lead">Allow the microphone, then just speak. When you pause, Ava answers in voice. No typing needed.</p></div>
-      <div class="card"><b>Your plan</b><p class="muted small" style="margin:4px 0 0">${esc((program.LEVELS[p.startLevel] || program.LEVELS.B1).title)} · ${esc((program.GOALS[p.goal] || program.GOALS.daily).title)}${p.field ? ` · ${esc(p.field)}` : ''} · ${esc(program.PACES[p.pace || 'standard'].title)} pace · ${esc(program.lengthTitle(p.planWeeks ?? 12))}</p></div>
+      ${langs.langOf(store.s) !== 'en' ? `<div class="card"><b>${esc(langs.lang(store.s).name)}</b><p class="muted small" style="margin:4px 0 0">Level ${esc(langs.langLevel(store.s))} · talks, topics, role-plays and instant corrections. Switch language any time from Home.</p></div>` : ''}
+      <div class="card"${langs.langOf(store.s) !== 'en' ? ' hidden' : ''}><b>Your plan</b><p class="muted small" style="margin:4px 0 0">${esc((program.LEVELS[p.startLevel] || program.LEVELS.B1).title)} · ${esc((program.GOALS[p.goal] || program.GOALS.daily).title)}${p.field ? ` · ${esc(p.field)}` : ''} · ${esc(program.PACES[p.pace || 'standard'].title)} pace · ${esc(program.lengthTitle(p.planWeeks ?? 12))}</p></div>
       <div class="foot"><button class="btn primary big" id="start">🎙 Allow mic & start</button></div>`;
     $('start').onclick = async () => {
       try { await ensureMic(); } catch (e) { toast(e.message, 6000); }
@@ -241,7 +257,7 @@ function onboarding(step = 0) {
   }
 }
 
-// ---------------------------------------------------------------- home: one obvious action + one suggestion
+// ---------------------------------------------------------------- home: one obvious action, then a few clear choices
 function ringSvg(frac, size = 64) {
   const r = size / 2 - 6, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
   return `<svg width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="var(--line)" stroke-width="6" fill="none"/>
@@ -249,38 +265,56 @@ function ringSvg(frac, size = 64) {
     stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - f)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
 }
 
+// the voice speaks the language being practised
+function syncVoiceLang(code = langs.langOf(store.s)) {
+  voice.lang = langs.LANGS[code]?.tag || 'en-US';
+  voice.pick(S().voiceURI);
+}
+
+function lastTalk() { const c = langs.langOf(store.s); return (store.s.sessions || []).filter(x => x.answers > 0 && (x.lines || []).length && (x.lang || 'en') === c).slice(-1)[0] || null; }
+
 function home() {
-  const p = store.s.profile, d = store.day(), mins = d.speakS / 60, due = store.dueMistakes().length;
+  const p = store.s.profile, due = store.dueMistakes().length, code = langs.langOf(store.s), L = langs.LANGS[code], en = code === 'en';
   const hr = new Date().getHours();
-  if (ctx.DATA.program && !p.goal) return program.goalPicker(ctx, () => go('home'));   // one-time, for people who joined before the plan
-  const sc = ctx.DATA.program ? program.sessionCard(ctx) : null;
+  if (en && ctx.DATA.program && !p.goal) return program.goalPicker(ctx, () => go('home'));   // one-time, for people who joined before the plan
+  const sc = en && ctx.DATA.program ? program.sessionCard(ctx) : null;
+  const tod = topicOfDay(), last = lastTalk();
   const qa = (id, icon, title, sub) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></button>`;
+  const topicCard = `<section class="card topiccard"><div class="eyebrow">Topic of the day</div>
+      <h2>${esc(tod.title)}</h2><p class="muted">${esc(tod.q)}</p>
+      <button class="btn ${sc ? 'soft' : 'primary big'}" id="talkt">🎙 Talk about this</button>
+      <div class="twin"><button class="btn small" id="rnd">🎲 Random topic</button><button class="btn small" id="free">💬 Free talk</button></div></section>`;
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((p.name || 'A').trim()[0].toUpperCase())}</div>
-      <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'} 👋</p><h1>${esc(p.name)}</h1></div>
+      <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
+      <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
     ${updateBanner()}
-    ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) + sc.html : `<button class="btn primary big" id="go">🎙 Talk with Ava</button>`}
-    <div class="sect">Quick start</div>
+    ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) + sc.html : ''}
+    ${topicCard}
+    ${last ? `<button class="li solo cont" id="cont"><span class="ic">🔁</span><span class="grow"><b>Continue: ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
+    <div class="sect">Practise</div>
     <div class="quick">
-      ${qa('free', '🎙', 'Free talk', 'Any topic, any time')}
-      ${qa('any', '🎯', 'Practise anything', 'Interview, call, viva…')}
-      ${qa('fld', '🧑‍💼', p.field ? p.field : 'Your field', p.field ? 'Real work situations' : 'Add your job or studies')}
-      ${qa('rev', '🔁', 'Fix my mistakes', due ? `${due} waiting for you` : 'All clear ✓')}</div>
-    <div class="sect">Your numbers <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>
-    <details class="card fold" id="hwfold"><summary><b>Extra homework</b> <span class="muted small">· optional</span></summary><div id="hwbox"></div></details>`;
+      ${qa('tp', '💬', 'Topics', 'Pick a subject')}
+      ${qa('cm', '🤝', 'Work talk', 'Real work calls')}
+      ${qa('any', '🎯', 'Any situation', 'You describe it')}
+      ${qa('rev', '🔁', 'My mistakes', due ? `${due} to practise` : 'All clear')}</div>
+    <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>`;
   bindUpdate($view);
   const $ = id => document.getElementById(id);
   if (sc) {
     program.bindSession(ctx, $view, sc);
     program.bindCando(ctx, $view, () => go('home'));
     program.bindPlanDone(ctx, $view, () => go('home'));
-  } else $('go').onclick = () => go('talk');
+  }
+  $('lang').onclick = () => langs.langPicker(ctx, () => { syncVoiceLang(); go('home'); });
+  $('talkt').onclick = () => talk({ topic: tod });
+  $('rnd').onclick = () => talk({ topic: randomTopic(tod.title) });
   $('free').onclick = () => go('talk');
+  if (last) $('cont').onclick = () => talk({ resume: last });
+  $('tp').onclick = () => more.topicsView(ctx, () => go('home'));
+  $('cm').onclick = () => more.workTalk(ctx, () => go('home'));
   $('any').onclick = () => more.anything(ctx, () => go('home'));
-  $('fld').onclick = () => more.fieldHub(ctx, () => go('home'));
   $('rev').onclick = () => (due ? practice() : go('practice'));
-  if (ctx.DATA.topics) { $('hwbox').innerHTML = hw.homeworkCard(ctx); hw.bindHomework(ctx, $('hwbox')); }
-  else $('hwfold').hidden = true;
   // live: numbers refresh every 30 s and when the app comes back to the front
   const tick = setInterval(() => { const el = document.getElementById('dash'); if (el) el.innerHTML = dashStats(); }, 30000);
   const vis = () => document.visibilityState === 'visible' && currentTab === 'home' && go('home');
@@ -302,14 +336,14 @@ function dashStats() {
   const ago = at => { const m = Math.round((Date.now() - new Date(at)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   return `<div class="kpis">
-      <div><span class="kv">${mins.toFixed(1)}<small>/${p.goalMin}</small></span><span class="kl">min today</span></div>
+      <div><span class="kv">${Math.floor(mins)}</span><span class="kl">of ${p.goalMin} min</span></div>
       <div><span class="kv">${d.answers}</span><span class="kl">${d.answers === 1 ? "answer" : "answers"}</span></div>
       <div><span class="kv">${acc == null ? '–' : acc + '<small>%</small>'}</span><span class="kl">correct</span></div>
       <div><span class="kv">${store.streak()}</span><span class="kl">day streak</span></div></div>
     <div class="goalline"><div style="width:${Math.min(100, (mins / p.goalMin) * 100)}%"></div></div>
     <div class="row" style="margin-top:16px"><b class="grow">This week</b><span class="muted small">${weekMin.toFixed(0)} min · ${Math.round((store.s.xp || 0))} XP</span></div>
     <div class="wk">${wk.map((m, i) => `<div class="wkc${days[i] === t ? ' now' : ''}"><div class="wkb"><div style="height:${Math.max(4, (m / max) * 100)}%" class="${m ? '' : 'z'}"></div></div><span>${W[new Date(days[i] + 'T12:00:00').getDay()][0]}</span></div>`).join('')}</div>
-    ${last ? `<div class="lastses"><span class="muted small">Last session · ${esc(ago(last.at))}</span><b>${esc(last.scenario || 'Free talk')}</b><span class="muted small">${(+last.minutes || 0).toFixed(1)} min · ${last.answers || 0} answer${last.answers === 1 ? "" : "s"} · ${(last.fixes || []).length} correction${(last.fixes || []).length === 1 ? "" : "s"} · ${fixedTotal} fixed in total</span></div>` : '<p class="muted small" style="margin:12px 0 0">Your numbers appear here after your first talk.</p>'}`;
+    ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))} · ${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed in total</p>` : '<p class="muted small" style="margin:12px 0 0">Your numbers appear here after your first talk.</p>'}`;
 }
 
 // ---------------------------------------------------------------- progress never lost: daily backup file on the phone
@@ -324,82 +358,131 @@ async function autoBackup(force = false) {
 }
 
 // ---------------------------------------------------------------- talk (live voice call — voice first, captions not chat)
+// opts: { mode, scenario, topic, resume (a saved conversation), opener }
 async function talk(opts = {}) {
   cleanup?.(); cleanup = null;
   ctx.setTab('talk');
   document.body.classList.add('incall');
+  const rec = opts.resume || null;
+  const code = rec?.lang && langs.LANGS[rec.lang] ? rec.lang : langs.langOf(store.s), L = langs.LANGS[code], en = code === 'en';
+  syncVoiceLang(code);
+  const scen = opts.scenario || rec?.sc || null;
+  let topic = opts.topic || rec?.topic || null;
+  const mode = opts.mode || rec?.mode || S().mode || 'partner';
+  const fixMode = S().fixMode || 'speak';
   $view.innerHTML = `<div class="call" id="callv">
-    <div class="topbar"><button class="chip" id="chip" aria-label="Change how Ava teaches"></button><span class="grow"></span>
+    <div class="topbar"><button class="chip" id="chip" aria-label="What this talk is about"></button><span class="grow"></span>
       <span class="calltime" id="ct">00:00</span>
+      ${scen ? '' : '<button class="iconbtn" id="newt" aria-label="Talk about a new topic">🎲</button>'}
       <button class="iconbtn" id="log" aria-label="Show the full conversation text">💬</button>
       <button class="iconbtn" id="type" aria-label="Type instead of speaking">⌨</button></div>
     <div class="feed" id="feed" hidden></div>
     <div class="caps" id="caps"><div class="cap-ava" id="capAva" role="button" tabindex="0" aria-label="Ava's last sentence, tap to repeat, slow down or translate"></div>
-      <div class="cap-me" id="capMe"></div><div class="cap-fix" id="capFix" hidden></div></div>
+      <div class="cap-me" id="capMe"></div><button class="cap-fix" id="capFix" hidden aria-label="Correction, tap to hear it"></button></div>
     <div class="sheet" id="sheet" hidden></div>
     <div class="stage"><button class="orb" id="orb" aria-label="Tap to pause, or to interrupt Ava">${svg('mic', 46)}</button>
       <div class="state" id="st" aria-live="polite">Starting…</div><div class="hint" id="hint"></div></div>
     <div class="typebar" id="tb" hidden><input id="ti" placeholder="Type your answer…" autocomplete="off" enterkeyhint="send"><button class="btn small primary" id="send">Send</button></div>
     <div class="callbar">
       <button class="cb" id="help"><span>💡</span>Help<small>Ideas</small></button>
-      <button class="cb" id="urdu"><span>🇵🇰</span>Urdu<small>Translate</small></button>
+      <button class="cb" id="urdu"><span>🌐</span>Urdu<small>${en ? 'Translate' : '→ ' + esc(L.short)}</small></button>
       <button class="cb" id="pause"><span id="pi">⏸</span>Pause<small>Hold</small></button>
-      <button class="cb end" id="end"><span>✕</span>End<small>Finish</small></button></div></div>`;
+      <button class="cb end" id="end"><span>✕</span>End<small>Save</small></button></div></div>`;
   const $ = id => document.getElementById(id);
   const feed = $('feed'), orb = $('orb'), st = $('st'), hint = $('hint'), capAva = $('capAva'), capMe = $('capMe'), capFix = $('capFix'), sheet = $('sheet');
-  const history = [];
-  let state = 'idle', paused = false, abort = null, alive = true, showLog = false;
-  const session = { speakS: 0, answers: 0, mistakes: 0, lines: [], fixes: [], wpmSum: 0, wpmN: 0,
-    scenario: opts.scenario?.title || null, mode: opts.mode || null, t0: Date.now() };
+  let state = 'idle', paused = false, abort = null, alive = true, showLog = false, memoryDone = false;
+  const session = {
+    id: rec?.id || 's' + Date.now().toString(36), startedAt: rec?.at || new Date().toISOString(), t0: Date.now(),
+    speakS: rec ? (rec.speakS ?? (+rec.minutes || 0) * 60) : 0, answers: rec?.answers || 0, mistakes: rec?.mistakes || 0,
+    lines: rec ? [...(rec.lines || [])] : [], fixes: rec ? [...(rec.fixes || [])] : [], wpmSum: rec?.wpmSum || 0, wpmN: rec?.wpmN || 0,
+    scenario: scen?.title || null, sc: scen ? { title: scen.title, icon: scen.icon, role: scen.role, goal: scen.goal, opener: scen.opener } : null,
+    topic, lang: code, mode };
+  // what Ava remembers of this talk (the last lines of a resumed one too)
+  const history = session.lines.slice(-12).map(l => l.who === 'me' ? { role: 'user', content: `<learner>${safeTag(l.text)}</learner>` } : { role: 'assistant', content: l.text });
   const focus = store.categoryCounts()[0]?.[0];
+  const level = () => (code === store.lang ? store.level() : langs.langLevel(store.s, code));
+  const sysPrompt = () => [systemPrompt({ name: store.s.profile.name, focus, mode, scenario: scen, level: level(), field: store.s.profile.field, lang: L.name, topic }),
+    feat.memoryPrompt(ctx)].filter(Boolean).join('\n');
+  const sttOpts = en ? { prompt: STT_PROMPT } : { language: code };
+  const persist = () => { if (session.answers) feat.saveSession(ctx, session); };
   voice.rate = S().rate; voice.pick(S().voiceURI);
-  $('chip').textContent = (opts.scenario ? `${opts.scenario.icon} ${opts.scenario.title}` : (MODES[opts.mode] || MODES.partner).title) + (opts.scenario ? '' : ' ▾');
-  $('chip').onclick = () => { if (opts.scenario) return; cleanup?.(); cleanup = null; more.talkStart(ctx, true); };
+  const setChip = () => {
+    $('chip').textContent = (en ? '' : L.short + ' · ') + (scen ? `${scen.icon || ''} ${scen.title}` : topic ? topic.title : (MODES[mode] || MODES.partner).title);
+  };
+  setChip();
+  $('chip').onclick = () => { if (scen || topic) return card(`<b>${esc(scen ? scen.title : topic.title)}</b><br><span class="muted small">${esc(scen ? scen.goal : topic.q)}</span>`); cleanup?.(); cleanup = null; more.talkStart(ctx, true); };
 
   const scroll = () => (feed.scrollTop = feed.scrollHeight);
+  const setAva = (d, text) => { d.textContent = text; d.dataset.full = text; capAva.textContent = text; capAva.dataset.full = text; };
   const bubble = (who, text) => {
     const d = document.createElement('div'); d.className = `msg ${who}`; d.textContent = text; feed.appendChild(d); scroll();
-    if (who === 'ava') { d.onclick = () => avaActions(d); capAva.textContent = text; capAva.dataset.full = text; capFix.hidden = true; }
+    if (who === 'ava') { d.onclick = () => avaActions(d); setAva(d, text); capFix.hidden = true; }
     else { capMe.textContent = text ? `You: ${text}` : ''; }
     return d;
   };
+  // a resumed talk shows what was said before
+  for (const l of session.lines) { const d = document.createElement('div'); d.className = `msg ${l.who === 'me' ? 'me' : 'ava'} old`; d.textContent = l.text; feed.appendChild(d); }
   const card = html => { sheet.innerHTML = `<button class="x" aria-label="Close">✕</button>${html}`; sheet.hidden = false; sheet.querySelector('.x').onclick = () => (sheet.hidden = true); return sheet; };
   const STATES = {
     listening: ['Listening…', 'Speak now. Pause when you are done.'],
     hearing: ['Hearing you…', 'Keep going. Pause when you finish.'],
-    thinking: ['Thinking…', 'Soch rahi hoon…'],
-    speaking: ['Ava is speaking', S().headphones ? 'Start talking to interrupt' : 'Tap the button to interrupt'],
+    thinking: ['Thinking…', ''],
+    speaking: ['Ava is speaking', S().headphones ? 'Start talking to interrupt' : 'Tap the circle to interrupt'],
   };
   const setState = (s, text, h) => { state = s; orb.className = 'orb ' + (paused ? 'paused' : s); st.textContent = text || STATES[s]?.[0] || ''; hint.textContent = h ?? STATES[s]?.[1] ?? ''; };
   const listen = () => {
     if (!alive) return;
-    if (paused) return setState('idle', 'Paused', 'Continue: tap the circle');
+    if (paused) return setState('idle', 'Paused', 'Tap the circle to continue');
     setState('listening');
     if (mic) { mic.onEnd = onUtterance; mic.setPause(S().pauseMs); mic.setMax(90); setTimeout(() => alive && state === 'listening' && mic.listen(), 200); }
   };
   const lastQuestion = () => history.filter(h => h.role === 'assistant').slice(-1)[0]?.content || '';
+  const sayAva = t => voice.say(speakable(t));
 
-  // tap what Ava said: repeat, slow, Urdu
+  // tap what Ava said: repeat, slow, meaning
   function avaActions(d) {
     if (d.nextElementSibling?.classList.contains('acts')) { d.nextElementSibling.remove(); return; }
     const text = d.dataset.full || d.textContent;
     if (!text) return;
     const row = document.createElement('div'); row.className = 'acts';
-    row.innerHTML = '<button data-a="re">🔁 Repeat</button><button data-a="slow">🐢 Slow</button><button data-a="ur">🌐 Urdu</button><div class="tr small"></div>';
+    row.innerHTML = `<button data-a="re">🔁 Repeat</button><button data-a="slow">🐢 Slow</button><button data-a="ur">🌐 ${en ? 'Urdu' : 'Meaning'}</button><div class="tr small"></div>`;
     d.after(row);
     row.onclick = async e => {
-      const a = e.target.dataset.a; if (!a) return;
+      const a = e.target.closest('button')?.dataset.a; if (!a) return;
       mic?.mute();
-      if (a === 're' || a === 'slow') { voice.stop(); const r = voice.rate; voice.rate = a === 'slow' ? 0.75 : S().rate; voice.say(text); setState('speaking'); setTimeout(() => (voice.rate = r), 50); }
+      if (a === 're' || a === 'slow') { voice.stop(); const r = voice.rate; voice.rate = a === 'slow' ? 0.7 : S().rate; sayAva(text); setState('speaking'); setTimeout(() => (voice.rate = r), 50); }
       if (a === 'ur') {
         const tr = row.querySelector('.tr'); tr.textContent = 'Translating…';
-        try { const u = await feat.toUrdu(ctx, text); tr.innerHTML = `${esc(u.roman)}<br><span dir="rtl" lang="ur">${esc(u.urdu)}</span>`; }
-        catch (err) { tr.textContent = err.message; }
+        try {
+          const u = await feat.toUrdu(ctx, text, L.name);
+          tr.innerHTML = en ? `${esc(u.roman)}<br><span dir="rtl" lang="ur">${esc(u.urdu)}</span>` : `${esc(u.english)}<br><span class="muted">${esc(u.roman)}</span>`;
+        } catch (err) { tr.textContent = err.message; }
         if (state !== 'speaking') listen();
       }
     };
   }
   capAva.onclick = () => avaActions(capAva);
+  capFix.onclick = () => { if (capFix.dataset.say) { voice.stop(); mic?.mute(); voice.say(capFix.dataset.say); setState('speaking'); } };
+
+  // Ava speaks a line she writes herself (opening a talk, coming back to one, a new topic)
+  async function aiLine(instruction) {
+    setState('thinking', 'Ava is getting ready…', '');
+    const ava = bubble('ava', '');
+    abort = new AbortController();
+    let buf = '';
+    voice.onStart = () => alive && setState('speaking');
+    try {
+      const full = await api().chatStream([{ role: 'system', content: sysPrompt() }, ...history.slice(-12), { role: 'user', content: instruction }],
+        { temperature: 0.7, maxTokens: 160, signal: abort.signal,
+          onDelta: (d, all) => { setAva(ava, all); scroll(); buf += d; const [done, rest] = splitSentences(buf); buf = rest; done.forEach(sayAva); } });
+      if (buf.trim()) sayAva(buf);
+      history.push({ role: 'assistant', content: full.trim() }); session.lines.push({ who: 'ava', text: full.trim() });
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      setAva(ava, 'Sorry, I could not connect. Tap the circle and say hello.'); fail(e);
+    }
+    if (!voice.busy || !voice.synth) listen();
+  }
 
   async function respond(text, speechMs, words) {
     setState('thinking');
@@ -417,47 +500,47 @@ async function talk(opts = {}) {
     feat.addXp(ctx, 2 + speechMs / 10000, 'answer');
     const q = lastQuestion();
     history.push({ role: 'user', content: `<learner>${safeTag(text)}</learner>` });
-    const sys = [systemPrompt({ name: store.s.profile.name, focus, mode: opts.mode, scenario: opts.scenario, level: store.level(), field: store.s.profile.field }),
-      feat.memoryPrompt(ctx)].filter(Boolean).join('\n');
-    const msgs = [{ role: 'system', content: sys }, ...history.slice(-12)];
+    const msgs = [{ role: 'system', content: sysPrompt() }, ...history.slice(-12)];
     const a = api();
     abort = new AbortController();
-    // 1) verified correction (AI proposes, code checks) — spoken first if it arrives quickly
+    // 1) instant, verified correction (AI proposes, code checks): spoken before Ava's reply when it is ready in time
     let fixSpoken = false;
-    const checkP = checkAnswer(a, null, text, q).then(r => {
+    const checkP = checkAnswer(a, null, text, q, [], L.name).then(r => {
       if (!alive || !r.mistakes.length) return;
-      store.addMistakes(turn, r.mistakes); session.mistakes += r.mistakes.length; session.fixes.push(...r.mistakes);
+      store.addMistakes(turn, r.mistakes.map(m => ({ ...m, lang: code }))); session.mistakes += r.mistakes.length; session.fixes.push(...r.mistakes);
       const best = stripFillers(r.mistakes[0].corrected || r.mistakes[0].correct);
+      const why = r.mistakes.map(m => `<span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span>`).join('<br>');
       const fx = document.createElement('div'); fx.className = 'fix';
-      fx.innerHTML = `✎ Better: ${esc(best)}<span class="why">${esc(r.mistakes.map(m => `${m.original} → ${m.correct}`).join(' · '))}</span>`;
+      fx.innerHTML = `Better: ${esc(best)}<span class="why">${why}${r.mistakes[0].explanation ? '<br>' + esc(r.mistakes[0].explanation) : ''}</span>`;
       me.after(fx); scroll();
-      capFix.innerHTML = `✎ <b>Better:</b> ${esc(best)}`; capFix.hidden = false;
-      if (!fixSpoken) { fixSpoken = true; voice.say(`Quick fix: ${best}`, true); }
+      capFix.innerHTML = `<span class="fixlbl">Say it like this</span><b>${esc(best)}</b><span class="why">${why}</span>`; capFix.dataset.say = best; capFix.hidden = false;
+      if (!fixSpoken && fixMode === 'speak') { fixSpoken = true; voice.say(en ? `Better: ${best}` : best, true); }
     }).catch(() => {});
     // 2) the reply, streamed and spoken sentence by sentence
     const ava = bubble('ava', '');
     let buf = '', queued = [], released = false;
-    const release = () => { if (released) return; released = true; fixSpoken = true; queued.forEach(s => voice.say(s)); queued = []; };
-    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, 600))]).then(release);
+    const release = () => { if (released) return; released = true; fixSpoken = true; queued.forEach(sayAva); queued = []; };
+    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, 1500))]).then(release);
     voice.onStart = () => alive && setState('speaking');
     try {
       const full = await a.chatStream(msgs, { temperature: 0.7, maxTokens: 160, signal: abort.signal,
         onDelta: (d, all) => {
-          ava.textContent = all; ava.dataset.full = all; capAva.textContent = all; capAva.dataset.full = all; scroll(); buf += d;
+          setAva(ava, all); scroll(); buf += d;
           const [done, rest] = splitSentences(buf); buf = rest;
-          for (const s of done) released ? voice.say(s) : queued.push(s);
+          for (const s of done) released ? sayAva(s) : queued.push(s);
         } });
-      if (buf.trim()) released ? voice.say(buf) : queued.push(buf);
+      if (buf.trim()) released ? sayAva(buf) : queued.push(buf);
       history.push({ role: 'assistant', content: full.trim() });
       session.lines.push({ who: 'ava', text: full.trim() });
       turn.reply = full.trim(); store.save();
     } catch (e) {
       if (e.name !== 'AbortError') {
-        ava.textContent = capAva.textContent = 'Sorry, I could not answer that. Please say it again.';
+        setAva(ava, 'Sorry, I could not answer that. Please say it again.');
         fail(e, () => respond(text, 0, null));
       }
     }
     await gate;
+    persist();   // saved after every answer
     if (!voice.busy) listen();
     else if (S().headphones && mic) setTimeout(() => alive && mic.listen(), 300);  // voice barge-in only with headphones
   }
@@ -469,43 +552,43 @@ async function talk(opts = {}) {
     if (voice.busy) voice.stop();
     setState('thinking', 'Writing down…', '');
     try {
-      const t = await api().transcribe(r.audio, { prompt: STT_PROMPT });
+      const t = await api().transcribe(r.audio, sttOpts);
       if (!t.text || t.noSpeech || normWords(t.text).length === 0) { hint.textContent = ''; toast('I didn\'t catch that, say it again'); return listen(); }
       await respond(t.text, r.speechMs, t.words);
     } catch (e) { fail(e); listen(); }
   }
 
-  // 💡 Help me answer
+  // Help: example answers for Ava's last question
   $('help').onclick = async () => {
     if (state === 'thinking') return;
     voice.stop(); mic?.mute(); setState('thinking', 'Finding ideas…', '');
     try {
-      const h = await feat.hints(ctx, lastQuestion(), store.level());
-      const c = card(`<b>💡 You could say…</b>${h.answers.map(x => `<button class="say">🔊 ${esc(x)}</button>`).join('')}
+      const h = await feat.hints(ctx, lastQuestion(), level(), L.name);
+      const c = card(`<b>You could say…</b>${h.answers.map(x => `<button class="say">🔊 ${esc(x)}</button>`).join('')}
         <div class="muted small" style="margin-top:6px">Phrases: ${h.phrases.map(esc).join(' · ')}</div><div class="muted small">Now say it in your own words</div>`);
       c.querySelectorAll('.say').forEach((b, i) => (b.onclick = () => { voice.stop(); voice.say(h.answers[i]); }));
     } catch (e) { fail(e); }
     listen();
   };
 
-  // 🇵🇰 Say it in Urdu → hear the English → say it yourself
+  // Say it in Urdu (or English) → hear it in the language you are learning → say it yourself
   $('urdu').onclick = async () => {
     if (state === 'thinking') return;
-    if (!mic) return toast('Microphone needed for this');
+    if (!mic) return toast('The microphone is needed for this');
     voice.stop();
-    setState('hearing', 'Say it in Urdu…', 'Say what you mean in Urdu, then pause');
+    setState('hearing', 'Say it in Urdu…', en ? 'Say what you mean in Urdu, then pause' : `Say it in Urdu or English, then pause`);
     mic.setPause(1500); mic.setMax(30);
     mic.onEnd = async r => {
       mic.onEnd = onUtterance;
       setState('thinking', 'Translating…', '');
       try {
         const t = await api().transcribe(r.audio, {});
-        const en = t.text ? await feat.urduToEnglish(ctx, t.text) : '';
-        if (en) {
-          const c = card(`<b>🇵🇰 → 🇬🇧 Say this</b><button class="say">🔊 ${esc(en)}</button><div class="muted small">You said: ${esc(t.text)}</div>`);
-          c.querySelector('.say').onclick = () => { voice.stop(); voice.say(en); };
+        const tr = t.text ? await feat.urduToEnglish(ctx, t.text, L.name) : '';
+        if (tr) {
+          const c = card(`<b>Say this in ${esc(L.name)}</b><button class="say">🔊 ${esc(tr)}</button><div class="muted small">You said: ${esc(t.text)}</div>`);
+          c.querySelector('.say').onclick = () => { voice.stop(); voice.say(tr); };
           voice.onStart = () => alive && setState('speaking');
-          voice.say(`Try saying: ${en}`);
+          voice.say(en ? `Try saying: ${tr}` : tr);
           return;   // onIdle → listen for the learner's attempt
         }
         toast('I didn\'t catch that');
@@ -513,6 +596,19 @@ async function talk(opts = {}) {
       listen();
     };
     mic.listen();
+  };
+
+  // a new random topic, any time
+  if ($('newt')) $('newt').onclick = () => {
+    if (state === 'thinking') return;
+    voice.stop(); abort?.abort(); mic?.mute();
+    topic = randomTopic(topic?.title); session.topic = topic; setChip();
+    if (en) {
+      const line = `Okay, new topic: ${topic.title.toLowerCase()}. ${topic.q}`;
+      bubble('ava', line); history.push({ role: 'assistant', content: line }); session.lines.push({ who: 'ava', text: line });
+      voice.onStart = () => alive && setState('speaking'); voice.say(line);
+      if (!voice.synth) listen();
+    } else aiLine(openerPrompt({ lang: L.name, question: topic.q, again: true }));
   };
 
   $('log').onclick = () => {
@@ -525,40 +621,55 @@ async function talk(opts = {}) {
   orb.onclick = () => {
     if (state === 'speaking' || voice.busy) { voice.stop(); abort?.abort(); return listen(); }
     paused = !paused; $('pi').textContent = paused ? '▶' : '⏸';
-    if (paused) { mic?.mute(); setState('idle', 'Paused', 'Continue: tap the circle'); } else listen();
+    if (paused) { mic?.mute(); setState('idle', 'Paused', 'Tap the circle to continue'); } else listen();
   };
   $('pause').onclick = () => orb.onclick();
   $('type').onclick = () => { const tb = $('tb'); tb.hidden = !tb.hidden; $('type').classList.toggle('on', !tb.hidden); if (!tb.hidden) $('ti').focus(); };
   const sendTyped = () => { const i = $('ti'); const v = i.value.trim(); if (!v || state === 'thinking') return; i.value = ''; voice.stop(); mic?.mute(); respond(v, 0, null); };
   $('send').onclick = sendTyped;
   $('ti').onkeydown = e => e.key === 'Enter' && sendTyped();
+  const remember = () => {
+    if (memoryDone) return; memoryDone = true;
+    const mine = session.lines.filter(l => l.who === 'me').map(l => l.text);
+    if (mine.length >= 2) feat.updateMemory(ctx, mine);
+  };
   $('end').onclick = () => {
+    const had = session.answers;
     cleanup?.(); cleanup = null;
-    if (!session.answers) return go('home');
-    const rec = feat.saveSession(ctx, session);
+    if (!had) return go('home');
+    const r = feat.saveSession(ctx, session);
     feat.addXp(ctx, 10, 'session');
     autoBackup(true);
-    feat.updateMemory(ctx, session.lines.filter(l => l.who === 'me').map(l => l.text));
-    more.afterSession(ctx, session, () => feat.reportView(ctx, rec, {
-      onPractise: rec.fixes.length ? () => practice(true) : null, onHome: () => go('home') }));
+    more.afterSession(ctx, session, () => feat.reportView(ctx, r, {
+      onPractise: r.fixes.length ? () => practice(true) : null, onHome: () => go('home') }));
   };
 
-  cleanup = () => { alive = false; document.body.classList.remove('incall'); clearInterval(tick); abort?.abort(); voice.stop(); voice.onIdle = voice.onStart = null; if (mic) { mic.mute(); mic.onEnd = mic.onStart = mic.onLevel = null; } };
+  // leaving the call any way (End, back button, another tab) keeps the conversation
+  cleanup = () => {
+    if (alive) { persist(); remember(); }
+    alive = false; document.body.classList.remove('incall'); clearInterval(tick); abort?.abort(); voice.stop(); voice.onIdle = voice.onStart = null;
+    if (mic) { mic.mute(); mic.onEnd = mic.onStart = mic.onLevel = null; }
+  };
 
   try { await ensureMic(); } catch (e) { toast(e.message, 7000); $('tb').hidden = false; }
+  if (!alive) return;
   if (mic) {
     mic.onStart = () => { if (state === 'speaking' && S().headphones) { voice.stop(); abort?.abort(); } if (state !== 'thinking' && st.textContent !== 'Say it in Urdu…') setState('hearing'); };
     mic.onEnd = onUtterance;
     mic.onLevel = lv => { if (state === 'listening' || state === 'hearing') orb.style.transform = `scale(${1 + Math.min(0.35, lv * 6)})`; else orb.style.transform = ''; };
   }
-  if (opts.scenario) card(`<b>${esc(opts.scenario.icon)} ${esc(opts.scenario.title)}</b><br><span class="muted small">${esc(opts.scenario.goal)}</span>`);
-  const remembered = (store.s.memory || []).length && !opts.scenario;
-  const opener = opts.scenario?.opener || opts.opener || (remembered
-    ? `Hi ${store.s.profile.name}, good to talk again! What's new since last time?`
-    : `Hi ${store.s.profile.name}! ${['How was your day so far?', 'What did you do this morning?', 'What are your plans for this weekend?', 'Tell me about your work or studies.'][new Date().getDate() % 4]}`);
+  if (scen) card(`<b>${esc(scen.title)}</b><br><span class="muted small">${esc(scen.goal)}</span>`);
+  else if (topic && !rec) card(`<b>Topic: ${esc(topic.title)}</b><br><span class="muted small">Tap 🎲 any time for a new topic.</span>`);
+  voice.onStart = () => alive && setState('speaking');
+  if (rec) return aiLine(openerPrompt({ lang: L.name, resume: true }));
+  if (!en) return aiLine(openerPrompt({ lang: L.name, question: scen ? '' : topic?.q || '', line: scen?.opener || '' }));
+  const name = store.s.profile.name;
+  const remembered = (store.s.memory || []).length && !scen && !topic;
+  const opener = scen?.opener || opts.opener || (topic ? `Hi ${name}! Today let's talk about ${topic.title.toLowerCase()}. ${topic.q}` : remembered
+    ? `Hi ${name}, good to talk again! What's new since last time?`
+    : `Hi ${name}! ${['How was your day so far?', 'What did you do this morning?', 'What are your plans for this weekend?', 'Tell me about your work or studies.'][new Date().getDate() % 4]}`);
   bubble('ava', opener);
   history.push({ role: 'assistant', content: opener }); session.lines.push({ who: 'ava', text: opener });
-  voice.onStart = () => alive && setState('speaking');
   voice.say(opener);
   if (!voice.synth) listen();
 }
@@ -566,15 +677,15 @@ async function talk(opts = {}) {
 // ---------------------------------------------------------------- practice (6-part cards)
 function practice(fromSession = false) {
   [...$tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.tab === 'practice'));
-  const items = fromSession ? store.s.mistakes.filter(m => !m.fixed && m.repeatOk === null).slice(-5) : store.dueMistakes();
+  const items = fromSession ? store.s.mistakes.filter(m => !m.fixed && m.repeatOk === null && store.mine(m)).slice(-5) : store.dueMistakes();
   if (!items.length) {
-    const recent = store.s.mistakes.slice(-20).reverse();
-    $view.innerHTML = `<h1>Practice</h1><div class="card"><p>Nothing due right now.</p><p class="muted small">Talk with Ava to find mistakes; each one comes back for practice on a schedule.</p>
-      <button class="btn primary" id="t">Talk with Ava</button><button class="btn" id="qf">⚡ Quick-fire drill</button><button class="btn" id="ue">🔄 Urdu → English drill</button></div>
-      ${recent.length ? `<h2>Recent corrections</h2>${recent.map(m => `<div class="card"><div class="strike">${esc(m.original)}</div><div class="good">${esc(m.correct)}</div><div class="muted small">${esc((RULES[m.category] || RULES.other).title)} · next practice ${m.fixed ? 'done ✓' : esc(m.due)}</div></div>`).join('')}` : ''}`;
+    const recent = store.s.mistakes.filter(m => store.mine(m)).slice(-20).reverse();
+    $view.innerHTML = `<h1>My mistakes</h1><div class="card"><p>Nothing to practise right now.</p><p class="muted small">Talk with Ava to find mistakes; each one comes back for practice on a schedule.</p>
+      <button class="btn primary" id="t">Talk with Ava</button>${store.lang === 'en' ? '<button class="btn" id="qf">⚡ Quick-fire drill</button><button class="btn" id="ue">🔄 Urdu → English drill</button>' : ''}</div>
+      ${recent.length ? `<h2>Recent corrections</h2>${recent.map(m => `<div class="card"><div class="strike">${esc(m.original)}</div><div class="good">${esc(m.correct)}</div><div class="muted small">${esc(store.lang === 'en' ? (RULES[m.category] || RULES.other).title : m.explanation || '')} · next practice ${m.fixed ? 'done ✓' : esc(m.due)}</div></div>`).join('')}` : ''}`;
     document.getElementById('t').onclick = () => go('talk');
-    document.getElementById('qf').onclick = () => quickFire();
-    document.getElementById('ue').onclick = () => urduDrill();
+    document.getElementById('qf')?.addEventListener('click', () => quickFire());
+    document.getElementById('ue')?.addEventListener('click', () => urduDrill());
     return;
   }
   let i = 0;
@@ -584,15 +695,16 @@ function practice(fromSession = false) {
       $view.innerHTML = `<h1>Done ✓</h1><div class="card"><p>You practised ${items.length} correction${items.length > 1 ? 's' : ''}.</p><button class="btn primary" id="h">Home</button></div>`;
       document.getElementById('h').onclick = () => go('home'); return;
     }
-    const m = items[i], rule = RULES[m.category] || RULES.other;
+    const m = items[i], rule = store.lang === 'en' ? RULES[m.category] || RULES.other
+      : { title: String(m.category || 'other').replace(/_/g, ' '), rule: m.explanation || 'Say the corrected sentence.', example: m.correct, urdu: '' };
     const target = stripFillers(m.corrected || m.correct);
     const req = fixWords(m.original, m.correct);
     $view.innerHTML = `<p class="muted">Correction ${i + 1} of ${items.length} · <span class="pill">${esc(rule.title)}</span></p>
       <div class="card"><div class="lbl2">1 · You said</div><div class="big">${esc(stripFillers(m.source || m.original))}</div>
-      <div class="lbl2">2 · Correct</div><div><span class="strike">${esc(m.original)}</span> → <span class="good">${esc(m.correct)}</span></div>
+      <div class="lbl2">2 · Correct</div><div><span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span></div>
       <div class="lbl2">3 · Say it like this</div><div class="big">${esc(target)}</div>
       <div class="lbl2">4 · Why</div><div>${esc(rule.rule)}</div>${m.explanation ? `<div class="muted small">${esc(m.explanation)}</div>` : ''}
-      <details style="margin-top:8px"><summary class="muted small">Explain in Urdu</summary><p class="small">${esc(rule.urdu)}</p></details>
+      ${rule.urdu ? `<details style="margin-top:8px"><summary class="muted small">Explain in Urdu</summary><p class="small">${esc(rule.urdu)}</p></details>` : ''}
       <button class="btn small" id="listen" style="margin-top:10px">🔊 Listen</button></div>
       <div class="card"><div class="lbl2">5 · Repeat the sentence above</div><div class="state" id="rs">Tap and speak</div><div id="rr" class="small"></div>
         <button class="btn primary" id="rep">🎙 Say it</button><button class="btn ghost" id="rskip">Skip</button></div>
@@ -613,7 +725,7 @@ function practice(fromSession = false) {
       mic.setPause(1300); mic.setMax(maxS);
       mic.onStart = () => (stEl.textContent = 'Hearing you…');
       mic.onEnd = async r => { stEl.textContent = 'Checking…';
-        try { const t = await api().transcribe(r.audio, { model: S().sttModel, language: 'en' }); await onText(t.text); }
+        try { const t = await api().transcribe(r.audio, { model: S().sttModel, language: store.lang }); await onText(t.text); }
         catch (e) { toast(e.message, 4000); } res(); };
       mic.listen();
       cleanup = () => { mic.mute(); mic.onEnd = mic.onStart = null; };
@@ -744,7 +856,7 @@ function progress() {
   const total = store.s.mistakes.length, fixed = store.s.mistakes.filter(m => m.fixed).length;
   const totalMin = Object.values(store.s.days).reduce((a, d) => a + d.speakS, 0) / 60;
   const has = mins.some(m => m > 0);
-  $view.innerHTML = `<h1>Progress</h1>${ctx.DATA.program ? program.journeyCard(ctx) : ''}
+  $view.innerHTML = `<h1>Progress</h1>${ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
     <div class="grid2"><div class="card"><div class="muted small">Total speaking</div><div class="stat">${totalMin.toFixed(0)} min</div></div>
     <div class="card"><div class="muted small">Streak</div><div class="stat">${store.streak()} 🔥</div></div></div>
     <div class="card"><h2>Minutes spoken, last 14 days</h2>${has ? `<div class="bars">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
@@ -763,12 +875,14 @@ function progress() {
 
 // ---------------------------------------------------------------- settings
 function settings() {
-  const s = S(), pr = store.s.profile, vs = isNative ? voice.voices() : Voice.voices();
+  syncVoiceLang();
+  const s = S(), pr = store.s.profile, vs = voice.voices(), code = langs.langOf(store.s), Lg = langs.LANGS[code];
   const row = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
   const P = program, lv = P.LEVELS[pr.startLevel] || P.LEVELS.B1, gl = P.GOALS[pr.goal] || P.GOALS.daily, pc = P.PACES[pr.pace] || P.PACES.standard;
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((pr.name || 'A').trim()[0].toUpperCase())}</div>
-      <div class="grow"><h1>${esc(pr.name)}</h1><p class="muted">${esc(lv.title)} · ${store.s.xp || 0} XP · 🔥 ${store.streak()}</p></div></header>
-    ${ctx.DATA.program ? `<div class="sect">My plan</div><div class="list">
+      <div class="grow"><h1>${esc(pr.name)}</h1><p class="muted">${esc(code === 'en' ? lv.title : Lg.name)} · ${store.s.xp || 0} XP · ${store.streak()} day streak</p></div></header>
+    <div class="sect">Language</div><div class="list">${row('slang', '🌐', `Speaking: ${Lg.name}`, 'Choose from 12 languages')}${code !== 'en' ? row('slvl2', '🎯', `Level: ${langs.langLevel(store.s, code)}`, 'How Ava speaks to you') : ''}</div>
+    ${ctx.DATA.program && code === 'en' ? `<div class="sect">My English plan</div><div class="list">
       ${row('slvl', lv.icon, `Level: ${lv.title}`, 'How Ava speaks to you')}
       ${row('sgoal', gl.icon, `Goal: ${gl.title}`, 'Your role-plays follow this')}
       ${row('sfield', '🧑‍💼', pr.field ? `Field: ${pr.field}` : 'Add your field or job', 'Any profession or subject')}
@@ -777,6 +891,8 @@ function settings() {
       ${row('sroad', '🗺', 'Roadmap', 'Repeat or jump to any week')}</div>` : ''}
     <div class="sect">Look</div>
     <div class="seg" id="theme">${[['light', '☀️ Light'], ['dark', '🌙 Dark'], ['auto', '📱 Phone']].map(([k, l]) => `<button data-v="${k}" class="${(s.theme || 'light') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="sect">Corrections while talking</div>
+    <div class="seg" id="fixm">${[['speak', 'Say + show', 'Ava says it at once'], ['show', 'Show only', 'On screen, no voice']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.fixMode || 'speak') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
     <div class="sect">Profile & voice</div>
     <div class="card"><label for="nm" style="margin-top:0">Name</label><input id="nm" value="${esc(pr.name)}">
       <label for="goal">Daily speaking goal (minutes)</label><input id="goal" type="number" inputmode="numeric" min="5" max="120" value="${pr.goalMin}">
@@ -809,6 +925,12 @@ function settings() {
       <label class="btn">♻ Restore from a backup file<input type="file" id="imp" accept="application/json,.json" hidden></label>
       <button class="btn ghost" id="wipe" style="color:var(--bad)">Delete everything</button></div>`;
   const $ = id => document.getElementById(id);
+  $('slang').onclick = () => langs.langPicker(ctx, () => go('settings'));
+  if ($('slvl2')) $('slvl2').onclick = () => langs.levelPick(ctx, code, () => go('settings'), () => go('settings'));
+  $view.querySelectorAll('#fixm button').forEach(b => (b.onclick = () => {
+    s.fixMode = b.dataset.v; store.save();
+    $view.querySelectorAll('#fixm button').forEach(x => x.classList.toggle('on', x === b));
+  }));
   if ($('sgoal')) {
     $('slvl').onclick = () => P.levelPicker(ctx, () => go('settings'));
     $('sgoal').onclick = () => P.goalPicker(ctx, () => go('settings'));
@@ -825,7 +947,7 @@ function settings() {
   const shareText = `Practise speaking English with Ava. Talk out loud, get corrections, and follow a plan that fits your level and your work. Free for Android: ${APK_URL}`;
   $('wa').onclick = () => { location.href = 'https://wa.me/?text=' + encodeURIComponent(shareText); };
   $('cpl').onclick = async () => { try { await navigator.clipboard.writeText(APK_URL); toast('Link copied ✓'); } catch { toast(APK_URL, 8000); } };
-  $('tv').onclick = () => { voice.stop(); voice.rate = +$('rate').value; voice.pick($('voice').value); voice.say('Hi! This is how I will sound when we talk.'); };
+  $('tv').onclick = () => { voice.stop(); voice.rate = +$('rate').value; voice.pick($('voice').value); voice.say(code === 'en' ? 'Hi! This is how I will sound when we talk.' : SAMPLE[code] || 'Hello!'); };
   $('save').onclick = async () => {
     pr.name = $('nm').value.trim().slice(0, 40) || pr.name;
     pr.goalMin = Math.max(5, Math.min(120, +$('goal').value || 20));

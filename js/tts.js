@@ -15,17 +15,21 @@ export class Voice {
     this.rate = 1;
     this.onIdle = null;
     this.onStart = null;
+    this.lang = 'en-US';      // language Ava speaks (BCP-47); voices are filtered to it
   }
 
-  static voices() {
-    return (window.speechSynthesis?.getVoices() || []).filter(v => /^en(-|_|$)/i.test(v.lang));
+  static voices(tag = 'en-US') {
+    const base = tag.slice(0, 2).toLowerCase();
+    return (window.speechSynthesis?.getVoices() || []).filter(v => v.lang.replace('_', '-').toLowerCase().split('-')[0] === base);
   }
+  voices() { return Voice.voices(this.lang); }
 
   pick(uri) {
-    const vs = Voice.voices();
+    const vs = Voice.voices(this.lang), tag = this.lang.toLowerCase();
     this.voice = vs.find(v => v.voiceURI === uri) ||
+      vs.find(v => v.lang.replace('_', '-').toLowerCase() === tag && /natural|neural|google|samantha|aria|jenny/i.test(v.name)) ||
       vs.find(v => /natural|neural|google us english|samantha|aria|jenny/i.test(v.name)) ||
-      vs.find(v => /en-US/i.test(v.lang)) || vs[0] || null;
+      vs.find(v => v.lang.replace('_', '-').toLowerCase() === tag) || vs[0] || null;
     return this.voice;
   }
 
@@ -43,7 +47,7 @@ export class Voice {
     this.speaking = true;
     const u = new SpeechSynthesisUtterance(text);
     if (this.voice) u.voice = this.voice;
-    u.lang = this.voice?.lang || 'en-US';
+    u.lang = this.voice?.lang || this.lang;
     u.rate = this.rate;
     let started = false;
     u.onstart = () => { started = true; this.onStart?.(text); };

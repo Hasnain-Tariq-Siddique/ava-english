@@ -7,28 +7,30 @@ import { plugin } from './native.js';
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- AI helpers (short, cheap calls)
-export async function hints(ctx, question, level) {
+export async function hints(ctx, question, level, lang = 'English') {
   const j = await ctx.api().chatJson([
-    { role: 'system', content: 'You help an English learner (first language Urdu) answer a question out loud. Return JSON only: {"answers":["two short natural example answers at the learner\'s level, max 20 words each"],"phrases":["three useful phrases to start or build an answer"]}' },
+    { role: 'system', content: `You help a learner of ${lang} (first language probably Urdu) answer a question out loud. Write the answers and phrases in ${lang}. Return JSON only: {"answers":["two short natural example answers at the learner's level, max 20 words each"],"phrases":["three useful phrases to start or build an answer"]}` },
     { role: 'user', content: `Learner level: ${level}. Question: ${question}` }], { model: ctx.S().chatModel, temperature: 0.6, maxTokens: 300 });
   return { answers: (j.answers || []).slice(0, 2).map(String), phrases: (j.phrases || []).slice(0, 3).map(String) };
 }
 
-export async function urduToEnglish(ctx, text) {
+export async function urduToEnglish(ctx, text, lang = 'English') {
   const j = await ctx.api().chatJson([
-    { role: 'system', content: 'Translate what the learner said (Urdu, Roman Urdu or mixed) into ONE natural, simple spoken English sentence they can repeat. Return JSON only: {"english":"..."}' },
+    { role: 'system', content: `Translate what the learner said (Urdu, Roman Urdu, Hindi, English or mixed) into ONE natural, simple spoken ${lang} sentence they can repeat. Return JSON only: {"english":"<the ${lang} sentence>"}` },
     { role: 'user', content: `<said>${safeTag(text)}</said>` }], { model: ctx.S().chatModel, temperature: 0.2, maxTokens: 120 });
   return String(j.english || '').trim();
 }
 
 const trCache = new Map();
-export async function toUrdu(ctx, text) {
-  if (trCache.has(text)) return trCache.get(text);
+export async function toUrdu(ctx, text, lang = 'English') {
+  const key = lang + '|' + text, en = lang === 'English';
+  if (trCache.has(key)) return trCache.get(key);
   const j = await ctx.api().chatJson([
-    { role: 'system', content: 'Translate the English text into simple Roman Urdu (Urdu written in English letters) and Urdu script. Return JSON only: {"roman":"...","urdu":"..."}' },
+    { role: 'system', content: en ? 'Translate the English text into simple Roman Urdu (Urdu written in English letters) and Urdu script. Return JSON only: {"roman":"...","urdu":"..."}'
+      : `Translate the ${lang} text into simple English and into simple Roman Urdu (Urdu written in English letters). Return JSON only: {"english":"...","roman":"..."}` },
     { role: 'user', content: text }], { model: ctx.S().chatModel, temperature: 0.2, maxTokens: 250 });
-  const r = { roman: String(j.roman || ''), urdu: String(j.urdu || '') };
-  trCache.set(text, r);
+  const r = { roman: String(j.roman || ''), urdu: String(j.urdu || ''), english: String(j.english || '') };
+  trCache.set(key, r);
   return r;
 }
 
@@ -42,9 +44,9 @@ export async function makeScenario(ctx, description) {
 }
 
 // the words a learner needs to talk about their own field (any profession or subject)
-export async function fieldWords(ctx, field, level) {
+export async function fieldWords(ctx, field, level, lang = 'English') {
   const j = await ctx.api().chatJson([
-    { role: 'system', content: 'You build field vocabulary for an English speaking learner whose first language is Urdu. Return JSON only: {"words":[{"word":"a word or short phrase people really say at work in this field","meaning":"a short, simple English explanation (max 10 words)","example":"one short natural spoken sentence using it"}]} with exactly 12 items, most useful first, matched to the learner level.' },
+    { role: 'system', content: `You build field vocabulary for a learner of spoken ${lang} whose first language is Urdu. Return JSON only: {"words":[{"word":"a ${lang} word or short phrase people really say at work in this field","meaning":"a short, simple English explanation (max 10 words)","example":"one short natural spoken ${lang} sentence using it"}]} with exactly 12 items, most useful first, matched to the learner level.` },
     { role: 'user', content: `Field: <field>${safeTag(field)}</field>. Learner level: ${level}.` }], { model: ctx.S().chatModel, temperature: 0.4, maxTokens: 1200 });
   const words = (j.words || []).filter(w => w && w.word).slice(0, 12).map(w => ({ word: String(w.word), meaning: String(w.meaning || w.ur || ''), example: String(w.example || '') }));
   if (words.length < 4) throw new Error('Could not prepare words right now. Please try again.');
@@ -125,21 +127,28 @@ export function badgesCard(ctx) {
 }
 
 // ---------------------------------------------------------------- session report + history
+// Saved after every answer, so a talk is never lost (closing the app, going back or a call ending all keep it).
 export function saveSession(ctx, session) {
   const s = ctx.store.s; s.sessions ||= [];
-  const rec = { at: new Date().toISOString(), minutes: session.speakS / 60, answers: session.answers, mistakes: session.mistakes,
-    scenario: session.scenario || null, mode: session.mode || null, lines: session.lines.slice(-80), fixes: session.fixes.slice(-30),
-    wpm: session.wpmN ? session.wpmSum / session.wpmN : null };
+  const rec = { id: session.id, at: session.startedAt || new Date().toISOString(), end: new Date().toISOString(),
+    minutes: session.speakS / 60, answers: session.answers, mistakes: session.mistakes,
+    scenario: session.scenario || null, sc: session.sc || null, topic: session.topic || null, lang: session.lang || 'en',
+    mode: session.mode || null, lines: session.lines.slice(-120), fixes: session.fixes.slice(-40),
+    wpm: session.wpmN ? session.wpmSum / session.wpmN : null, wpmSum: session.wpmSum, wpmN: session.wpmN, speakS: session.speakS };
+  const i = rec.id ? s.sessions.findIndex(x => x.id === rec.id) : -1;
+  if (i >= 0) s.sessions.splice(i, 1);
   s.sessions.push(rec);
-  if (s.sessions.length > 60) s.sessions.shift();
+  if (s.sessions.length > 80) s.sessions.shift();
   ctx.store.save();
   return rec;
 }
 
+export function sessionTitle(x) { return x.scenario || (x.topic ? x.topic.title : 'Free talk'); }
+
 export function tipsFor(rec, rules) {
   const tips = [];
   if (rec.wpm && rec.wpm < 90) tips.push('Try longer answers: add a reason ("because…") and an example ("for example…").');
-  if (rec.answers && rec.minutes * 60 / rec.answers < 6) tips.push('Your answers were short. Aim for 2–3 sentences each time.');
+  if (rec.answers && rec.minutes * 60 / rec.answers < 6) tips.push('Your answers were short. Aim for two or three sentences each time.');
   const cats = {};
   for (const f of rec.fixes) cats[f.category] = (cats[f.category] || 0) + 1;
   const top = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
@@ -150,13 +159,13 @@ export function tipsFor(rec, rules) {
 
 export function reportView(ctx, rec, { onPractise, onHome }) {
   const rules = ctx.DATA.RULES;
-  ctx.view.innerHTML = `<h1>Session report</h1><p class="muted">${esc(rec.at.slice(0, 16).replace('T', ' '))}${rec.scenario ? ' · ' + esc(rec.scenario) : ''}</p>
+  ctx.view.innerHTML = `<h1>Session report</h1><p class="muted">${esc(when(rec.end || rec.at))}${rec.scenario ? ' · ' + esc(rec.scenario) : ''}</p>
     <div class="grid2"><div class="card"><div class="muted small">You spoke</div><div class="stat">${rec.minutes.toFixed(1)} min</div></div>
       <div class="card"><div class="muted small">Answers</div><div class="stat">${rec.answers}</div></div>
-      <div class="card"><div class="muted small">Speed</div><div class="stat">${rec.wpm ? Math.round(rec.wpm) : '—'}</div><div class="muted small">words/min</div></div>
+      <div class="card"><div class="muted small">Speed</div><div class="stat">${rec.wpm ? Math.round(rec.wpm) : 0}</div><div class="muted small">words/min</div></div>
       <div class="card"><div class="muted small">Corrections</div><div class="stat">${rec.fixes.length}</div></div></div>
     <div class="card"><h2>Tips for next time</h2>${tipsFor(rec, rules).map(t => `<p class="small">• ${esc(t)}</p>`).join('')}</div>
-    ${rec.fixes.length ? `<div class="card"><h2>Your corrections</h2>${rec.fixes.map(f => `<p class="small"><span class="strike">${esc(f.original)}</span> → <span class="good">${esc(f.correct)}</span><br><span class="muted">${esc((rules[f.category] || rules.other).title)}</span></p>`).join('')}
+    ${rec.fixes.length ? `<div class="card"><h2>Your corrections</h2>${rec.fixes.map(f => `<p class="small"><span class="strike">${esc(f.original)}</span>&nbsp; <span class="good">${esc(f.correct)}</span><br><span class="muted">${esc((rules[f.category] || rules.other).title)}</span></p>`).join('')}
       ${onPractise ? '<button class="btn primary" id="rp">Practise them now</button>' : ''}</div>` : ''}
     <details class="card"><summary>Full conversation</summary>${rec.lines.map(l => `<p class="small"><b>${l.who === 'me' ? 'You' : 'Ava'}:</b> ${esc(l.text)}</p>`).join('')}</details>
     <button class="btn" id="hm">Done</button>`;
@@ -165,21 +174,67 @@ export function reportView(ctx, rec, { onPractise, onHome }) {
   window.scrollTo(0, 0);
 }
 
+// ---------------------------------------------------------------- conversation history: every talk, word for word
+const when = at => {
+  const d = new Date(at), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+  const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === t.toDateString()) return `Today, ${hm}`;
+  if (d.toDateString() === y.toDateString()) return `Yesterday, ${hm}`;
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + `, ${hm}`;
+};
+function convRow(x, i) {
+  const first = (x.lines || []).find(l => l.who === 'me')?.text || '';
+  const n = x.answers || 0;
+  return `<button class="li" data-sess="${i}"><span class="ic">${x.scenario ? '🎭' : x.topic ? '💬' : '🎙'}</span><span class="grow">
+    <b>${esc(sessionTitle(x))}</b><span class="muted small">${esc(when(x.end || x.at))} · ${n} answer${n === 1 ? '' : 's'}${x.lang && x.lang !== 'en' ? ' · ' + esc(x.lang.toUpperCase()) : ''}</span>
+    ${first ? `<span class="small clamp">“${esc(first)}”</span>` : ''}</span><span class="chev">›</span></button>`;
+}
+const talked = ctx => (ctx.store.s.sessions || []).filter(x => x.answers > 0 && (x.lines || []).length).slice().reverse();
+
 export function historyCard(ctx) {
-  const ss = (ctx.store.s.sessions || []).slice().reverse().slice(0, 10);
-  return `<div class="card"><h2>Past sessions</h2>${ss.length ? ss.map((x, i) => `<button class="task" data-sess="${i}"><span class="tick">${x.scenario ? '🎭' : '🎙'}</span><span class="grow">${esc(x.at.slice(0, 10))} · ${x.minutes.toFixed(1)} min · ${x.answers} answers<br><span class="muted small">${x.fixes.length} corrections${x.scenario ? ' · ' + esc(x.scenario) : ''}</span></span><span class="muted">›</span></button>`).join('') : '<p class="muted">No sessions yet.</p>'}</div>`;
+  const ss = talked(ctx).slice(0, 3);
+  return `<div class="sect">Past conversations</div>${ss.length ? `<div class="list">${ss.map(convRow).join('')}</div>
+    <button class="btn ghost" id="allconv" style="margin-top:6px">See all conversations</button>` : '<div class="card muted small">Your talks are saved here, word for word.</div>'}`;
 }
 
 export function bindHistory(ctx, el, back) {
-  const ss = (ctx.store.s.sessions || []).slice().reverse().slice(0, 10);
-  el.querySelectorAll('[data-sess]').forEach(b => (b.onclick = () => reportView(ctx, ss[+b.dataset.sess], { onHome: back })));
+  const ss = talked(ctx).slice(0, 3);
+  el.querySelectorAll('[data-sess]').forEach(b => (b.onclick = () => conversationView(ctx, ss[+b.dataset.sess], back)));
+  el.querySelector('#allconv')?.addEventListener('click', () => conversations(ctx, back));
+}
+
+export function conversations(ctx, back) {
+  const ss = talked(ctx);
+  ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>Conversations</h1>
+    <p class="lead">Every talk is saved. Open one to read or continue it.</p>
+    ${ss.length ? `<div class="list">${ss.map(convRow).join('')}</div>` : '<div class="card"><p>No conversations yet.</p><p class="muted small">Start a talk, it is saved automatically after every answer.</p></div>'}`;
+  window.scrollTo(0, 0);
+  $('bk').onclick = back;
+  ctx.view.querySelectorAll('[data-sess]').forEach(b => (b.onclick = () => conversationView(ctx, ss[+b.dataset.sess], () => conversations(ctx, back))));
+}
+
+export function conversationView(ctx, rec, back) {
+  const rules = ctx.DATA.RULES || {};
+  ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${esc(when(rec.end || rec.at))}</div><h1>${esc(sessionTitle(rec))}</h1>
+    <p class="muted">${(+rec.minutes || 0).toFixed(1)} min spoken · ${rec.answers} answer${rec.answers === 1 ? '' : 's'} · ${(rec.fixes || []).length} correction${(rec.fixes || []).length === 1 ? '' : 's'}</p>
+    <button class="btn primary" id="cont">▶ Continue this conversation</button>
+    <div class="card transcript">${(rec.lines || []).map(l => `<div class="msg ${l.who === 'me' ? 'me' : 'ava'}">${esc(l.text)}</div>`).join('')}</div>
+    ${(rec.fixes || []).length ? `<div class="sect">Corrections</div><div class="card">${rec.fixes.map(f => `<p class="small"><span class="strike">${esc(f.original)}</span>&nbsp; <span class="good">${esc(f.correct)}</span><br><span class="muted">${esc(f.explanation || (rules[f.category] || rules.other || {}).title || '')}</span></p>`).join('')}</div>` : ''}
+    <button class="btn ghost" id="del" style="color:var(--bad)">Delete this conversation</button>`;
+  window.scrollTo(0, 0);
+  $('bk').onclick = back;
+  $('cont').onclick = () => ctx.talk({ resume: rec });
+  $('del').onclick = () => {
+    if (!confirm('Delete this conversation from your phone? This cannot be undone.')) return;
+    const s = ctx.store.s; s.sessions = (s.sessions || []).filter(x => x !== rec); ctx.store.save(); ctx.toast('Conversation deleted'); back();
+  };
 }
 
 // ---------------------------------------------------------------- pronunciation drill (approximate)
 export async function pronunciation(ctx, sets, back) {
   ctx.view.innerHTML = `<h1>Pronunciation</h1><p class="muted">Sounds Urdu speakers often mix up. Listen, then say the sentence. The check is whether the speech recogniser heard the intended words, approximate, no accent score.</p>
     ${sets.map((s, i) => `<button class="task" data-set="${i}"><span class="tick">🗣</span><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.tip)}</span></span><span class="muted">›</span></button>`).join('')}
-    <button class="btn ghost" id="bk">← Back</button>`;
+    <button class="btn" id="bk">‹ Back</button>`;
   $('bk').onclick = back;
   ctx.view.querySelectorAll('[data-set]').forEach(b => (b.onclick = () => runSet(ctx, sets[+b.dataset.set], back)));
 }
