@@ -51,8 +51,10 @@ jobs:
           cd android
           chmod +x gradlew
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/ava.p12"
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t \357\273\277' | base64 -d > "$RUNNER_TEMP/ava.p12"
             export AVA_KEYSTORE_PATH="$RUNNER_TEMP/ava.p12"
+            export AVA_KEYSTORE_PASSWORD="$(printf '%s' "$AVA_KEYSTORE_PASSWORD" | tr -d '\r\n')"
+            ls -la "$AVA_KEYSTORE_PATH"
             ./gradlew --no-daemon assembleRelease
             cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Ava-English.apk"
             echo "SIGNED=release" >> "$GITHUB_ENV"
