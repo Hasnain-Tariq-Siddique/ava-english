@@ -13,6 +13,7 @@ import { watch as watchIcons, svg } from './icons.js';
 import * as langs from './langs.js';
 import * as offline from './offline.js';
 import * as easy from './easy.js';
+import * as rmap from './roadmap.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap } from './native.js';
 
@@ -46,7 +47,7 @@ const voice = isNative ? new NativeVoice() : new Voice();
 let currentTab = 'home';
 const $view = document.getElementById('view');
 const $tabs = document.getElementById('tabs');
-let RULES = {}, QUICK = [], URDU = [];
+let RULES = {}, QUICK = [];
 let mic = null;
 let cleanup = null;           // called when leaving a view
 const STT_PROMPT = 'Umm, uh, so I go to office yesterday, and, er, he don\'t know. Like, I am thinking that...';
@@ -60,7 +61,7 @@ let _api = null;
 const newClient = key => new Groq(key, { models: store.s.settings.models || {}, onModels: m => { store.s.settings.models = m; store.save(); } });
 const api = () => {
   if (MOCK) return new MockApi();
-  if (!store.s.settings.apiKey) throw new Error('This needs your free key. Add it in Me. Free key Me mein lagayein.');
+  if (!store.s.settings.apiKey) throw new Error('This needs your free key. Add it in Me. ');
   if (!_api || _api.key !== store.s.settings.apiKey) _api = newClient(store.s.settings.apiKey);
   return _api;
 };
@@ -162,7 +163,6 @@ const ctx = {
   talk: opts => talk(opts),
   practiceCards: fromSession => practice(fromSession),
   quickFire: () => quickFire(),
-  urduDrill: () => urduDrill(),
 };
 // every finished drill earns XP
 const _addDrill = store.addDrill.bind(store);
@@ -180,8 +180,8 @@ function onboarding(step = 0) {
   window.scrollTo(0, 0);
   if (step === 0) {
     $view.innerHTML = `${dots(0)}<div class="hero"><div class="logo">${svg('message', 44)}</div><h1>Hi, I'm Ava</h1>
-      <p class="lead">Your personal English speaking coach. Just talk and I listen and answer in voice and help you fix mistakes.<span class="ur1">Main Ava hoon. Aap bolein main sunti hoon aur ghaltiyan theek karti hoon.</span></p></div>
-      <label for="nm">What should I call you? <span class="muted">Aap ka naam</span></label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="e.g. Ali, Sara">
+      <p class="lead">Your personal English speaking coach. Just talk and I listen and answer in voice and help you fix mistakes.</p></div>
+      <label for="nm">What should I call you?</label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="e.g. Ali, Sara">
       <div class="foot"><button class="btn primary big" id="n">Get started</button>
       <label class="btn ghost">♻ I used Ava before, restore my progress<input type="file" id="imp0" accept="application/json,.json" hidden></label>
       <p class="muted small center">Free for everyone</p></div>`;
@@ -198,7 +198,7 @@ function onboarding(step = 0) {
     $('n').onclick = next; $('nm').onkeydown = e => e.key === 'Enter' && next();
   } else if (step === 1) {
     const cur = langs.langOf(store.s);
-    $view.innerHTML = `${dots(1)}${backBtn()}<h1>Which language do you want to speak?</h1><p class="lead">Talk with Ava in any of these. English also has the full course.<span class="ur1">Kaunsi zabaan bolna seekhna hai</span></p>${langs.langList(cur)}`;
+    $view.innerHTML = `${dots(1)}${backBtn()}<h1>Which language do you want to speak?</h1><p class="lead">Talk with Ava in any of these. English also has the full course.</p>${langs.langList(cur)}`;
     bindBack(0);
     $view.querySelectorAll('[data-lang]').forEach(b => (b.onclick = () => {
       p.lang = b.dataset.lang; store.save();
@@ -207,15 +207,15 @@ function onboarding(step = 0) {
     }));
   } else if (step === 2) {
     const cur = p.startLevel || '';
-    $view.innerHTML = `${dots(2)}${backBtn()}<h1>How is your English now?</h1><p class="lead">Ava talks at your level. No level is too low or too high.<span class="ur1">Aap ki English abhi kaisi hai</span></p>
-      <div class="list">${Object.entries(program.LEVELS).map(([k, x]) => `<button class="li ${cur === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span>${x.ur ? `<span class="ur1">${esc(x.ur)}</span>` : ''}</span><span class="chev">›</span></button>`).join('')}</div>
+    $view.innerHTML = `${dots(2)}${backBtn()}<h1>How is your English now?</h1><p class="lead">Ava talks at your level. No level is too low or too high.</p>
+      <div class="list">${Object.entries(program.LEVELS).map(([k, x]) => `<button class="li ${cur === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span><span class="chev">›</span></button>`).join('')}</div>
       <p class="muted small center" style="margin-top:14px">Not sure? Pick one. You can take a level test later.</p>`;
     bindBack(1);
     $view.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => { program.setLevel(ctx, b.dataset.v); onboarding(3); }));
   } else if (step === 3) {
     let aim = p.goal || 'daily', field = p.field || '';
     $view.innerHTML = `${dots(3)}${backBtn()}<h1>What do you want to speak?</h1><p class="lead">Your daily plan and role-plays follow this.</p>
-      <label>Main goal · Maqsad</label><div class="chips" id="gl">${Object.entries(program.GOALS).map(([k, g]) => `<button data-v="${k}" class="${aim === k ? 'on' : ''}">${g.icon} ${esc(g.title)}</button>`).join('')}</div>
+      <label>Main goal</label><div class="chips" id="gl">${Object.entries(program.GOALS).map(([k, g]) => `<button data-v="${k}" class="${aim === k ? 'on' : ''}">${g.icon} ${esc(g.title)}</button>`).join('')}</div>
       <label for="fd">Your field or job <span class="muted">(optional)</span></label>
       <input id="fd" maxlength="60" value="${esc(field)}" placeholder="Any field, e.g. Nurse, Developer, Shopkeeper">
       <div class="chips" id="fl" style="margin-top:10px">${program.FIELDS.slice(0, 8).map(([i, t]) => `<button data-v="${esc(t)}" class="${field === t ? 'on' : ''}">${i} ${esc(t)}</button>`).join('')}</div>
@@ -229,7 +229,7 @@ function onboarding(step = 0) {
     let pace = p.pace || 'standard', len = p.planWeeks ?? 12;
     $view.innerHTML = `${dots(4)}${backBtn()}<h1>Make your own plan</h1><p class="lead">Slow or fast, you decide. Change it any time; your progress stays.</p>
       <label>Time each day</label><div class="list" id="pc">${Object.entries(program.PACES).map(([k, x]) => `<button class="li ${pace === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span></button>`).join('')}</div>
-      <label>Plan length · Kitne arse ka plan</label><div class="chips" id="ln">${program.LENGTHS.map(x => `<button data-v="${x.w}" class="${len === x.w ? 'on' : ''}">${x.w ? '📅' : '♾'} ${esc(x.title)}</button>`).join('')}</div>
+      <label>Plan length</label><div class="chips" id="ln">${program.LENGTHS.map(x => `<button data-v="${x.w}" class="${len === x.w ? 'on' : ''}">${x.w ? '📅' : '♾'} ${esc(x.title)}</button>`).join('')}</div>
       <p class="muted small">It's a target, not a wall, when you reach it you can keep going.</p>
       <div class="foot"><button class="btn primary big" id="n">Continue</button></div>`;
     bindBack(3);
@@ -238,11 +238,11 @@ function onboarding(step = 0) {
     $('n').onclick = () => { program.setPace(ctx, pace); p.planWeeks = len; store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
   } else if (step === 5) {
     $view.innerHTML = `${dots(5)}${backBtn()}<h1>One-time setup</h1>
-      <p class="lead">Ava's smart replies run on Groq, a free service. Make a free key once. It takes about 2 minutes and needs no card.<span class="ur1">Ek dafa free key banayein. 2 minute lagte hain aur card nahi chahiye.</span></p>
+      <p class="lead">Ava's smart replies run on Groq, a free service. Make a free key once. It takes about 2 minutes and needs no card.</p>
       <div class="card"><ol class="steps">
-        <li>Tap <b>Get my free key</b> and sign in with Google.<span class="ur1">Button dabayein aur Google se sign in karein</span></li>
-        <li>Tap <b>Create API Key</b> and type any name like <i>ava</i> then tap <b>Submit</b>.<span class="ur1">Create API Key dabayein aur koi bhi naam likh kar Submit karein</span></li>
-        <li>Tap <b>Copy</b> and come back here. Tap <b>Paste</b> and then <b>Connect</b>.<span class="ur1">Copy karein yahan wapas aa kar Paste aur Connect dabayein</span></li></ol>
+        <li>Tap <b>Get my free key</b> and sign in with Google.</li>
+        <li>Tap <b>Create API Key</b> and type any name like <i>ava</i> then tap <b>Submit</b>.</li>
+        <li>Tap <b>Copy</b> and come back here. Tap <b>Paste</b> and then <b>Connect</b>.</li></ol>
         <a class="btn soft" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">🔑 Get my free key</a></div>
       <label for="key">Paste your key</label><div class="row"><input id="key" class="keybox grow" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn small" id="paste">Paste</button></div>
       <p class="muted small">🔒 Saved only on this phone. Every learner uses their own free key. That is how Ava stays free for everyone.</p>
@@ -264,7 +264,7 @@ function onboarding(step = 0) {
       <p class="lead">Allow the microphone, then just speak. When you pause, Ava answers in voice. No typing needed.</p></div>
       ${langs.langOf(store.s) !== 'en' ? `<div class="card"><b>${esc(langs.lang(store.s).name)}</b><p class="muted small" style="margin:4px 0 0">Level ${esc(langs.langLevel(store.s))} · talks, topics, role-plays and instant corrections. Switch language any time from Home.</p></div>` : ''}
       <div class="card"${langs.langOf(store.s) !== 'en' ? ' hidden' : ''}><b>Your plan</b><p class="muted small" style="margin:4px 0 0">${esc((program.LEVELS[p.startLevel] || program.LEVELS.B1).title)} · ${esc((program.GOALS[p.goal] || program.GOALS.daily).title)}${p.field ? ` · ${esc(p.field)}` : ''} · ${esc(program.PACES[p.pace || 'standard'].title)} pace · ${esc(program.lengthTitle(p.planWeeks ?? 12))}</p></div>
-      ${isNative ? `<div class="card"><b>Remind me every day</b><span class="ur1">Roz practice ki yaad dilaun?</span>
+      ${isNative ? `<div class="card"><b>Remind me every day</b>
         <div class="chips" id="remc" style="margin-top:10px">${[['09:00', 'Morning 9 am'], ['13:00', 'Afternoon 1 pm'], ['20:00', 'Evening 8 pm'], ['22:00', 'Night 10 pm'], ['', 'No thanks']].map(([v, l]) => `<button data-t="${v}" class="${v === '20:00' ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
       <div class="foot"><button class="btn primary big" id="start">🎙 Allow mic and start</button></div>`;
     let remAt = '20:00';
@@ -301,26 +301,26 @@ function home() {
   const hr = new Date().getHours();
   if (en && ctx.DATA.program && !p.goal) return program.goalPicker(ctx, () => go('home'));   // one-time, for people who joined before the plan
   const sc = en && ctx.DATA.program ? program.sessionCard(ctx) : null;
-  const tod = topicOfDay(), last = lastTalk(), ez = easy.isBeginner(store), u = t => easy.ur(ez, t);
-  const qa = (id, icon, title, sub, urdu) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(ez && urdu ? urdu : sub)}</span></button>`;
+  const tod = topicOfDay(), last = lastTalk();
+  const qa = (id, icon, title, sub) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></button>`;
   const topicCard = `<section class="card topiccard"><div class="eyebrow">Topic of the day</div>
-      <h2>${esc(tod.title)}</h2><p class="muted">${esc(tod.q)}</p>${u('Is topic par Ava se baat karein')}
+      <h2>${esc(tod.title)}</h2><p class="muted">${esc(tod.q)}</p>
       <button class="btn ${sc ? 'soft' : 'primary big'}" id="talkt">🎙 Talk about this</button>
       <div class="twin"><button class="btn small" id="rnd">🎲 Random topic</button><button class="btn small" id="free">💬 Free talk</button></div></section>`;
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((p.name || 'A').trim()[0].toUpperCase())}</div>
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
-    ${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span><span class="ur1">Free key lagayein aur asli AI se baat karein</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card" id="remcard"><b>Remind me to practise every day?</b><span class="ur1">Roz practice ki yaad dilaun?</span><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}
+    ${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card" id="remcard"><b>Remind me to practise every day?</b><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}
     ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) + sc.html : ''}
-    ${topicCard}
+    ${planCard()}${topicCard}
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🔁</span><span class="grow"><b>Continue: ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Practise</div>
     <div class="quick">
-      ${qa('tp', '💬', 'Topics', 'Pick a subject', 'Topic chunein')}
-      ${qa('job', '🧑‍💼', p.field || 'My job', p.field ? 'Topics for your job' : 'Add your job', 'Apni job ki baat')}
-      ${qa('cm', '🤝', 'Work talk', 'Real work calls', 'Kaam ki baat cheet')}
-      ${qa('rev', '🔁', 'My mistakes', due ? `${due} to practise` : 'All clear', due ? `${due} ghaltiyan theek karein` : 'Sab theek hai')}</div>
+      ${qa('tp', '💬', 'Topics', 'Pick a subject')}
+      ${qa('job', '🧑‍💼', p.field || 'My job', p.field ? 'Topics for your job' : 'Add your job')}
+      ${qa('cm', '🤝', 'Work talk', 'Real work calls')}
+      ${qa('rev', '🔁', 'My mistakes', due ? `${due} to practise` : 'All clear')}</div>
     <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>`;
   bindUpdate($view);
   const $ = id => document.getElementById(id);
@@ -331,6 +331,7 @@ function home() {
   }
   $('lang').onclick = () => langs.langPicker(ctx, () => { syncVoiceLang(); go('home'); });
   if ($('addkey')) $('addkey').onclick = () => onboarding(5);
+  bindPlanCard();
   if ($('remcard')) {
     $('remyes').onclick = async () => {
       p.remAsked = true; S().reminder = true; S().reminderTime = S().reminderTime || '20:00'; store.save();
@@ -354,6 +355,26 @@ function home() {
   const vis = () => document.visibilityState === 'visible' && currentTab === 'home' && go('home');
   document.addEventListener('visibilitychange', vis);
   cleanup = () => { clearInterval(tick); document.removeEventListener('visibilitychange', vis); };
+}
+
+// the learner's plan: the one opened last, or the one that fits the goal chosen at the start
+const GOAL_PLAN = { daily: 'daily', job: 'interview', office: 'business', speaking: 'present', study: 'exams', ielts: 'exams', abroad: 'travel' };
+function activePlan() {
+  const id = store.s.rmActive || (GOAL_PLAN[store.s.profile.goal] === 'interview' ? null : GOAL_PLAN[store.s.profile.goal]) || 'daily';
+  return rmap.findRoadmap(store, id) || rmap.builtIn('daily');
+}
+function planCard() {
+  const rm = activePlan(), cur = rmap.currentStage(store, rm), n = rm.stages.length;
+  return `<section class="card plancard"><div class="eyebrow">Your goal plan</div><div class="row"><h2 class="grow">${esc(rm.icon || '')} ${esc(rm.title)}</h2><span class="pill">${Math.min(cur, n)} of ${n}</span></div>
+    <div class="goalline"><div style="width:${(Math.min(cur, n) / n) * 100}%"></div></div>
+    <p class="muted small" style="margin:10px 0 0">Next: ${esc(rmap.nextStepLabel(store, rm))}</p>
+    <div class="twin" style="margin-top:12px"><button class="btn small primary" id="plango">${cur < n ? 'Continue' : 'Open plan'}</button><button class="btn small" id="plans">All plans</button></div></section>`;
+}
+function bindPlanCard() {
+  const rm = activePlan(), cur = rmap.currentStage(store, rm), back = () => go('home');
+  const b = document.getElementById('plango'); if (!b) return;
+  b.onclick = () => (cur < rm.stages.length ? rmap.stageView(ctx, rm, cur, () => rmap.roadmapView(ctx, rm, back)) : rmap.roadmapView(ctx, rm, back));
+  document.getElementById('plans').onclick = () => go('practice');
 }
 
 // real numbers from this phone's own practice history
@@ -430,7 +451,7 @@ async function talk(opts = {}) {
     <div class="typebar" id="tb" hidden><input id="ti" placeholder="Type your answer…" autocomplete="off" enterkeyhint="send"><button class="btn small primary" id="send">Send</button></div>
     <div class="callbar">
       <button class="cb" id="help"><span>💡</span>Help<small>Ideas</small></button>
-      <button class="cb" id="urdu"><span>🌐</span>Urdu<small>${en ? 'Translate' : '→ ' + esc(L.short)}</small></button>
+      <button class="cb" id="urdu"><span>🌐</span>Translate<small>Your language</small></button>
       <button class="cb" id="pause"><span id="pi">⏸</span>Pause<small>Hold</small></button>
       <button class="cb end" id="end"><span>✕</span>End<small>Save</small></button></div></div>`;
   const $ = id => document.getElementById(id);
@@ -441,7 +462,7 @@ async function talk(opts = {}) {
     speakS: rec ? (rec.speakS ?? (+rec.minutes || 0) * 60) : 0, answers: rec?.answers || 0, mistakes: rec?.mistakes || 0,
     lines: rec ? [...(rec.lines || [])] : [], fixes: rec ? [...(rec.fixes || [])] : [], wpmSum: rec?.wpmSum || 0, wpmN: rec?.wpmN || 0,
     scenario: scen?.title || null, sc: scen ? { title: scen.title, icon: scen.icon, role: scen.role, goal: scen.goal, opener: scen.opener } : null,
-    topic, lang: code, mode };
+    topic, lang: code, mode, rm: scen?.rm || null };
   // what Ava remembers of this talk (the last lines of a resumed one too)
   const history = session.lines.slice(-24).map(l => l.who === 'me' ? { role: 'user', content: `<learner>${safeTag(l.text)}</learner>` } : { role: 'assistant', content: l.text });
   const focus = store.categoryCounts()[0]?.[0];
@@ -449,7 +470,11 @@ async function talk(opts = {}) {
   const sysPrompt = () => [systemPrompt({ name: store.s.profile.name, focus, mode, scenario: scen, level: level(), field: store.s.profile.field, lang: L.name, topic }),
     feat.memoryPrompt(ctx)].filter(Boolean).join('\n');
   const sttOpts = en ? { prompt: STT_PROMPT } : { language: code };
-  const persist = () => { if (session.answers) feat.saveSession(ctx, session); };
+  const persist = () => {
+    if (!session.answers) return;
+    feat.saveSession(ctx, session);
+    if (session.rm && session.answers >= 3 && !session.rmDone) { session.rmDone = true; rmap.mark(store, session.rm, { talk: true }); toast('Practice counted for your plan', 2500); }
+  };
   const ez = easy.isBeginner(store) && code === store.lang;
   voice.rate = ez ? Math.min(S().rate, 0.85) : S().rate; voice.pick(S().voiceURI);
   if (ez) $('help').classList.add('glow');
@@ -461,15 +486,15 @@ async function talk(opts = {}) {
 
   const scroll = () => (feed.scrollTop = feed.scrollHeight);
   const setAva = (d, text) => { d.textContent = text; d.dataset.full = text; capAva.textContent = text; capAva.dataset.full = text; if (!text) $('capUr').hidden = true; };
-  // beginners: the meaning of what Ava said appears by itself, in Roman Urdu (or English for other languages)
+  // beginners in another language: the English meaning of what Ava said appears by itself
   let urN = 0;
   const autoMeaning = async text => {
-    if (!ez || !text) return;
+    if (!ez || en || !text) return;
     const n = ++urN, box = $('capUr');
     try {
-      const u = await feat.toUrdu(ctx, text, L.name);
+      const u = await feat.meaning(ctx, text, L.name);
       if (!alive || n !== urN) return;
-      box.textContent = en ? u.roman : (u.english || u.roman); box.hidden = !box.textContent;
+      box.textContent = u.english; box.hidden = !box.textContent;
     } catch { /* help only, never blocks the talk */ }
   };
   const bubble = (who, text) => {
@@ -503,7 +528,7 @@ async function talk(opts = {}) {
     const text = d.dataset.full || d.textContent;
     if (!text) return;
     const row = document.createElement('div'); row.className = 'acts';
-    row.innerHTML = `<button data-a="re">🔁 Repeat</button><button data-a="slow">🐢 Slow</button><button data-a="ur">🌐 ${en ? 'Urdu' : 'Meaning'}</button><div class="tr small"></div>`;
+    row.innerHTML = `<button data-a="re">🔁 Repeat</button><button data-a="slow">🐢 Slow</button><button data-a="ur">💡 ${en ? 'Simpler' : 'Meaning'}</button><div class="tr small"></div>`;
     d.after(row);
     row.onclick = async e => {
       const a = e.target.closest('button')?.dataset.a; if (!a) return;
@@ -512,8 +537,8 @@ async function talk(opts = {}) {
       if (a === 'ur') {
         const tr = row.querySelector('.tr'); tr.textContent = 'Translating…';
         try {
-          const u = await feat.toUrdu(ctx, text, L.name);
-          tr.innerHTML = en ? `${esc(u.roman)}<br><span dir="rtl" lang="ur">${esc(u.urdu)}</span>` : `${esc(u.english)}<br><span class="muted">${esc(u.roman)}</span>`;
+          const u = await feat.meaning(ctx, text, L.name);
+          tr.textContent = u.english;
         } catch (err) { tr.textContent = err.message; }
         if (state !== 'speaking') listen();
       }
@@ -638,7 +663,7 @@ async function talk(opts = {}) {
     if (state === 'thinking') return;
     if (!mic) return toast('The microphone is needed for this');
     voice.stop();
-    setState('hearing', 'Say it in Urdu…', en ? 'Say what you mean in Urdu, then pause' : `Say it in Urdu or English, then pause`);
+    setState('hearing', 'Say it in your language', `Say what you mean in any language and Ava gives it to you in ${L.name}`);
     mic.setPause(1500); mic.setMax(30);
     mic.onEnd = async r => {
       mic.onEnd = onUtterance;
@@ -716,7 +741,7 @@ async function talk(opts = {}) {
   try { await ensureMic(); } catch (e) { toast(e.message, 7000); $('tb').hidden = false; }
   if (!alive) return;
   if (mic) {
-    mic.onStart = () => { if (state === 'speaking' && S().headphones) { voice.stop(); abort?.abort(); } if (state !== 'thinking' && st.textContent !== 'Say it in Urdu…') setState('hearing'); };
+    mic.onStart = () => { if (state === 'speaking' && S().headphones) { voice.stop(); abort?.abort(); } if (state !== 'thinking' && st.textContent !== 'Say it in your language') setState('hearing'); };
     mic.onEnd = onUtterance;
     mic.onLevel = lv => { if (state === 'listening' || state === 'hearing') orb.style.transform = `scale(${1 + Math.min(0.35, lv * 6)})`; else orb.style.transform = ''; };
   }
@@ -743,11 +768,10 @@ function practice(fromSession = false) {
   if (!items.length) {
     const recent = store.s.mistakes.filter(m => store.mine(m)).slice(-20).reverse();
     $view.innerHTML = `<h1>My mistakes</h1><div class="card"><p>Nothing to practise right now.</p><p class="muted small">Talk with Ava to find mistakes; each one comes back for practice on a schedule.</p>
-      <button class="btn primary" id="t">Talk with Ava</button>${store.lang === 'en' ? '<button class="btn" id="qf">⚡ Quick-fire drill</button><button class="btn" id="ue">🔄 Urdu → English drill</button>' : ''}</div>
+      <button class="btn primary" id="t">Talk with Ava</button>${store.lang === 'en' ? '<button class="btn" id="qf">⚡ Quick-fire drill</button>' : ''}</div>
       ${recent.length ? `<h2>Recent corrections</h2>${recent.map(m => `<div class="card"><div class="strike">${esc(m.original)}</div><div class="good">${esc(m.correct)}</div><div class="muted small">${esc(store.lang === 'en' ? (RULES[m.category] || RULES.other).title : m.explanation || '')} · next practice ${m.fixed ? 'done ✓' : esc(m.due)}</div></div>`).join('')}` : ''}`;
     document.getElementById('t').onclick = () => go('talk');
     document.getElementById('qf')?.addEventListener('click', () => quickFire());
-    document.getElementById('ue')?.addEventListener('click', () => urduDrill());
     return;
   }
   let i = 0;
@@ -766,7 +790,7 @@ function practice(fromSession = false) {
       <div class="lbl2">2 · Correct</div><div><span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span></div>
       <div class="lbl2">3 · Say it like this</div><div class="big">${esc(target)}</div>
       <div class="lbl2">4 · Why</div><div>${esc(rule.rule)}</div>${m.explanation ? `<div class="muted small">${esc(m.explanation)}</div>` : ''}
-      ${rule.urdu ? `<details style="margin-top:8px"><summary class="muted small">Explain in Urdu</summary><p class="small">${esc(rule.urdu)}</p></details>` : ''}
+
       <button class="btn small" id="listen" style="margin-top:10px">🔊 Listen</button></div>
       <div class="card"><div class="lbl2">5 · Repeat the sentence above</div><div class="state" id="rs">Tap and speak</div><div id="rr" class="small"></div>
         <button class="btn primary" id="rep">🎙 Say it</button><button class="btn ghost" id="rskip">Skip</button></div>
@@ -877,36 +901,6 @@ async function quickFire() {
   ask();
 }
 
-async function urduDrill() {
-  cleanup?.();
-  const items = [...URDU].sort(() => Math.random() - 0.5).slice(0, 8);
-  let i = 0, ok = 0, alive = true;
-  try { await ensureMic(); } catch (e) { toast(e.message, 5000); return; }
-  $view.innerHTML = `<p class="muted">🔄 Urdu → English · say it in English within 5 seconds</p>
-    <div class="card center"><div class="muted small" id="n"></div><div class="big" id="q" style="font-size:22px"></div><div class="state" id="s"></div><div id="r" class="small"></div></div>
-    <button class="btn" id="stop">Stop</button>`;
-  const $ = id => document.getElementById(id);
-  cleanup = () => { alive = false; if (mic) { mic.mute(); mic.onEnd = mic.onStart = null; } };
-  $('stop').onclick = () => { cleanup(); go('practice'); };
-  const ask = () => {
-    if (!alive) return;
-    if (i >= items.length) { store.addDrill('urdu_to_english', ok, { n: items.length }); $view.innerHTML = `<h1>${ok}/${items.length} close</h1><button class="btn primary" id="h">Home</button>`; document.getElementById('h').onclick = () => go('home'); return; }
-    const it = items[i];
-    $('n').textContent = `${i + 1} / ${items.length}`; $('q').textContent = it.urdu; $('s').textContent = 'Say it in English…';
-    if (!mic) return;
-    mic.setPause(1300); mic.setMax(20); mic.listen();
-    mic.onEnd = async r => {
-      try {
-        const t = await api().transcribe(r.audio, { model: S().sttModel, language: 'en' });
-        const best = it.answers.map(a => ({ a, r: repeatMatches(a, t.text).ratio })).sort((x, y) => y.r - x.r)[0];
-        const good = best.r >= 0.75; ok += good;
-        $('r').innerHTML = `${good ? '<span class="good">✓ Close!</span>' : '<span class="bad">Not quite.</span>'} You: “${esc(t.text)}”<br>One good answer: <b>${esc(best.a)}</b>`;
-      } catch (e) { toast(e.message, 3000); }
-      i++; setTimeout(ask, 2200);
-    };
-  };
-  ask();
-}
 
 // ---------------------------------------------------------------- progress
 function progress() {
@@ -954,7 +948,7 @@ function settings() {
     <div class="sect">Look</div>
     <div class="seg" id="theme">${[['light', '☀️ Light'], ['dark', '🌙 Dark'], ['auto', '📱 Phone']].map(([k, l]) => `<button data-v="${k}" class="${(s.theme || 'light') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="sect">Beginner help</div>
-    <div class="seg" id="ezm">${[['on', 'On', 'Urdu help and fewer choices'], ['off', 'Off', 'Show everything']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.showAll ? 'off' : 'on') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
+    <div class="seg" id="ezm">${[['on', 'On', 'Fewer choices and a slower voice'], ['off', 'Off', 'Show everything']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.showAll ? 'off' : 'on') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
     <div class="sect">Corrections while talking</div>
     <div class="seg" id="fixm">${[['speak', 'Say and show', 'Ava says it at once'], ['show', 'Show only', 'On screen without voice']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.fixMode || 'speak') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
     <div class="sect">Profile and voice</div>
@@ -1074,11 +1068,11 @@ async function boot() {
   applyTheme();
   const load = async f => (await fetch(`data/${f}.json`)).json();
   try {
-    const names = ['grammar_rules', 'quickfire', 'urdu_english', 'topics', 'words', 'chunks', 'shadowing', 'benchmark', 'placement',
+    const names = ['grammar_rules', 'quickfire', 'topics', 'words', 'chunks', 'shadowing', 'benchmark', 'placement',
       'scenarios', 'ielts', 'pronunciation', 'stories', 'ielts2', 'program'];
     const j = Object.fromEntries(names.map((n, i) => [n, i]));
     const all = await Promise.all(names.map(load));
-    RULES = all[j.grammar_rules]; QUICK = all[j.quickfire].questions; URDU = all[j.urdu_english].items;
+    RULES = all[j.grammar_rules]; QUICK = all[j.quickfire].questions;
     Object.assign(ctx.DATA, { RULES, topics: all[j.topics], words: all[j.words].words, chunks: all[j.chunks].chunks, shadowing: all[j.shadowing].sentences,
       benchmark: all[j.benchmark], placement: all[j.placement], scenarios: all[j.scenarios].scenarios, ielts: all[j.ielts], pronunciation: all[j.pronunciation].sets,
       stories: all[j.stories].stories, ielts2: all[j.ielts2], program: all[j.program] });

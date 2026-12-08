@@ -189,3 +189,53 @@ test('reminders: two weeks planned, none for a finished day, streak in the first
   assert.equal(late[0].schedule.at.getDate(), 9);
   assert.ok(all.every(n => !/[—–·→|]/.test(n.title + n.body)));
 });
+
+// ---------------------------------------------------------------- build 17: roadmaps and imported topics
+import * as rmap from '../js/roadmap.js';
+const fakeStore = () => ({ s: { settings: {}, profile: {} }, save() {}, level: () => 'B1' });
+
+test('roadmaps: every built in plan has clear steps with topics', () => {
+  for (const id of rmap.BUILT_IN) {
+    const rm = rmap.builtIn(id);
+    assert.ok(rm.stages.length >= 4, id);
+    for (const s of rm.stages) { assert.ok(s.title && s.goal, id); assert.ok(s.topics.length >= 1, id); }
+  }
+});
+
+test('roadmaps: the next step opens only after the check is passed', () => {
+  const st = fakeStore(), rm = rmap.builtIn('daily');
+  assert.equal(rmap.stageState(st, rm, 0).open, true);
+  assert.equal(rmap.stageState(st, rm, 1).open, false);
+  assert.match(rmap.nextStepLabel(st, rm), /Step 1 .*learn/);
+  rmap.mark(st, { id: rm.id, stage: 's0' }, { learned: true });
+  rmap.mark(st, { id: rm.id, stage: 's0' }, { talk: true });
+  assert.match(rmap.nextStepLabel(st, rm), /check/);
+  rmap.mark(st, { id: rm.id, stage: 's0' }, { score: 60, passed: false });
+  assert.equal(rmap.stageState(st, rm, 1).open, false);
+  rmap.mark(st, { id: rm.id, stage: 's0' }, { score: 80, passed: true });
+  assert.equal(rmap.stageState(st, rm, 1).open, true);
+  assert.equal(rmap.currentStage(st, rm), 1);
+  assert.equal(rmap.stageState(st, rm, 0).talks, 1);
+});
+
+test('roadmaps: grading passes at the mark and teaches when it fails', async () => {
+  const api = sc => ({ chatJson: async () => ({ score: sc, good: 'x', fix: ['a'], teach: 'learn this', better: 'b' }) });
+  assert.equal((await rmap.gradeAnswer(api(70), { question: 'q', answer: 'a', goal: 'g', level: 'B1' })).passed, true);
+  const r = await rmap.gradeAnswer(api(40), { question: 'q', answer: 'a', goal: 'g', level: 'B1' });
+  assert.equal(r.passed, false); assert.equal(r.teach, 'learn this');
+});
+
+test('roadmaps: a job plan is made from the job title', async () => {
+  const { MockApi } = await import('../js/tutor.js');
+  const rm = await rmap.makeJobRoadmap(new MockApi(), { field: 'Nurse', goal: 'interview', exp: 'fresh', level: 'B1' });
+  assert.equal(rm.stages.length, 7); assert.match(rm.title, /Nurse/); assert.equal(rm.job.field, 'Nurse');
+});
+
+test('import: topics from pasted lines become a plan', () => {
+  const t = rmap.parseTopics('1. Climate change: What can people do?\n- My favourite book\n\nMy favourite book\nWork from home | Is it better?');
+  assert.deepEqual(t.map(x => x.title), ['Climate change', 'My favourite book', 'Work from home']);
+  assert.equal(t[0].q, 'What can people do?');
+  assert.match(t[1].q, /favourite book/);
+  const rm = rmap.topicsRoadmap('Uni', t);
+  assert.equal(rm.stages.length, 1); assert.equal(rm.mine, true);
+});

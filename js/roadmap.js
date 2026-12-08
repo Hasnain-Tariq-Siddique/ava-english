@@ -1,0 +1,297 @@
+// Roadmaps: every kind of speaking has a clear path of steps. Each step has three parts:
+//   1 Learn     a short lesson made for this step (key ideas, phrases, a model answer, mistakes to avoid)
+//   2 Practise  real talks with Ava on the step's topics
+//   3 Check     one spoken answer, scored; below the pass mark Ava teaches what was missing and the step stays open
+// The next step opens only when the check is passed, so nobody moves on without the knowledge they need.
+import { escapeHtml as esc, safeTag } from './check.js';
+import { track, trackScenario } from './comms.js';
+import { LANGS, langOf } from './langs.js';
+import { GOALS, EXPS } from './career.js';
+
+const $ = id => document.getElementById(id);
+export const PASS = 70;
+
+// ---------------------------------------------------------------- the roadmaps
+const T = (title, q) => ({ title, q });
+const step = (title, goal, topics) => ({ title, goal, topics });
+const fromTrack = (id, picks) => { const t = track(id); return picks.map(i => t.scenarios[i]).filter(Boolean).map(sc => ({ ...trackScenario(t, sc), title: sc.title })); };
+const scStep = sc => step(sc.title, sc.goal, [sc]);
+
+const STATIC = {
+  daily: { title: 'Daily conversation', icon: '💬', intro: 'From introducing yourself to sharing opinions with confidence.', stages: [
+    step('Introduce yourself', 'Say who you are, where you are from and what you do.', [T('About me', 'Tell me about yourself. Where are you from and what do you do?'), T('My family', 'Tell me about your family. Who do you live with?'), T('My home town', 'What is your home town like?')]),
+    step('Your day and routine', 'Describe your normal day and your week clearly.', [T('A normal day', 'What does a normal day look like for you?'), T('Weekends', 'What do you usually do at the weekend?'), T('Food', 'What do you usually eat in a day?')]),
+    step('Likes and free time', 'Talk about what you enjoy and give reasons.', [T('Hobbies', 'What do you like to do in your free time?'), T('Music and films', 'What kind of music or films do you like and why?'), T('Sport', 'Do you play or watch any sport?')]),
+    step('Stories about the past', 'Tell a short story in the past tense with details.', [T('Last weekend', 'What did you do last weekend?'), T('A great day', 'Tell me about a really good day you had.'), T('A problem you solved', 'Tell me about a problem you had and how you solved it.')]),
+    step('Plans and dreams', 'Talk about the future and your goals.', [T('Next year', 'What are your plans for next year?'), T('Dream job', 'What is your dream job and why?'), T('A place to visit', 'Which country would you like to visit and why?')]),
+    step('Opinions and discussion', 'Give an opinion with reasons and react to other views.', [T('Phones', 'Do people use their phones too much? What do you think?'), T('City or village', 'Is it better to live in a city or a village?'), T('Online learning', 'Is online learning as good as a classroom?')]),
+  ] },
+  exams: { title: 'Exams and study', icon: '🎓', intro: 'Prepare step by step for IELTS speaking and a university viva.', stages: [
+    step('IELTS part 1', 'Answer short questions about yourself with full answers and a reason.', [T('Work or study', 'Do you work or are you a student?'), T('Home', 'Tell me about the place where you live.'), T('Free time', 'What do you like doing in your free time?')]),
+    step('IELTS part 2', 'Speak for two minutes about a topic with a clear structure.', [T('A person you admire', 'Describe a person you admire. Who is it and why do you admire them?'), T('A memorable trip', 'Describe a trip you remember well.'), T('A skill you learned', 'Describe a skill you learned and how you learned it.')]),
+    step('IELTS part 3', 'Discuss bigger ideas with reasons examples and comparisons.', [T('Technology', 'How has technology changed the way people work?'), T('Education', 'Should university be free for everyone?'), T('Cities', 'What problems do big cities face today?')]),
+    step('University viva', 'Explain your work clearly and defend your choices.', [T('Your project', 'Please tell us about your project and why you chose it.'), T('Your method', 'Why did you choose this method and not another one?'), T('Limits', 'What are the weak points of your work?')]),
+  ] },
+};
+// situations from the work and life tracks: one real situation per step
+const TRACKED = {
+  business: { title: 'Business and sales', icon: '🤝', intro: 'From first small talk with a client to closing the deal.', build: () => [
+    ...fromTrack('social', [0]), ...fromTrack('sales', [1, 2]), ...fromTrack('service', [0]), ...fromTrack('sales', [3]), ...fromTrack('nego', [2]), ...fromTrack('sales', [4, 5])] },
+  present: { title: 'Presentations and meetings', icon: '📊', intro: 'Open strong, explain clearly, handle questions and lead meetings.', build: () => [
+    ...fromTrack('present', [0, 1]), ...fromTrack('meet', [0, 1]), ...fromTrack('present', [2, 3]), ...fromTrack('meet', [2]), ...fromTrack('present', [4])] },
+  travel: { title: 'Travel and abroad', icon: '✈️', intro: 'Every situation of a trip or a new life in another country.', build: () => [
+    ...fromTrack('hotel', [2, 0, 1, 3]), ...fromTrack('social', [2]), ...fromTrack('needs', [2, 5])] },
+  social: { title: 'Friends and social life', icon: '🎉', intro: 'Start conversations keep them going and make friends.', build: () => [
+    ...fromTrack('social', [1, 2, 0]), ...fromTrack('meet', [3]), ...fromTrack('social', [3])] },
+  health: { title: 'Doctor and daily needs', icon: '🩺', intro: 'Doctor bank shops landlord school and offices.', build: () => fromTrack('needs', [0, 1, 2, 3, 4, 5, 6, 7]) },
+};
+
+export function builtIn(id) {
+  if (STATIC[id]) return { id, ...STATIC[id], stages: STATIC[id].stages.map((s, i) => ({ id: 's' + i, ...s })) };
+  const t = TRACKED[id];
+  if (!t) return null;
+  return { id, title: t.title, icon: t.icon, intro: t.intro, stages: t.build().map((sc, i) => ({ id: 's' + i, ...scStep(sc) })) };
+}
+export const BUILT_IN = [...Object.keys(STATIC), ...Object.keys(TRACKED)];
+
+// a job roadmap from the job title, goal and experience (made by the AI once, then kept on the phone)
+export async function makeJobRoadmap(api, { field, goal = 'interview', exp = 'mid', level, lang = 'English', model }) {
+  const g = GOALS.find(x => x.id === goal) || GOALS[0], x = EXPS.find(e => e.id === exp) || EXPS[1];
+  const shape = goal === 'interview'
+    ? 'Use this order and adapt every step to the job: introduce yourself; your experience and results; knowledge and skills of the role (real technical or role questions); behaviour questions with the STAR method; difficult situations and problem solving; questions about the company salary and your questions; a full mock interview.'
+    : 'Go from the easiest and most common situations of this goal to the hardest ones, ending with a full realistic practice.';
+  const j = await api.chatJson([
+    { role: 'system', content: `You design a complete speaking preparation roadmap for an adult learning spoken ${lang}. ${shape} Return JSON only: {"intro":"one sentence","stages":[{"title":"short step title, no punctuation","goal":"what the learner can do after this step, one sentence","topics":[{"title":"short topic title, no punctuation","q":"the first question or line, natural and spoken"}]}]} with 6 to 8 stages and exactly 3 topics each, specific to this job.` },
+    { role: 'user', content: `Job title: <field>${safeTag(field)}</field>\nGoal: ${g.title}, which means ${g.focus}\nExperience: ${x.text}\nLearner level: ${level}` }],
+  { model, temperature: 0.6, maxTokens: 3000 });
+  const clean = v => String(v || '').replace(/[.,;:!?"“”]/g, '').trim().slice(0, 60);
+  const stages = (j.stages || []).map((s, i) => ({ id: 's' + i, title: clean(s.title), goal: String(s.goal || '').trim(),
+    topics: (s.topics || []).map(t => ({ title: clean(t.title), q: String(t.q || '').trim() })).filter(t => t.title && t.q).slice(0, 4) }))
+    .filter(s => s.title && s.topics.length).slice(0, 8);
+  if (stages.length < 3) throw new Error('Could not make your plan right now. Please try again.');
+  return { id: `job|${field.toLowerCase()}|${goal}|${exp}`, title: `${g.title} for ${field}`, icon: g.icon, intro: String(j.intro || ''), job: { field, goal, exp }, stages };
+}
+
+// your own topics: one per line, "Title: question" or just a title
+export function parseTopics(text) {
+  const out = [], seen = new Set();
+  for (let line of String(text || '').split(/\r?\n/)) {
+    line = line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim();
+    if (line.length < 2) continue;
+    let [title, ...rest] = line.split(/\s*[:|\t]\s*/);
+    let q = rest.join(' ').trim();
+    title = title.replace(/[.,;!?"“”]/g, '').trim().slice(0, 60);
+    if (!title || seen.has(title.toLowerCase())) continue;
+    seen.add(title.toLowerCase());
+    if (!q) q = /\?$/.test(line) ? line : `Let us talk about ${title.toLowerCase()}. What can you tell me about it?`;
+    out.push({ title, q });
+    if (out.length >= 300) break;
+  }
+  return out;
+}
+export function topicsRoadmap(name, topics) {
+  const per = 3, stages = [];
+  for (let i = 0; i < topics.length; i += per) {
+    const part = topics.slice(i, i + per);
+    stages.push({ id: 's' + stages.length, title: part[0].title, goal: `Speak with confidence about ${part.map(t => t.title.toLowerCase()).join(' and ')}.`, topics: part });
+  }
+  return { id: 'mine|' + Date.now().toString(36), title: name || 'My topics', icon: '📥', intro: 'Your own topics as a step by step plan.', mine: true, stages };
+}
+
+// ---------------------------------------------------------------- progress on the phone
+function prog(st, rm) { const all = (st.s.rmProgress ||= {}); return (all[rm.id] ||= {}); }
+export function stageState(st, rm, i) {
+  const p = prog(st, rm), s = rm.stages[i], me = p[s.id] || {};
+  const open = i === 0 || !!p[rm.stages[i - 1].id]?.passed || !!me.passed;
+  return { ...me, open, talks: me.talks || 0 };
+}
+export function currentStage(st, rm) {
+  const i = rm.stages.findIndex((s, k) => !stageState(st, rm, k).passed);
+  return i < 0 ? rm.stages.length : i;
+}
+export function mark(st, ref, patch) {
+  const rm = { id: ref.id }, p = prog(st, rm), cur = p[ref.stage] || {};
+  p[ref.stage] = { ...cur, ...patch, talks: (cur.talks || 0) + (patch.talk ? 1 : 0) };
+  delete p[ref.stage].talk;
+  st.save();
+}
+export function saveRoadmap(st, rm) {
+  const list = (st.s.roadmaps ||= []);
+  const i = list.findIndex(r => r.id === rm.id);
+  if (i >= 0) list[i] = rm; else list.unshift(rm);
+  st.s.roadmaps = list.slice(0, 20);
+  st.s.rmActive = rm.id; st.save();
+}
+export function findRoadmap(st, id) { return builtIn(id) || (st.s.roadmaps || []).find(r => r.id === id) || null; }
+export function nextStepLabel(st, rm) {
+  const i = currentStage(st, rm);
+  if (i >= rm.stages.length) return 'All steps done';
+  const s = stageState(st, rm, i);
+  return `Step ${i + 1} ${rm.stages[i].title}: ${!s.learned ? 'learn' : !s.talks ? 'practise' : 'take the check'}`;
+}
+
+// ---------------------------------------------------------------- AI: the lesson and the check
+async function lessonFor(ctx, rm, stage) {
+  const st = ctx.store, key = rm.id + '|' + stage.id, cache = (st.s.rmLessons ||= {});
+  if (cache[key]) return cache[key];
+  const lang = LANGS[langOf(st.s)].name;
+  const j = await ctx.api().chatJson([
+    { role: 'system', content: `You are an expert speaking coach. Teach a learner of spoken ${lang} at level ${st.level()} what they need to know before they practise this step. Return JSON only: {"points":["3 to 5 key ideas, one short sentence each"],"phrases":["6 useful phrases people really say in this situation"],"model":{"q":"a typical question for this step","a":"a strong model answer of 50 to 90 words at the learner level"},"mistakes":["2 common mistakes to avoid, one short sentence each"],"check":"one open question the learner must answer out loud to show they are ready"}. Write everything in ${lang}, except keep explanations simple.` },
+    { role: 'user', content: `Plan: ${rm.title}\nStep: ${stage.title}\nGoal of the step: ${stage.goal}${rm.job ? `\nJob: ${safeTag(rm.job.field)}` : ''}` }],
+  { model: ctx.S().chatModel, temperature: 0.4, maxTokens: 1600 });
+  const L = { points: (j.points || []).map(String).slice(0, 5), phrases: (j.phrases || []).map(String).slice(0, 8),
+    model: { q: String(j.model?.q || stage.topics[0]?.q || ''), a: String(j.model?.a || '') }, mistakes: (j.mistakes || []).map(String).slice(0, 3),
+    check: String(j.check || stage.topics[0]?.q || `Tell me what you learned about ${stage.title.toLowerCase()}.`) };
+  if (!L.points.length) throw new Error('Could not prepare the lesson right now. Please try again.');
+  cache[key] = L;
+  const keys = Object.keys(cache); if (keys.length > 80) delete cache[keys[0]];
+  st.save();
+  return L;
+}
+export async function gradeAnswer(api, { question, answer, goal, level, lang = 'English', model }) {
+  const j = await api.chatJson([
+    { role: 'system', content: `You are a fair speaking examiner. The learner answered the question out loud (a speech transcript, so ignore punctuation). Judge both the content (does it answer the question well, with the knowledge and ideas this step needs) and the language, for the step goal and the learner level. Return JSON only: {"score":0 to 100,"good":"one thing done well","fix":["up to 3 most important problems in simple words"],"teach":"if knowledge or ideas were missing, teach them in 2 to 4 short sentences, otherwise empty","better":"an improved version of the answer that keeps the learner's ideas, natural and at their level"}. A score of ${PASS} or more means ready for the next step.` },
+    { role: 'user', content: `Step goal: ${goal}\nLearner level: ${level}\nLanguage: ${lang}\nQuestion: ${question}\nAnswer: <answer>${safeTag(answer)}</answer>` }],
+  { model, temperature: 0.2, maxTokens: 900 });
+  const score = Math.max(0, Math.min(100, Math.round(+j.score || 0)));
+  return { score, passed: score >= PASS, good: String(j.good || ''), fix: (j.fix || []).map(String).slice(0, 3), teach: String(j.teach || ''), better: String(j.better || '') };
+}
+
+// ---------------------------------------------------------------- screens
+function view(ctx, html) { ctx.view.innerHTML = html; window.scrollTo(0, 0); }
+function say(ctx, text) { ctx.voice.stop(); ctx.voice.rate = ctx.S().rate; ctx.voice.pick(ctx.S().voiceURI); ctx.voice.say(text); }
+
+export function roadmapView(ctx, rm, backTo, opts = {}) {
+  const st = ctx.store;
+  const cur = currentStage(st, rm), done = Math.min(cur, rm.stages.length);
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Your plan</div><h1>${esc(rm.title)}</h1>
+    <p class="lead">${esc(rm.intro || '')}</p>
+    <div class="card rmhead"><div class="row"><b class="grow">${done} of ${rm.stages.length} steps done</b><span class="pill">${Math.round((done / rm.stages.length) * 100)}%</span></div>
+      <div class="goalline"><div style="width:${(done / rm.stages.length) * 100}%"></div></div>
+      <p class="muted small" style="margin:10px 0 0">Each step: learn then practise then pass the check. The next step opens when you pass.</p>
+      ${cur < rm.stages.length ? `<button class="btn primary" id="go" style="margin-top:12px">${esc(nextStepLabel(st, rm))}</button>` : '<p class="good" style="margin:10px 0 0">You finished this plan. Keep practising any step.</p>'}</div>
+    <div class="list rmsteps">${rm.stages.map((s, i) => { const x = stageState(st, rm, i);
+      return `<button class="li ${x.open ? '' : 'locked'} ${i === cur ? 'sel' : ''}" data-i="${i}"><span class="ic stepn ${x.passed ? 'ok' : ''}">${x.passed ? '<span class="tickc">✓</span>' : x.open ? i + 1 : '🔒'}</span>
+        <span class="grow"><b>${esc(s.title)}</b><span class="muted small">${esc(s.goal)}</span>${x.score != null ? `<span class="small">Check score ${x.score}</span>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div>
+    ${opts.free ? `<button class="btn ghost" id="free" style="margin-top:14px">${esc(opts.freeLabel || 'Free practice')}</button>` : ''}
+    ${rm.mine || rm.job ? '<button class="btn ghost" id="del" style="margin-top:8px">Remove this plan</button>' : ''}`);
+  const again = () => roadmapView(ctx, rm, backTo, opts);
+  $('bk').onclick = backTo;
+  if ($('go')) $('go').onclick = () => stageView(ctx, rm, cur, again);
+  if ($('free')) $('free').onclick = () => opts.free(again);
+  if ($('del')) $('del').onclick = () => { if (!confirm('Remove this plan and its progress?')) return; st.s.roadmaps = (st.s.roadmaps || []).filter(r => r.id !== rm.id); delete (st.s.rmProgress || {})[rm.id]; st.save(); backTo(); };
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => {
+    const i = +b.dataset.i;
+    if (!stageState(st, rm, i).open) return ctx.toast('Pass the check of the step before to open this one', 3500);
+    stageView(ctx, rm, i, again);
+  }));
+}
+
+export function stageView(ctx, rm, i, backTo) {
+  const st = ctx.store, s = rm.stages[i], x = stageState(st, rm, i), ref = { id: rm.id, stage: s.id };
+  if (st.s.rmActive !== rm.id) { st.s.rmActive = rm.id; st.save(); }   // the plan the learner works on shows on Home
+  const part = (n, title, sub, state, id) => `<button class="li rmpart ${state}" id="${id}"><span class="ic stepn ${state === 'done' ? 'ok' : ''}">${state === 'done' ? '<span class="tickc">✓</span>' : n}</span><span class="grow"><b>${title}</b><span class="muted small">${sub}</span></span><span class="chev">›</span></button>`;
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Step ${i + 1} of ${rm.stages.length}</div><h1>${esc(s.title)}</h1>
+    <p class="lead">${esc(s.goal)}</p>
+    <div class="list">
+      ${part(1, 'Learn', 'Key ideas phrases and a model answer', x.learned ? 'done' : '', 'learn')}
+      ${part(2, 'Practise', x.talks ? `${x.talks} talk${x.talks === 1 ? '' : 's'} done` : 'Talk with Ava on the topics below', x.talks ? 'done' : '', 'prac')}
+      ${part(3, 'Check', x.passed ? `Passed with ${x.score}` : x.score != null ? `Last score ${x.score}. Pass mark ${PASS}` : `Answer one question. Pass mark ${PASS}`, x.passed ? 'done' : '', 'chk')}</div>
+    <div class="sect">Topics for this step</div><div class="list">${s.topics.map((t, k) => `<button class="li" data-t="${k}"><span class="ic">${esc(t.icon || '🎙')}</span><span class="grow"><b>${esc(t.title)}</b><span class="muted small clamp">${esc(t.q || t.opener || t.goal || '')}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
+  const again = () => stageView(ctx, rm, i, backTo);
+  $('bk').onclick = backTo;
+  const talkOn = t => ctx.talk({ scenario: t.role ? { ...t, rm: ref } : {
+    id: 'rm_' + s.id, icon: '🎙', title: t.title, opener: t.q, goal: s.goal, rm: ref,
+    role: `a friendly expert coach and conversation partner helping the learner with this step: ${s.title}. The goal is: ${s.goal}${rm.job ? ` The learner works as ${rm.job.field}.` : ''} Start with the opening line, ask one question at a time, go deeper with each answer and gently correct ideas that are wrong or missing.` } });
+  $('learn').onclick = () => learnView(ctx, rm, i, again);
+  $('prac').onclick = () => talkOn(s.topics[0]);
+  $('chk').onclick = () => {
+    if (!x.learned) return ctx.toast('Do the lesson first, then the check', 3500);
+    checkView(ctx, rm, i, again);
+  };
+  ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => talkOn(s.topics[+b.dataset.t])));
+}
+
+async function learnView(ctx, rm, i, backTo) {
+  const st = ctx.store, s = rm.stages[i];
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Learn · Step ${i + 1}</div><h1>${esc(s.title)}</h1><div id="lv"><div class="card center muted">Preparing your lesson…</div></div>`);
+  $('bk').onclick = backTo;
+  let L;
+  try { L = await lessonFor(ctx, rm, s); }
+  catch (e) { if ($('lv')) { $('lv').innerHTML = `<div class="card"><p>${esc(e.message)}</p><button class="btn" id="again">Try again</button></div>`; $('again').onclick = () => learnView(ctx, rm, i, backTo); } return; }
+  if (!$('lv')) return;
+  $('lv').innerHTML = `<div class="card"><div class="lbl2">Key ideas</div>${L.points.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <div class="card"><div class="lbl2">Useful phrases (tap to hear)</div>${L.phrases.map((p, k) => `<button class="ex" data-p="${k}">🔊 ${esc(p)}</button>`).join('')}</div>
+    <div class="card"><div class="lbl2">Model answer</div><p class="muted">${esc(L.model.q)}</p><p>${esc(L.model.a)}</p><button class="btn small" id="hear">🔊 Hear it</button></div>
+    ${L.mistakes.length ? `<div class="card"><div class="lbl2">Avoid these mistakes</div>${L.mistakes.map(m => `<p class="small">${esc(m)}</p>`).join('')}</div>` : ''}
+    <button class="btn primary" id="got">I understand. Mark as learned</button>`;
+  ctx.view.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => say(ctx, L.phrases[+b.dataset.p])));
+  $('hear').onclick = () => say(ctx, L.model.a);
+  $('got').onclick = () => { mark(st, { id: rm.id, stage: s.id }, { learned: true }); ctx.toast('Learned. Now practise with Ava', 3000); backTo(); };
+}
+
+async function checkView(ctx, rm, i, backTo) {
+  const st = ctx.store, s = rm.stages[i], lang = LANGS[langOf(st.s)].name;
+  let L; try { L = await lessonFor(ctx, rm, s); } catch (e) { return ctx.toast(e.message, 4000); }
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Check · Step ${i + 1}</div><h1>${esc(s.title)}</h1>
+    <div class="card"><p class="lead" style="margin:0">${esc(L.check)}</p><button class="btn small" id="hq" style="margin-top:10px">🔊 Hear the question</button></div>
+    <p class="muted small">Speak for at least 30 seconds. Pass mark ${PASS}. If you do not pass, Ava teaches what was missing and you try again.</p>
+    <button class="btn primary big" id="rec">🎙 Answer now</button><button class="btn ghost" id="typ">Type instead</button>
+    <div id="tbx" hidden><textarea id="ta" rows="4" placeholder="Type your answer"></textarea><button class="btn" id="tsend">Send</button></div>
+    <p class="muted center" id="status"></p><div id="res"></div>`);
+  $('bk').onclick = () => { ctx.stopListening?.(); backTo(); };
+  $('hq').onclick = () => say(ctx, L.check);
+  const grade = async text => {
+    if (!text || text.split(/\s+/).length < 5) { $('status').textContent = 'Please say a little more and try again.'; return; }
+    $('status').textContent = 'Checking your answer…';
+    try {
+      const r = await gradeAnswer(ctx.api(), { question: L.check, answer: text, goal: s.goal, level: st.level(), lang, model: ctx.S().chatModel });
+      mark(st, { id: rm.id, stage: s.id }, { score: r.score, passed: r.passed || !!stageState(st, rm, i).passed });
+      if (!$('res')) return;
+      $('status').textContent = '';
+      $('res').innerHTML = `<div class="card ${r.passed ? 'passcard' : 'failcard'}"><div class="row"><b class="grow">${r.passed ? 'Passed. The next step is open' : 'Not yet. Learn this and try again'}</b><span class="pill">${r.score}</span></div>
+        <p class="muted small">You said: ${esc(text)}</p>
+        ${r.good ? `<div class="lbl2">Good</div><p>${esc(r.good)}</p>` : ''}
+        ${r.fix.length ? `<div class="lbl2">Fix</div>${r.fix.map(f => `<p class="small">${esc(f)}</p>`).join('')}` : ''}
+        ${r.teach ? `<div class="lbl2">Learn this</div><p>${esc(r.teach)}</p>` : ''}
+        ${r.better ? `<div class="lbl2">A better answer</div><p>${esc(r.better)}</p><button class="btn small" id="hb">🔊 Hear it</button>` : ''}</div>
+        ${r.passed ? `<button class="btn primary" id="nx">${i + 1 < rm.stages.length ? 'Go to the next step' : 'Back to the plan'}</button>` : '<button class="btn primary" id="rv">Review the lesson</button><button class="btn" id="re">Try the check again</button>'}`;
+      if ($('hb')) $('hb').onclick = () => say(ctx, r.better);
+      if ($('nx')) $('nx').onclick = () => (i + 1 < rm.stages.length ? stageView(ctx, rm, i + 1, () => roadmapView(ctx, rm, () => ctx.go('practice'))) : backTo());
+      if ($('rv')) $('rv').onclick = () => learnView(ctx, rm, i, backTo);
+      if ($('re')) $('re').onclick = () => checkView(ctx, rm, i, backTo);
+      ctx.feat?.addXp?.(ctx, r.passed ? 20 : 5, 'check');
+    } catch (e) { if ($('status')) $('status').textContent = e.message; }
+  };
+  $('rec').onclick = async () => {
+    $('rec').disabled = true;
+    const t = await ctx.listenOnce({ status: $('status'), pauseMs: 2500, maxS: 120 });
+    if ($('rec')) $('rec').disabled = false;
+    if (t) grade(t.text);
+  };
+  $('typ').onclick = () => { $('tbx').hidden = false; $('ta').focus(); };
+  $('tsend').onclick = () => grade($('ta').value.trim());
+}
+
+// import your own topics: paste or open a text file
+export function importView(ctx, backTo, onDone) {
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Import your topics</h1>
+    <p class="lead">Paste your own topics or open a text file. One topic per line. Add a question after a colon if you like.</p>
+    <div class="card"><label for="nm" style="margin-top:0">Plan name</label><input id="nm" maxlength="40" placeholder="For example My university topics">
+      <label for="tx">Topics</label><textarea id="tx" rows="8" placeholder="Climate change: What can people do to help?&#10;My favourite book&#10;Working from home: Is it better than the office?"></textarea>
+      <label class="btn">📄 Open a text file<input type="file" id="fl" accept=".txt,.csv,text/plain" hidden></label>
+      <p class="muted small" id="cnt">0 topics</p>
+      <button class="btn primary" id="mk">Make my plan</button></div>`);
+  $('bk').onclick = backTo;
+  const count = () => ($('cnt').textContent = `${parseTopics($('tx').value).length} topics`);
+  $('tx').oninput = count;
+  $('fl').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 300000) return ctx.toast('That file is too big'); $('tx').value = await f.text(); count(); };
+  $('mk').onclick = () => {
+    const topics = parseTopics($('tx').value);
+    if (!topics.length) return ctx.toast('Add at least one topic');
+    const rm = topicsRoadmap($('nm').value.trim(), topics);
+    saveRoadmap(ctx.store, rm);
+    ctx.toast(`${topics.length} topics in ${rm.stages.length} steps`, 3500);
+    onDone(rm);
+  };
+}

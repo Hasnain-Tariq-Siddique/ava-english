@@ -7,7 +7,8 @@ import { LANGS, langOf } from './langs.js';
 import { TOPICS, TOPIC_GROUPS, randomTopic, topicOfDay } from './topics.js';
 import { TRACKS, track, trackScenario } from './comms.js';
 import { careerView } from './career.js';
-import { isBeginner, opens, ur } from './easy.js';
+import * as rmap from './roadmap.js';
+import { isBeginner, opens } from './easy.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -39,7 +40,7 @@ export function todayPlan(ctx) {
   const words = st.pickDaily('word', D.words || [], 8, level);
   const chunks = st.pickDaily('chunk', D.chunks || [], 4, level);
   const week = Math.ceil(Math.min(day, 60) / 7);
-  const rota = week <= 2 ? ['quick_fire', 'chunks', 'shadowing', 'urdu', 'narration'] : week <= 4 ? ['f432', 'chunks', 'quick_fire', 'urdu', 'retell', 'narration']
+  const rota = week <= 2 ? ['quick_fire', 'chunks', 'shadowing', 'narration'] : week <= 4 ? ['f432', 'chunks', 'quick_fire', 'retell', 'narration']
     : week <= 6 ? ['roleplay', 'f432', 'chunks', 'shadowing', 'retell'] : ['f432', 'roleplay', 'quick_fire', 'chunks', 'retell'];
   const k = (day - 1) % rota.length;
   const drills = [...rota.slice(k), ...rota.slice(0, k)].slice(0, 2);
@@ -76,19 +77,19 @@ export function hub(ctx) {
   const st = ctx.store, due = st.dueMistakes().length, code = langOf(st.s), en = code === 'en', L = LANGS[code];
   const f = st.s.profile.field, easy = isBeginner(st);
   const convs = (st.s.sessions || []).filter(x => x.answers > 0).length;
-  const qa = (id, icon, title, sub, u) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(easy && u ? u : sub)}</span></button>`;
-  const row = (id, icon, title, sub, u) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span>${ur(easy, u || '')}</span><span class="chev">›</span></button>`;
+  const qa = (id, icon, title, sub) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></button>`;
+  const row = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
   const lessonsDone = Object.values(st.s.lessons).filter(l => l.done).length, lessonsAll = (ctx.DATA.topics || []).length;
   const drills = Object.entries(DRILLS).filter(([, d]) => opens(st, d.min || 'A1'));
   const locked = [...Object.values(DRILLS).filter(d => !opens(st, d.min || 'A1')).map(d => d.title), ...(opens(st, 'B1') ? [] : ['Benchmark', 'IELTS'])];
   const cats = CATEGORIES.filter(c => en || !c.en);
-  view(ctx, `<h1>Practice</h1><p class="lead">What do you want to practise${en ? '' : ` in ${esc(L.name)}`}?${ur(easy, 'Aap kis cheez ke liye bolna seekhna chahte hain')}</p>
-    <div class="quick cats">${cats.map(c => qa('cat_' + c.id, c.icon, c.id === 'job' && f ? f : c.title, c.sub, c.ur)).join('')}</div>
-    ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right then make your own</span>${ur(easy, 'Apni ghaltiyan theek karein')}</span><span class="chev">›</span></button>` : ''}
+  view(ctx, `<h1>Practice</h1><p class="lead">What do you want to practise${en ? '' : ` in ${esc(L.name)}`}?</p>
+    <div class="quick cats">${cats.map(c => qa('cat_' + c.id, c.icon, c.id === 'job' && f ? f : c.title, c.sub)).join('')}</div>
+    ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right then make your own</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Speak</div><div class="list">
-      ${row('rp', '🎭', 'Role plays', 'Ready or make your own', 'Kisi kirdar se baat')}
+      ${row('rp', '🎭', 'Role plays', 'Ready or make your own')}
       ${easy ? '' : row('md', '🧑‍🏫', 'Talk styles', 'Choose how Ava teaches')}
-      ${row('hist', '🕘', 'Past conversations', convs ? `${convs} saved` : 'Every talk is saved here', 'Purani baatein')}
+      ${row('hist', '🕘', 'Past conversations', convs ? `${convs} saved` : 'Every talk is saved here')}
       ${en ? row('pr', '🔊', 'Pronunciation', 'Hard sounds and word stress', 'Sahi talaffuz') : ''}</div>
     ${en ? `<div class="sect">Learn</div><div class="list">
       ${row('les', '📘', 'Lessons', `${lessonsDone} of ${lessonsAll} done`, 'Grammar bolne ke liye')}
@@ -102,7 +103,7 @@ export function hub(ctx) {
       ${row('ie', '🎙', 'Speaking test', 'Full mock with band estimate')}
       ${row('iw', '✍️', 'Writing', 'Essay and letter')}
       ${row('il', '🎧', 'Listening', 'Four parts with answer key')}</div>` : ''}
-    ${easy && locked.length ? `<div class="card note lockcard"><b>🔒 Opens at level B1</b><p class="muted small">${esc(locked.join(' and '))}</p>${ur(true, 'Jab aap aage barhenge to yeh khul jayenge')}
+    ${easy && locked.length ? `<div class="card note lockcard"><b>🔒 Opens at level B1</b><p class="muted small">${esc(locked.join(' and '))}</p>
       <button class="btn small ghost" id="all">Show everything now</button></div>` : ''}`
     : `<div class="card note"><b>Lessons and IELTS are in English only.</b><p class="muted small">In ${esc(L.name)} you can talk and play roles and get instant corrections.</p></div>`}`);
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
@@ -126,25 +127,60 @@ export function hub(ctx) {
   for (const k of Object.keys(DRILLS)) on('dr_' + k, () => DRILLS[k].run(ctx));
 }
 
-// what people come to practise, each going straight to the right place
-const jobGoal = goal => (ctx, back) => { ctx.store.s.profile.jobGoal = goal; ctx.store.save(); fieldHub(ctx, back); };
+// what people come to practise: each category opens a step by step plan, with free practice one tap away
+const plan = (id, free, freeLabel) => (ctx, back) => rmap.roadmapView(ctx, rmap.builtIn(id), back, { free: again => free(ctx, again), freeLabel });
 export const CATEGORIES = [
-  { id: 'daily', icon: '💬', title: 'Daily conversation', sub: 'Everyday topics', ur: 'Rozana ki baat cheet', go: (ctx, b) => topicsView(ctx, b) },
-  { id: 'interview', icon: '💼', title: 'Job interview', sub: 'Questions for your job', ur: 'Interview ki tayyari', go: jobGoal('interview') },
-  { id: 'job', icon: '🧑‍💼', title: 'My job', sub: 'Endless topics for your work', ur: 'Apni job ki baat', go: jobGoal('daily') },
-  { id: 'business', icon: '🤝', title: 'Business and sales', sub: 'Clients sales and calls', ur: 'Business aur sales', go: (ctx, b) => workTalk(ctx, b) },
-  { id: 'present', icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', ur: 'Presentation aur meeting', go: (ctx, b) => trackView(ctx, track('present'), b) },
-  { id: 'exams', icon: '🎓', title: 'Exams and study', sub: 'IELTS viva and level test', ur: 'Imtihan aur parhai', en: true, go: (ctx, b) => examsView(ctx, b) },
-  { id: 'travel', icon: '✈️', title: 'Travel and abroad', sub: 'Airport hotel and new country', ur: 'Safar aur bahar mulk', go: (ctx, b) => travelView(ctx, b) },
-  { id: 'social', icon: '🎉', title: 'Friends and social life', sub: 'Small talk and making friends', ur: 'Dost aur mehfil', go: (ctx, b) => trackView(ctx, track('social'), b) },
-  { id: 'health', icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic bank and shops', ur: 'Doctor aur rozana kaam', go: (ctx, b) => trackView(ctx, track('needs'), b) },
-  { id: 'any', icon: '🎯', title: 'Any situation', sub: 'You describe it', ur: 'Koi bhi situation', go: (ctx, b) => anything(ctx, b) },
+  { id: 'daily', icon: '💬', title: 'Daily conversation', sub: 'Six steps to talk with ease', go: plan('daily', (ctx, b) => topicsView(ctx, b), 'All everyday topics') },
+  { id: 'interview', icon: '💼', title: 'Job interview', sub: 'A full plan for your job', go: (ctx, b) => openJobPlan(ctx, b, 'interview') },
+  { id: 'job', icon: '🧑‍💼', title: 'My job', sub: 'Plans and endless topics for your work', go: (ctx, b) => fieldHub(ctx, b) },
+  { id: 'business', icon: '🤝', title: 'Business and sales', sub: 'From small talk to closing', go: plan('business', (ctx, b) => workTalk(ctx, b), 'All work situations') },
+  { id: 'present', icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', go: plan('present', (ctx, b) => trackView(ctx, track('present'), b), 'All presentation role plays') },
+  { id: 'exams', icon: '🎓', title: 'Exams and study', sub: 'IELTS and university viva', en: true, go: plan('exams', (ctx, b) => examsView(ctx, b), 'Full IELTS tests and level test') },
+  { id: 'travel', icon: '✈️', title: 'Travel and abroad', sub: 'Airport hotel and new country', go: plan('travel', (ctx, b) => travelView(ctx, b), 'All travel topics') },
+  { id: 'social', icon: '🎉', title: 'Friends and social life', sub: 'Small talk and making friends', go: plan('social', (ctx, b) => trackView(ctx, track('social'), b), 'All social role plays') },
+  { id: 'health', icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic bank and shops', go: plan('health', (ctx, b) => trackView(ctx, track('needs'), b), 'All daily situations') },
+  { id: 'mine', icon: '📥', title: 'My own topics', sub: 'Import your topics as a plan', go: (ctx, b) => myPlans(ctx, b) },
+  { id: 'any', icon: '🎯', title: 'Any situation', sub: 'You describe it', go: (ctx, b) => anything(ctx, b) },
 ];
+
+// a job plan made from the job title: made once by the AI, then kept on the phone with its progress
+export async function openJobPlan(ctx, backTo, goal) {
+  const st = ctx.store, p = st.s.profile;
+  if (!p.field) return fieldPicker(ctx, () => (st.s.profile.field ? openJobPlan(ctx, backTo, goal) : backTo()));
+  goal = goal || p.jobGoal || 'interview'; const exp = p.jobExp || 'mid';
+  const id = `job|${p.field.toLowerCase()}|${goal}|${exp}`;
+  const have = (st.s.roadmaps || []).find(r => r.id === id);
+  const open = rm => rmap.roadmapView(ctx, rm, backTo, { free: again => { p.jobGoal = goal; st.save(); careerView(ctx, again, { words: () => fieldWords(ctx, again) }); }, freeLabel: 'Endless topics for your job' });
+  if (have) return open(have);
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Your plan</div><h1>${esc(p.field)}</h1><div class="card center muted" id="mk">Making your preparation plan…</div>`);
+  $('bk').onclick = backTo;
+  try {
+    const rm = await rmap.makeJobRoadmap(ctx.api(), { field: p.field, goal, exp, level: st.level(), lang: LANGS[langOf(st.s)].name, model: ctx.S().chatModel });
+    rmap.saveRoadmap(st, rm);
+    if ($('mk')) open(rm);
+  } catch (e) {
+    if (!$('mk')) return;
+    $('mk').innerHTML = `<p>${esc(e.message)}</p><button class="btn" id="again">Try again</button>`;
+    $('again').onclick = () => openJobPlan(ctx, backTo, goal);
+  }
+}
+
+// your own plans: imported topics
+function myPlans(ctx, backTo) {
+  const st = ctx.store, mine = (st.s.roadmaps || []).filter(r => r.mine || r.job);
+  const again = () => myPlans(ctx, backTo);
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>My own plans</h1><p class="lead">Import your own topics and Ava turns them into a step by step plan.</p>
+    <button class="btn primary" id="imp">📥 Import topics</button>
+    ${mine.length ? `<div class="sect">Your plans</div><div class="list">${mine.map((r, i) => `<button class="li" data-i="${i}"><span class="ic">${esc(r.icon || '📥')}</span><span class="grow"><b>${esc(r.title)}</b><span class="muted small">${esc(rmap.nextStepLabel(st, r))}</span></span><span class="chev">›</span></button>`).join('')}</div>` : '<div class="card muted">No plans yet. Import a list of topics to start.</div>'}`);
+  $('bk').onclick = backTo;
+  $('imp').onclick = () => rmap.importView(ctx, again, rm => rmap.roadmapView(ctx, rm, again));
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => rmap.roadmapView(ctx, mine[+b.dataset.i], again)));
+}
 
 function examsView(ctx, backTo) {
   const st = ctx.store;
   const viva = { id: 'viva', icon: '🎓', title: 'University viva', role: 'a university examiner holding a viva about the learner\'s studies or project. Ask clear questions one at a time and ask why and how.', goal: 'Explain your work and defend it calmly.', opener: 'Good morning. Please tell us about your project and why you chose it.' };
-  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Exams and study</h1><p class="lead">Practise for a test or a viva.${ur(isBeginner(st), 'Imtihan ki tayyari')}</p>
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Exams and study</h1><p class="lead">Practise for a test or a viva.</p>
     <div class="list">
       ${li('ex_ie', '🎙', 'IELTS speaking test', 'Full mock with band estimate')}
       ${li('ex_iw', '✍️', 'IELTS writing', 'Essay and letter')}
@@ -163,7 +199,7 @@ function examsView(ctx, backTo) {
 function travelView(ctx, backTo) {
   const t = track('hotel'), group = TOPIC_GROUPS.find(g => /travel/i.test(g[1]))?.[1] || '';
   const list = TOPICS.filter(x => x.group === group);
-  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Travel and abroad</h1><p class="lead">Real situations on a trip or in a new country.${ur(isBeginner(ctx.store), 'Safar ki baat cheet')}</p>
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Travel and abroad</h1><p class="lead">Real situations on a trip or in a new country.</p>
     <div class="sect">Role plays</div><div class="list">${t.scenarios.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
     <div class="sect">Topics</div><div class="list">${list.map((x, i) => `<button class="li" data-t="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.q)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
   $('bk').onclick = backTo;
@@ -292,7 +328,7 @@ export function anything(ctx, backTo = () => hub(ctx)) {
 // ---------------------------------------------------------------- your field: any profession or subject
 export function fieldHub(ctx, backTo = () => hub(ctx)) {
   const again = () => fieldHub(ctx, backTo);
-  careerView(ctx, backTo, { words: () => fieldWords(ctx, again) });
+  careerView(ctx, backTo, { words: () => fieldWords(ctx, again), plan: () => openJobPlan(ctx, again, ctx.store.s.profile.jobGoal || 'interview') });
 }
 
 async function fieldWords(ctx, backTo, name = '') {
@@ -336,8 +372,7 @@ export function lesson(ctx, t) {
   const speaks = [...t.exercises, ...t.assessment].filter(e => e.type === 'speak');
   view(ctx, `<p class="muted"><span class="pill">${esc(t.cefr)}</span> Lesson</p><h1>${esc(t.title)}</h1>
     <div class="card"><div class="lbl2">Goal</div><p>${esc(t.objective)}</p>
-      <div class="lbl2">Explanation</div><p>${esc(t.explanation)}</p>
-      <details><summary class="muted small">Explain in Urdu</summary><p class="small">${esc(t.urdu_explanation)}</p></details></div>
+      <div class="lbl2">Explanation</div><p>${esc(t.explanation)}</p></div>
     <div class="card"><div class="lbl2">Examples (tap to hear)</div>${t.examples.map((e, i) => `<button class="ex" data-i="${i}">🔊 ${esc(e)}</button>`).join('')}
       <div class="lbl2">Common mistakes</div>${t.common_mistakes.map(m => `<p class="small"><span class="strike">${esc(m.wrong)}</span>&nbsp; <span class="good">${esc(m.right)}</span></p>`).join('')}</div>
     <div class="card"><div class="lbl2">Exercises</div>${gaps.map((e, i) => `<div class="exq"><div class="small">${i + 1}. ${esc(e.q)}</div><div class="typebar"><input data-g="${i}" autocomplete="off" autocapitalize="off"><span class="res" id="gr${i}"></span></div></div>`).join('')}
@@ -409,7 +444,6 @@ export function wordsView(ctx) {
 // ---------------------------------------------------------------- drills
 export const DRILLS = {
   quick_fire: { icon: '⚡', title: 'Quick fire', sub: 'Start talking in 3 seconds', min: 'A2', kind: 'quick_fire', run: ctx => ctx.quickFire() },
-  urdu: { icon: '🔄', title: 'Urdu to English', sub: 'Stop translating in your head', min: 'A1', kind: 'urdu_to_english', run: ctx => ctx.urduDrill() },
   chunks: { icon: '🧩', title: 'Chunks', sub: 'Ready phrases for today', min: 'A1', kind: 'chunks', run: ctx => chunksDrill(ctx) },
   f432: { icon: '⏱', title: 'Faster each time', sub: 'Same story in 4 then 3 then 2 minutes', min: 'B1', kind: 'four_three_two', run: ctx => f432(ctx) },
   shadowing: { icon: '🔁', title: 'Shadowing', sub: 'Copy the rhythm and words', min: 'A1', kind: 'shadowing', run: ctx => shadowing(ctx) },

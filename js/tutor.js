@@ -177,6 +177,11 @@ export class MockApi {
   async chatJson(messages) {
     const user = messages[messages.length - 1].content;
     const sys = messages[0].content;
+    if (sys.includes('before they practise this step')) return { points: ['Start with a short clear answer.', 'Add one detail or example.', 'End with a reason.'],
+      phrases: ['First of all', 'For example', 'The reason is', 'On the other hand', 'To be honest', 'In short'], model: { q: 'Tell me about yourself.', a: 'I am a software engineer from Lahore. I build mobile apps and I enjoy solving problems for real users.' },
+      mistakes: ['Answers that are too short.', 'Forgetting the past tense.'], check: 'Tell me about yourself and your work in a few sentences.' };
+    if (sys.includes('fair speaking examiner')) { const ok = /went|met/i.test(user); return { score: ok ? 82 : 55, good: 'Clear ideas.', fix: ok ? [] : ['Use the past tense for yesterday.'], teach: ok ? '' : 'When you talk about yesterday use the past tense: go becomes went.', better: 'Yesterday I went to the office and met my manager.' }; }
+    if (sys.includes('preparation roadmap')) return { intro: 'A full plan for your interview.', stages: ['Introduce yourself', 'Experience and results', 'Role knowledge', 'Behaviour questions', 'Hard situations', 'Salary and your questions', 'Mock interview'].map(t => ({ title: t, goal: `Handle ${t.toLowerCase()} well.`, topics: [1, 2, 3].map(k => ({ title: `${t} ${k}`, q: `Question ${k} about ${t.toLowerCase()}?` })) })) };
     if (sys.includes('speaking practice topics')) {
       const k = (user.match(/Avoid: (.*)/) || [, ''])[1].split('; ').filter(x => x && x !== 'none').length;
       return { topics: Array.from({ length: 20 }, (_, i) => ({ title: `Practice topic ${k + i + 1}`, q: `Tell me about part ${k + i + 1} of your work. What do you do there?`, icon: '💼' })) };
@@ -184,7 +189,7 @@ export class MockApi {
     if (sys.includes('field vocabulary')) return { words: ['deadline', 'follow up', 'stakeholder', 'workload', 'handover', 'escalate'].map(w => ({ word: w, ur: `${w} ka matlab`, example: `I need to ${w} today.` })) };
     if (sys.includes('help a learner')) return { answers: ['Yesterday I went to the market with my brother.', 'I stayed at home and watched a film.'], phrases: ['To be honest,', 'The thing is,', 'For example,'] };
     if (sys.includes('Translate what the learner said')) return { english: 'I want to improve my speaking.' };
-    if (sys.includes('Roman Urdu')) return { roman: 'Aap ka din kaisa guzra?', urdu: 'آپ کا دن کیسا گزرا؟', english: 'How was your day?' };
+    if (sys.includes('very simple English') || sys.includes('into simple English')) return { english: 'How was your day?' };
     if (sys.includes('role-play')) return { title: 'Landlord and the AC', icon: '🏠', role: 'a busy landlord', goal: 'Ask politely and firmly for a repair.', opener: 'Hello, what can I do for you?' };
     if (sys.includes('personal facts')) return { facts: ['Works in an office', 'Has a brother'] };
     if (sys.includes('IELTS writing examiner')) {

@@ -397,3 +397,12 @@ span.chip { display: inline-flex; align-items: center; }
 .ladder .rung.cur .lvl { background: var(--accent); color: #fff; }
 .ladder .rung b { display: block; }
 .ladder .pill { margin-left: 6px; font-size: 11.5px; vertical-align: middle; }
+
+/* roadmaps: steps with learn practise check */
+.li.locked { opacity: .55; }
+.ic.stepn { font-weight: 800; color: var(--accent); background: var(--accent-soft); }
+.ic.stepn.ok { color: var(--ok); background: var(--ok-bg); }
+.rmsteps .li.sel { box-shadow: 0 0 0 2px var(--accent) inset; }
+.passcard { border-left: 4px solid var(--ok); }
+.failcard { border-left: 4px solid var(--warm); }
+.plancard h2 { margin: 4px 0 8px; }

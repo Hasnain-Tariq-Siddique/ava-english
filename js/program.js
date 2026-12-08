@@ -20,11 +20,11 @@ export const GOALS = {
 const GOAL_FALLBACK = { speaking: 'office', study: 'ielts' };
 
 export const LEVELS = {
-  A1: { icon: '🌱', title: 'Starter', sub: 'I know only a few English words', ur: 'Mujhe bas thodi English aati hai' },
-  A2: { icon: '🌿', title: 'Beginner', sub: 'I understand simple sentences but find speaking hard', ur: 'Samajh leta hoon par bolna mushkil hai' },
-  B1: { icon: '🌳', title: 'Intermediate', sub: 'I can talk but I stop often', ur: 'Bol leta hoon par bar bar rukta hoon' },
-  B2: { icon: '🏔', title: 'Upper intermediate', sub: 'I speak well and want to sound natural', ur: 'Achhi bolta hoon ab natural banna hai' },
-  C1: { icon: '🚀', title: 'Advanced', sub: 'I want polished professional English', ur: 'Professional aur expert English' },
+  A1: { icon: '🌱', title: 'Starter', sub: 'I know only a few English words' },
+  A2: { icon: '🌿', title: 'Beginner', sub: 'I understand simple sentences but find speaking hard' },
+  B1: { icon: '🌳', title: 'Intermediate', sub: 'I can talk but I stop often' },
+  B2: { icon: '🏔', title: 'Upper intermediate', sub: 'I speak well and want to sound natural' },
+  C1: { icon: '🚀', title: 'Advanced', sub: 'I want polished professional English' },
 };
 // where each level starts on the road (B2 and C1 skip the basics; anyone can go back)
 const START_WEEK = { A1: 1, A2: 1, B1: 1, B2: 4, C1: 7 };
@@ -121,15 +121,16 @@ export function buildSteps({ n, week, goal = 'daily', hasPlacement = true, due =
     else if (learn?.[0] === 'words' || (learn?.[0] === 'lesson')) add('words', 'words', 'Words of the day', 'Learn them, then use them when you talk', 3, '🔤');
     else if (learn?.[0] === 'drill') add('chunks', 'drill', 'Phrases of the day', 'Ready-made phrases natives use', 3, '🧩', 'chunks');
     if (di !== 6) {
-      let dr = week.drills[di % week.drills.length];
-      if (dr === 'chunks' && steps.some(x => x.id === 'chunks')) dr = week.drills.find(x => x !== 'chunks') || 'quick_fire';
+      const wd = week.drills.filter(x => x !== 'urdu');
+      let dr = wd[di % wd.length];
+      if (dr === 'chunks' && steps.some(x => x.id === 'chunks')) dr = wd.find(x => x !== 'chunks') || 'quick_fire';
       add('drill', 'drill', null, null, 3, null, dr);
     }
   }
   if (pace === 'light') { const i = steps.findIndex(x => x.id === 'drill'); if (i >= 0) steps.splice(i, 1); }   // keep the learning step, drop the extra drill
   if (pace === 'intensive' && di !== 6) {
     const used = steps.filter(x => x.kind === 'drill').map(x => x.ref);
-    const ex = [...week.drills, 'quick_fire', 'shadowing', 'urdu'].find(x => !used.includes(x));
+    const ex = [...week.drills.filter(x => x !== 'urdu'), 'quick_fire', 'shadowing', 'chunks'].find(x => !used.includes(x));
     if (ex) add('drill2', 'drill', null, null, 3, null, ex);
   }
   const talkMin = { light: 5, standard: 6, intensive: 8 }[pace] || 6;

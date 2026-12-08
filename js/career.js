@@ -4,32 +4,31 @@
 import { escapeHtml as esc, safeTag } from './check.js';
 import { LANGS, langOf } from './langs.js';
 import { fieldPicker, fieldScenarios } from './program.js';
-import { isBeginner, ur } from './easy.js';
 
 const $ = id => document.getElementById(id);
 const BATCH = 20, MAX_KEYS = 8, MAX_ITEMS = 1000;
 
 export const GOALS = [
-  { id: 'interview', icon: '💼', title: 'Job interview', ur: 'Interview ki tayyari',
+  { id: 'interview', icon: '💼', title: 'Job interview',
     focus: 'interview questions for this role: about yourself, experience, technical and role skills, situations and behaviour, salary, questions to the employer',
     role: (f, x) => `an experienced interviewer hiring for a ${f} role (${x}). Ask realistic interview questions one at a time, react to the answers, ask for real examples, numbers and reasons like a real interviewer.` },
-  { id: 'daily', icon: '🗓', title: 'Daily work talk', ur: 'Rozana kaam ki baat',
+  { id: 'daily', icon: '🗓', title: 'Daily work talk',
     focus: 'everyday conversations at work in this job: with the team, the manager, updates, problems, asking for help, small talk',
     role: (f, x) => `a colleague or manager who works with the learner as a ${f} (${x}). Talk the way people really talk at work in this job.` },
-  { id: 'clients', icon: '🤝', title: 'Clients and customers', ur: 'Client aur customer se baat',
+  { id: 'clients', icon: '🤝', title: 'Clients and customers',
     focus: 'talking with the people this job serves: clients, customers, patients, students or users, including difficult moments',
     role: (f, x) => `a client, customer or member of the public who deals with the learner as a ${f} (${x}). Be realistic, sometimes in a hurry or unhappy, and calm down when the learner handles it well.` },
-  { id: 'meetings', icon: '📊', title: 'Meetings and presentations', ur: 'Meeting aur presentation',
+  { id: 'meetings', icon: '📊', title: 'Meetings and presentations',
     focus: 'meetings, presenting work, explaining ideas, giving updates, answering questions from an audience',
     role: (f, x) => `a manager or audience member in a meeting where the learner, a ${f} (${x}), presents or explains. Ask follow up questions and push back politely once.` },
-  { id: 'growth', icon: '🚀', title: 'Promotion and career', ur: 'Taraqqi aur career',
+  { id: 'growth', icon: '🚀', title: 'Promotion and career',
     focus: 'career growth in this job: appraisals, asking for a raise or promotion, networking, talking about achievements and plans',
     role: (f, x) => `a senior person in ${f} (manager, recruiter or mentor) talking with the learner (${x}) about their career. Ask about results, plans and reasons.` },
 ];
 export const EXPS = [
-  { id: 'fresh', title: 'New to this job', ur: 'Naya hoon', text: 'a fresher or student with little experience' },
-  { id: 'mid', title: 'Some experience', ur: 'Kuch tajurba hai', text: 'a person with a few years of experience' },
-  { id: 'senior', title: 'Senior', ur: 'Senior hoon', text: 'a senior and experienced person' },
+  { id: 'fresh', title: 'New to this job', text: 'a fresher or student with little experience' },
+  { id: 'mid', title: 'Some experience', text: 'a person with a few years of experience' },
+  { id: 'senior', title: 'Senior', text: 'a senior and experienced person' },
 ];
 const goalOf = id => GOALS.find(g => g.id === id) || GOALS[0];
 const expOf = id => EXPS.find(e => e.id === id) || EXPS[1];
@@ -76,15 +75,15 @@ function saveItems(st, key, items) {
 export function careerView(ctx, backTo, opts = {}) {
   const st = ctx.store, p = st.s.profile, f = p.field;
   if (!f) return fieldPicker(ctx, () => (st.s.profile.field ? careerView(ctx, backTo, opts) : backTo()));
-  const goal = p.jobGoal || 'interview', exp = p.jobExp || 'mid', lang = LANGS[langOf(st.s)].name, easy = isBeginner(st);
+  const goal = p.jobGoal || 'interview', exp = p.jobExp || 'mid', lang = LANGS[langOf(st.s)].name;
   const key = cacheKey(f, goal, exp, lang);
   let items = cache(st).items[key] || [], query = opts.query || '', busy = false;
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><div class="eyebrow">My job</div>
     <div class="row"><h1 class="grow">${esc(f)}</h1><button class="btn small ghost" id="chg">Change</button></div>
-    <p class="lead">Pick what you want to practise. Ava makes topics for your job and talks with you.${ur(easy, 'Maqsad chunein aur kisi topic par tap karein')}</p>
+    <p class="lead">Pick what you want to practise. Ava makes topics for your job and talks with you.</p>
+    ${opts.plan ? `<button class="li solo hero2" id="plan"><span class="ic">🗺</span><span class="grow"><b>Your step by step plan</b><span class="muted small">${esc(goalOf(goal).title)} for ${esc(f)}: learn then practise then pass each check</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Goal</div><div class="chips" id="goals">${GOALS.map(g => `<button data-g="${g.id}" class="${g.id === goal ? 'on' : ''}">${g.icon} ${esc(g.title)}</button>`).join('')}</div>
-    ${easy ? `<p class="muted small ur1">${esc(goalOf(goal).ur)}</p>` : ''}
-    <div class="sect">Experience</div><div class="chips" id="exps">${EXPS.map(e => `<button data-e="${e.id}" class="${e.id === exp ? 'on' : ''}">${esc(easy ? e.ur : e.title)}</button>`).join('')}</div>
+    <div class="sect">Experience</div><div class="chips" id="exps">${EXPS.map(e => `<button data-e="${e.id}" class="${e.id === exp ? 'on' : ''}">${esc(e.title)}</button>`).join('')}</div>
     <div class="sect">Topics</div><input id="q" type="search" placeholder="Search topics" value="${esc(query)}" autocomplete="off">
     <div class="row" style="margin-top:10px"><b class="grow" id="cnt"></b><button class="btn small" id="rand">🎲 Any topic</button></div>
     <div id="tl"></div>
@@ -93,6 +92,7 @@ export function careerView(ctx, backTo, opts = {}) {
   $('bk').onclick = backTo;
   $('chg').onclick = () => fieldPicker(ctx, () => careerView(ctx, backTo, opts));
   $('kw').onclick = () => opts.words?.();
+  if ($('plan')) $('plan').onclick = () => opts.plan();
   ctx.view.querySelectorAll('[data-g]').forEach(b => (b.onclick = () => { p.jobGoal = b.dataset.g; st.save(); careerView(ctx, backTo, opts); }));
   ctx.view.querySelectorAll('[data-e]').forEach(b => (b.onclick = () => { p.jobExp = b.dataset.e; st.save(); careerView(ctx, backTo, opts); }));
   const start = t => ctx.talk({ scenario: topicScenario(t, f, goal, exp) });

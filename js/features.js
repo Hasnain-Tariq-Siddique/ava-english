@@ -1,4 +1,4 @@
-// Features added after comparing with leading speaking apps: hints, Urdu help, translation, custom role-plays,
+// Features added after comparing with leading speaking apps: hints, meaning help, translation, custom role-plays,
 // tutor memory, session reports + history, XP / levels / badges, pronunciation drill, native file save.
 import { escapeHtml as esc, fluency, normWords, safeTag } from './check.js';
 import { today } from './store.js';
@@ -22,16 +22,13 @@ export async function urduToEnglish(ctx, text, lang = 'English') {
 }
 
 const trCache = new Map();
-export async function toUrdu(ctx, text, lang = 'English') {
-  const key = lang + '|' + text, en = lang === 'English';
-  if (trCache.has(key)) return trCache.get(key);
+export async function meaning(ctx, text, lang = 'English') {
+  const en = lang === 'English';
   const j = await ctx.api().chatJson([
-    { role: 'system', content: en ? 'Translate the English text into simple Roman Urdu (Urdu written in English letters) and Urdu script. Return JSON only: {"roman":"...","urdu":"..."}'
-      : `Translate the ${lang} text into simple English and into simple Roman Urdu (Urdu written in English letters). Return JSON only: {"english":"...","roman":"..."}` },
-    { role: 'user', content: text }], { model: ctx.S().chatModel, temperature: 0.2, maxTokens: 250 });
-  const r = { roman: String(j.roman || ''), urdu: String(j.urdu || ''), english: String(j.english || '') };
-  trCache.set(key, r);
-  return r;
+    { role: 'system', content: en ? 'Rewrite the English text in very simple English that a beginner understands: short sentences and the most common words. Return JSON only: {"english":"..."}'
+      : `Translate the ${lang} text into simple English. Return JSON only: {"english":"..."}` },
+    { role: 'user', content: `<text>${safeTag(text)}</text>` }], { model: ctx.S().chatModel, temperature: 0.2, maxTokens: 300 });
+  return { english: String(j.english || '') };
 }
 
 export async function makeScenario(ctx, description) {
@@ -232,7 +229,7 @@ export function conversationView(ctx, rec, back) {
 
 // ---------------------------------------------------------------- pronunciation drill (approximate)
 export async function pronunciation(ctx, sets, back) {
-  ctx.view.innerHTML = `<h1>Pronunciation</h1><p class="muted">Sounds Urdu speakers often mix up. Listen, then say the sentence. The check is whether the speech recogniser heard the intended words, approximate, no accent score.</p>
+  ctx.view.innerHTML = `<h1>Pronunciation</h1><p class="muted">Sounds many learners mix up. Listen, then say the sentence. The check is whether the speech recogniser heard the intended words, approximate, no accent score.</p>
     ${sets.map((s, i) => `<button class="task" data-set="${i}"><span class="tick">🗣</span><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.tip)}</span></span><span class="muted">›</span></button>`).join('')}
     <button class="btn" id="bk">‹ Back</button>`;
   $('bk').onclick = back;

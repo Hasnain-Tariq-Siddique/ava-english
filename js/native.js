@@ -81,11 +81,11 @@ export class NativeVoice {
 // so the learner is only reminded when it helps. Re-planned every time the app opens and after each talk.
 const IDS = Array.from({ length: 15 }, (_, i) => ({ id: 100 + i }));
 const LINES = [
-  ['Time to talk with Ava', 'Five minutes of speaking today. Aaj thodi si baat karein.'],
-  ['Your English is waiting', 'One short talk keeps your progress going. Bas ek chhoti si baat.'],
+  ['Time to talk with Ava', 'Five minutes of speaking today.'],
+  ['Your English is waiting', 'One short talk keeps your progress going.'],
   ['Ava has a topic for you', '{topic}. Tap and start talking.'],
-  ['Speak a little today', 'Speaking every day is how fluency grows. Roz bolna hi asli practice hai.'],
-  ['Quick practice', 'Say three sentences about your day. Apne din ke baare mein teen jumle.'],
+  ['Speak a little today', 'Speaking every day is how fluency grows.'],
+  ['Quick practice', 'Say three sentences about your day.'],
 ];
 export function reminderPlan({ hhmm = '20:00', now = new Date(), doneToday = false, streak = 0, name = '', topics = [] } = {}) {
   const [hour, minute] = String(hhmm).split(':').map(Number);
@@ -95,8 +95,8 @@ export function reminderPlan({ hhmm = '20:00', now = new Date(), doneToday = fal
     if (d === 0 && (doneToday || at <= now)) continue;
     const k = (at.getDate() + d) % LINES.length;
     let [title, body] = LINES[k];
-    if (d === 0 && streak > 0) { title = `Keep your ${streak} day streak`; body = `${name ? name + ' ' : ''}one short talk today keeps it alive. Streak mat torein.`; }
-    if (d >= 3) { title = 'Ava misses you'; body = 'Come back for five minutes. Wapas aayein sirf paanch minute ke liye.'; }
+    if (d === 0 && streak > 0) { title = `Keep your ${streak} day streak`; body = `${name ? name + ' ' : ''}one short talk today keeps it alive.`; }
+    if (d >= 3) { title = 'Ava misses you'; body = 'Come back for five minutes.'; }
     body = body.replace('{topic}', topics[d % Math.max(1, topics.length)] || 'Today you can talk about anything');
     out.push({ id: 100 + d, title, body, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_ava', extra: { go: 'talk' } });
   }
