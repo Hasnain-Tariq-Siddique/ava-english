@@ -77,17 +77,44 @@ export class NativeVoice {
 }
 
 // Daily reminder via Android notifications.
-export async function setReminder(on, hhmm) {
+// Two weeks of dated reminders are planned ahead, each with its own message. A day that is already done gets none,
+// so the learner is only reminded when it helps. Re-planned every time the app opens and after each talk.
+const IDS = Array.from({ length: 15 }, (_, i) => ({ id: 100 + i }));
+const LINES = [
+  ['Time to talk with Ava', 'Five minutes of speaking today. Aaj thodi si baat karein.'],
+  ['Your English is waiting', 'One short talk keeps your progress going. Bas ek chhoti si baat.'],
+  ['Ava has a topic for you', '{topic}. Tap and start talking.'],
+  ['Speak a little today', 'Speaking every day is how fluency grows. Roz bolna hi asli practice hai.'],
+  ['Quick practice', 'Say three sentences about your day. Apne din ke baare mein teen jumle.'],
+];
+export function reminderPlan({ hhmm = '20:00', now = new Date(), doneToday = false, streak = 0, name = '', topics = [] } = {}) {
+  const [hour, minute] = String(hhmm).split(':').map(Number);
+  const out = [];
+  for (let d = 0; d < 14; d++) {
+    const at = new Date(now); at.setDate(now.getDate() + d); at.setHours(hour, minute, 0, 0);
+    if (d === 0 && (doneToday || at <= now)) continue;
+    const k = (at.getDate() + d) % LINES.length;
+    let [title, body] = LINES[k];
+    if (d === 0 && streak > 0) { title = `Keep your ${streak} day streak`; body = `${name ? name + ' ' : ''}one short talk today keeps it alive. Streak mat torein.`; }
+    if (d >= 3) { title = 'Ava misses you'; body = 'Come back for five minutes. Wapas aayein sirf paanch minute ke liye.'; }
+    body = body.replace('{topic}', topics[d % Math.max(1, topics.length)] || 'Today you can talk about anything');
+    out.push({ id: 100 + d, title, body, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_ava', extra: { go: 'talk' } });
+  }
+  return out;
+}
+export async function setReminder(on, hhmm, info = {}) {
   const LN = plugin('LocalNotifications');
   if (!LN) return 'unsupported';
-  await LN.cancel({ notifications: [{ id: 1 }] }).catch(() => {});
+  await LN.cancel({ notifications: [{ id: 1 }, ...IDS] }).catch(() => {});
   if (!on) return 'off';
   const perm = await LN.requestPermissions();
   if (perm.display !== 'granted') return 'denied';
-  const [hour, minute] = hhmm.split(':').map(Number);
-  await LN.schedule({ notifications: [{ id: 1, title: 'Time to practise with Ava', body: 'A few minutes today keeps your streak alive.',
-    schedule: { on: { hour, minute }, allowWhileIdle: true }, smallIcon: 'ic_stat_ava' }] });
+  await LN.schedule({ notifications: reminderPlan({ hhmm, ...info }) });
   return 'on';
+}
+// a tap on a reminder opens a talk
+export function onReminderTap(fn) {
+  plugin('LocalNotifications')?.addListener?.('localNotificationActionPerformed', e => { if (e?.notification?.extra?.go === 'talk') fn(); });
 }
 
 // ---- app updates (no Play Store): the cloud build publishes "Ava English — … (build N)" as the latest release.

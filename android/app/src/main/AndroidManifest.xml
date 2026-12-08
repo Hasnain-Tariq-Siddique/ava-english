@@ -45,9 +45,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Daily practice reminders -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Not needed: the reminder is re-armed each time the app opens. Removing these keeps the app's
-         permission list minimal (no start-at-boot, no exact alarms, no wake locks). -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <!-- Start at boot is kept so reminders come back after a restart. The rest is removed to keep the
+         permission list small (no exact alarms, no wake locks). -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />

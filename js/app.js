@@ -14,7 +14,7 @@ import * as langs from './langs.js';
 import * as offline from './offline.js';
 import * as easy from './easy.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
-import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder } from './native.js';
+import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
 
@@ -65,6 +65,16 @@ const api = () => {
   return _api;
 };
 const S = () => store.s.settings;
+// what the reminders say: today's streak, whether today is already done, and the coming topics
+function reminderInfo() {
+  const mins = (store.s.days[today()]?.speakS || 0) / 60;
+  const topics = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return topicOfDay(d).title; });
+  return { doneToday: mins >= Math.min(5, store.s.profile.goalMin || 5), streak: store.streak(), name: store.s.profile.name, topics };
+}
+function armReminder() {
+  if (!isNative || !S().reminder) return Promise.resolve('off');
+  return setReminder(true, S().reminderTime || '20:00', reminderInfo()).catch(() => 'error');
+}
 
 function toast(msg, ms = 2800, action = null) {
   const t = document.getElementById('toast');
@@ -254,9 +264,17 @@ function onboarding(step = 0) {
       <p class="lead">Allow the microphone, then just speak. When you pause, Ava answers in voice. No typing needed.</p></div>
       ${langs.langOf(store.s) !== 'en' ? `<div class="card"><b>${esc(langs.lang(store.s).name)}</b><p class="muted small" style="margin:4px 0 0">Level ${esc(langs.langLevel(store.s))} · talks, topics, role-plays and instant corrections. Switch language any time from Home.</p></div>` : ''}
       <div class="card"${langs.langOf(store.s) !== 'en' ? ' hidden' : ''}><b>Your plan</b><p class="muted small" style="margin:4px 0 0">${esc((program.LEVELS[p.startLevel] || program.LEVELS.B1).title)} · ${esc((program.GOALS[p.goal] || program.GOALS.daily).title)}${p.field ? ` · ${esc(p.field)}` : ''} · ${esc(program.PACES[p.pace || 'standard'].title)} pace · ${esc(program.lengthTitle(p.planWeeks ?? 12))}</p></div>
+      ${isNative ? `<div class="card"><b>Remind me every day</b><span class="ur1">Roz practice ki yaad dilaun?</span>
+        <div class="chips" id="remc" style="margin-top:10px">${[['09:00', 'Morning 9 am'], ['13:00', 'Afternoon 1 pm'], ['20:00', 'Evening 8 pm'], ['22:00', 'Night 10 pm'], ['', 'No thanks']].map(([v, l]) => `<button data-t="${v}" class="${v === '20:00' ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
       <div class="foot"><button class="btn primary big" id="start">🎙 Allow mic and start</button></div>`;
+    let remAt = '20:00';
+    $view.querySelectorAll('#remc button').forEach(b => (b.onclick = () => { remAt = b.dataset.t; $view.querySelectorAll('#remc button').forEach(x => x.classList.toggle('on', x === b)); }));
     $('start').onclick = async () => {
       try { await ensureMic(); } catch (e) { toast(e.message, 6000); }
+      if (isNative) {
+        S().reminder = !!remAt; if (remAt) S().reminderTime = remAt; store.save();
+        if ((await armReminder()) === 'denied') { S().reminder = false; store.save(); }
+      }
       $tabs.hidden = false; go('home');
     };
   }
@@ -293,7 +311,7 @@ function home() {
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
-    ${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span><span class="ur1">Free key lagayein aur asli AI se baat karein</span></span><span class="chev">›</span></button>` : ''}
+    ${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span><span class="ur1">Free key lagayein aur asli AI se baat karein</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card" id="remcard"><b>Remind me to practise every day?</b><span class="ur1">Roz practice ki yaad dilaun?</span><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}
     ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) + sc.html : ''}
     ${topicCard}
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🔁</span><span class="grow"><b>Continue: ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
@@ -313,6 +331,16 @@ function home() {
   }
   $('lang').onclick = () => langs.langPicker(ctx, () => { syncVoiceLang(); go('home'); });
   if ($('addkey')) $('addkey').onclick = () => onboarding(5);
+  if ($('remcard')) {
+    $('remyes').onclick = async () => {
+      p.remAsked = true; S().reminder = true; S().reminderTime = S().reminderTime || '20:00'; store.save();
+      const r = await armReminder();
+      if (r === 'denied') { S().reminder = false; store.save(); toast('Notifications are off for Ava. Turn them on in Android settings.', 5000); }
+      else toast('Ava will remind you every day at ' + S().reminderTime + '. Change it in Me.', 4000);
+      $('remcard')?.remove();
+    };
+    $('remno').onclick = () => { p.remAsked = true; store.save(); $('remcard')?.remove(); };
+  }
   $('talkt').onclick = () => talk({ topic: tod });
   $('rnd').onclick = () => talk({ topic: randomTopic(tod.title) });
   $('free').onclick = () => go('talk');
@@ -943,7 +971,7 @@ function settings() {
       <label for="key">Groq API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="row" style="margin-top:10px"><button class="btn small" id="savekey">Save key</button><button class="btn small" id="recheck">Re-check</button></div>
       <details class="small" style="margin-top:10px"><summary class="muted">Technical details</summary><p class="muted">Talking: ${esc(s.models?.chat || '—')}<br>Checking: ${esc(s.models?.check || '—')}<br>Listening: ${esc(s.models?.stt || '—')}</p></details></div>
-    ${isNative ? `<div class="sect">Reminder & updates</div><div class="card"><label class="row" style="margin-top:0"><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}> Remind me to practise every day</label>
+    ${isNative ? `<div class="sect">Daily reminder and updates</div><div class="card"><label class="row" style="margin-top:0"><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}> Remind me to practise every day</label>
       <label for="remt">Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}">
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 10px"><b>App updates</b><p class="small" id="verinfo">Checking…</p>
       <button class="btn small" id="chkupd">Check for updates</button><div id="updslot"></div>
@@ -994,7 +1022,7 @@ function settings() {
     Object.assign(s, { voiceURI: $('voice').value, rate: +$('rate').value, pauseMs: +$('pause').value, headphones: $('hp').checked });
     if (isNative) {
       s.reminder = $('rem').checked; s.reminderTime = $('remt').value || '20:00';
-      const r = await setReminder(s.reminder, s.reminderTime).catch(() => 'error');
+      const r = await setReminder(s.reminder, s.reminderTime, reminderInfo()).catch(() => 'error');
       if (r === 'denied') { s.reminder = false; toast('Notifications are off for Ava in Android settings.', 4000); }
     }
     store.save(); toast('Saved ✓');
@@ -1071,7 +1099,9 @@ async function boot() {
   offline.checkPending(ctx);
   window.addEventListener('online', () => { offline.checkPending(ctx); if (currentTab === 'home') go('home'); });
   window.addEventListener('offline', () => { if (currentTab === 'home') go('home'); });
-  if (isNative && S().reminder) setReminder(true, S().reminderTime || '20:00').catch(() => {});   // re-arm after a reboot (no boot permission)
+  armReminder();   // plan the next two weeks of reminders
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') armReminder(); });   // after practice: no reminder for a day that is done
+  onReminderTap(() => { if (store.ready) talk(); });
   // check once in the background; show the Update banner on Home if a newer build exists
   checkForUpdate().then(u => { if (u?.available && currentTab === 'home') go('home'); });
 }

@@ -172,3 +172,20 @@ test('beginner mode: on for A1 and A2, off when the learner shows everything', (
   assert.equal(opens(mk('A1'), 'B1'), false); assert.equal(opens(mk('A2'), 'A2'), true); assert.equal(opens(mk('A1', true), 'C1'), true);
   assert.match(ladderCard(mk('A2')), /You are here/);
 });
+
+// ---------------------------------------------------------------- build 16: daily reminders
+import { reminderPlan } from '../js/native.js';
+test('reminders: two weeks planned, none for a finished day, streak in the first message', () => {
+  const now = new Date(2026, 11, 8, 10, 0);
+  const all = reminderPlan({ hhmm: '20:00', now, streak: 4, name: 'Ali', topics: ['Food'] });
+  assert.equal(all.length, 14);
+  assert.match(all[0].title, /4 day streak/);
+  assert.equal(all[0].schedule.at.getHours(), 20);
+  assert.equal(new Set(all.map(n => n.id)).size, 14);
+  assert.equal(all[0].extra.go, 'talk');
+  const done = reminderPlan({ hhmm: '20:00', now, doneToday: true });
+  assert.equal(done.length, 13); assert.equal(done[0].schedule.at.getDate(), 9);
+  const late = reminderPlan({ hhmm: '09:00', now });   // 9 am already passed today
+  assert.equal(late[0].schedule.at.getDate(), 9);
+  assert.ok(all.every(n => !/[—–·→|]/.test(n.title + n.body)));
+});
