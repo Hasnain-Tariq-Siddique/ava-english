@@ -239,3 +239,22 @@ test('import: topics from pasted lines become a plan', () => {
   const rm = rmap.topicsRoadmap('Uni', t);
   assert.equal(rm.stages.length, 1); assert.equal(rm.mine, true);
 });
+
+test('job plans: a cloud engineer gets the full built-in plan, even without a key', async () => {
+  const rm = await rmap.makeJobRoadmap(null, { field: 'AWS Cloud Engineer', goal: 'interview', exp: 'mid', level: 'B1' });
+  assert.ok(rm.stages.length >= 12);
+  assert.ok(rm.stages.every(s => s.topics.length >= 5 && s.know.length >= 3 && s.model));
+  assert.ok(rm.stages.some(s => /Networking/.test(s.title)) && rm.stages.some(s => /Kubernetes/.test(s.title)));
+  assert.match(rm.id, /^job2|aws cloud engineer|interview/);
+  for (const f of ['DevOps engineer', 'Azure administrator', 'SRE', 'Solutions architect']) assert.ok((await rmap.makeJobRoadmap(null, { field: f, level: 'B1' })).stages.length >= 12, f);
+  await assert.rejects(rmap.makeJobRoadmap(null, { field: 'Nurse', level: 'B1' }), /free key/);
+});
+
+test('job plans: more questions for a step, without repeats', async () => {
+  const { MockApi } = await import('../js/tutor.js');
+  const st = { s: {}, save() {} };
+  const rm = await rmap.makeJobRoadmap(null, { field: 'Cloud engineer', level: 'B1' }), s0 = rm.stages[0];
+  assert.equal(await rmap.moreTopics(new MockApi(), st, rm, s0, { level: 'B1' }), 6);
+  assert.equal(rmap.stageTopics(st, rm, s0).length, s0.topics.length + 6);
+  await assert.rejects(rmap.moreTopics(new MockApi(), st, rm, s0, { level: 'B1' }), /new questions/);   // same titles again are dropped
+});

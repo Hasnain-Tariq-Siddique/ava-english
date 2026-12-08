@@ -1,6 +1,6 @@
 // Caches the app shell so it opens instantly and installs as an app. AI calls always go to the network.
-const CACHE = 'ava-v15';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/more.js', 'js/features.js', 'js/native.js', 'js/homework.js', 'js/ielts2.js', 'js/program.js', 'js/icons.js', 'js/langs.js', 'js/topics.js', 'js/comms.js', 'js/offline.js', 'js/career.js', 'js/easy.js', 'js/roadmap.js', 'js/check.js', 'js/groq.js', 'js/mic.js',
+const CACHE = 'ava-v16';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/more.js', 'js/features.js', 'js/native.js', 'js/homework.js', 'js/ielts2.js', 'js/program.js', 'js/icons.js', 'js/langs.js', 'js/topics.js', 'js/comms.js', 'js/offline.js', 'js/career.js', 'js/easy.js', 'js/roadmap.js', 'js/rolepacks.js', 'js/check.js', 'js/groq.js', 'js/mic.js',
   'js/store.js', 'js/tutor.js', 'js/tts.js', 'js/vad.js', 'js/wav.js', 'manifest.webmanifest', 'icons/icon.svg',
   'icons/icon-192.png', 'icons/icon-512.png',
   ...['grammar_rules', 'quickfire', 'topics', 'words', 'chunks', 'shadowing', 'benchmark', 'placement',

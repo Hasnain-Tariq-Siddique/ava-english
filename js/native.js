@@ -98,7 +98,8 @@ export function reminderPlan({ hhmm = '20:00', now = new Date(), doneToday = fal
     if (d === 0 && streak > 0) { title = `Keep your ${streak} day streak`; body = `${name ? name + ' ' : ''}one short talk today keeps it alive.`; }
     if (d >= 3) { title = 'Ava misses you'; body = 'Come back for five minutes.'; }
     body = body.replace('{topic}', topics[d % Math.max(1, topics.length)] || 'Today you can talk about anything');
-    out.push({ id: 100 + d, title, body, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_ava', extra: { go: 'talk' } });
+    out.push({ id: 100 + d, title, body, schedule: { at, allowWhileIdle: true }, smallIcon: 'ic_stat_ava', extra: { go: 'talk' },
+      isExactNotification: false });   // a reminder does not need an exact alarm: no "Alarms and reminders" permission screen
   }
   return out;
 }
@@ -107,12 +108,26 @@ export async function setReminder(on, hhmm, info = {}) {
   if (!LN) return 'unsupported';
   await LN.cancel({ notifications: [{ id: 1 }, ...IDS] }).catch(() => {});
   if (!on) return 'off';
-  const perm = await LN.requestPermissions();
+  let perm = await LN.checkPermissions().catch(() => ({ display: 'prompt' }));
+  if (perm.display !== 'granted') perm = await LN.requestPermissions();
   if (perm.display !== 'granted') return 'denied';
-  await LN.schedule({ notifications: reminderPlan({ hhmm, ...info }) });
+  try { await LN.schedule({ notifications: reminderPlan({ hhmm, ...info }) }); }
+  catch (e) { return /disabled|not enabled|permission/i.test(String(e?.message || e)) ? 'denied' : 'error'; }
   return 'on';
 }
 // a tap on a reminder opens a talk
+// a test notification in a few seconds, so the learner sees that reminders work
+export async function testReminder() {
+  const LN = plugin('LocalNotifications');
+  if (!LN) return 'unsupported';
+  let perm = await LN.checkPermissions().catch(() => ({ display: 'prompt' }));
+  if (perm.display !== 'granted') perm = await LN.requestPermissions();
+  if (perm.display !== 'granted') return 'denied';
+  try {
+    await LN.schedule({ notifications: [{ id: 99, title: 'Reminders are on', body: 'Ava will remind you to practise every day.', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, smallIcon: 'ic_stat_ava', isExactNotification: false }] });
+    return 'on';
+  } catch { return 'error'; }
+}
 export function onReminderTap(fn) {
   plugin('LocalNotifications')?.addListener?.('localNotificationActionPerformed', e => { if (e?.notification?.extra?.go === 'talk') fn(); });
 }

@@ -7,6 +7,7 @@ import { escapeHtml as esc, safeTag } from './check.js';
 import { track, trackScenario } from './comms.js';
 import { LANGS, langOf } from './langs.js';
 import { GOALS, EXPS } from './career.js';
+import { packPlan } from './rolepacks.js';
 
 const $ = id => document.getElementById(id);
 export const PASS = 70;
@@ -55,21 +56,45 @@ export function builtIn(id) {
 export const BUILT_IN = [...Object.keys(STATIC), ...Object.keys(TRACKED)];
 
 // a job roadmap from the job title, goal and experience (made by the AI once, then kept on the phone)
+export function jobPlanId(field, goal, exp) { return `job2|${String(field).toLowerCase()}|${goal}|${exp}`; }
 export async function makeJobRoadmap(api, { field, goal = 'interview', exp = 'mid', level, lang = 'English', model }) {
   const g = GOALS.find(x => x.id === goal) || GOALS[0], x = EXPS.find(e => e.id === exp) || EXPS[1];
+  const base = { id: jobPlanId(field, goal, exp), title: `${g.title} for ${field}`, icon: g.icon, job: { field, goal, exp } };
+  const pack = packPlan(field, goal);
+  if (pack) return { ...base, ...pack };          // a full built-in plan: works at once, even without a key
+  if (!api) throw new Error('This needs your free key. Add it in Me.');
   const shape = goal === 'interview'
-    ? 'Use this order and adapt every step to the job: introduce yourself; your experience and results; knowledge and skills of the role (real technical or role questions); behaviour questions with the STAR method; difficult situations and problem solving; questions about the company salary and your questions; a full mock interview.'
+    ? 'Use this order and adapt every step to the job: introduce yourself; your experience projects and results; then 4 to 6 separate knowledge steps, each covering one real area of knowledge or skill this job is tested on in interviews, with real technical or role questions; behaviour questions with the STAR method; difficult situations and problem solving; salary and your questions with a full mock interview.'
     : 'Go from the easiest and most common situations of this goal to the hardest ones, ending with a full realistic practice.';
   const j = await api.chatJson([
-    { role: 'system', content: `You design a complete speaking preparation roadmap for an adult learning spoken ${lang}. ${shape} Return JSON only: {"intro":"one sentence","stages":[{"title":"short step title, no punctuation","goal":"what the learner can do after this step, one sentence","topics":[{"title":"short topic title, no punctuation","q":"the first question or line, natural and spoken"}]}]} with 6 to 8 stages and exactly 3 topics each, specific to this job.` },
+    { role: 'system', content: `You design a complete speaking preparation roadmap for an adult learning spoken ${lang}. ${shape} Return JSON only: {"intro":"one sentence","stages":[{"title":"short step title, no punctuation","goal":"what the learner can do after this step, one sentence","know":["3 to 5 key facts or ideas a strong answer in this step must contain, one short correct sentence each"],"topics":[{"title":"short topic title, no punctuation","q":"a real question an interviewer or partner asks, natural and spoken"}]}]} with 10 to 12 stages and exactly 5 topics each, specific to this job and its real daily work.` },
     { role: 'user', content: `Job title: <field>${safeTag(field)}</field>\nGoal: ${g.title}, which means ${g.focus}\nExperience: ${x.text}\nLearner level: ${level}` }],
-  { model, temperature: 0.6, maxTokens: 3000 });
+  { model, temperature: 0.5, maxTokens: 7000 });
   const clean = v => String(v || '').replace(/[.,;:!?"“”]/g, '').trim().slice(0, 60);
   const stages = (j.stages || []).map((s, i) => ({ id: 's' + i, title: clean(s.title), goal: String(s.goal || '').trim(),
-    topics: (s.topics || []).map(t => ({ title: clean(t.title), q: String(t.q || '').trim() })).filter(t => t.title && t.q).slice(0, 4) }))
-    .filter(s => s.title && s.topics.length).slice(0, 8);
+    know: (s.know || []).map(String).filter(Boolean).slice(0, 6),
+    topics: (s.topics || []).map(t => ({ title: clean(t.title), q: String(t.q || '').trim() })).filter(t => t.title && t.q).slice(0, 6) }))
+    .filter(s => s.title && s.topics.length).slice(0, 14);
   if (stages.length < 3) throw new Error('Could not make your plan right now. Please try again.');
-  return { id: `job|${field.toLowerCase()}|${goal}|${exp}`, title: `${g.title} for ${field}`, icon: g.icon, intro: String(j.intro || ''), job: { field, goal, exp }, stages };
+  return { ...base, intro: String(j.intro || ''), stages };
+}
+
+// more questions for one step, as many as the learner wants (kept on the phone)
+export function stageTopics(st, rm, stage) { return [...stage.topics, ...((st.s.rmExtra || {})[rm.id + '|' + stage.id] || [])]; }
+export async function moreTopics(api, st, rm, stage, { level, lang = 'English', model } = {}) {
+  const have = stageTopics(st, rm, stage);
+  const j = await api.chatJson([
+    { role: 'system', content: `You write more interview and speaking questions for one step of a preparation plan for a learner of spoken ${lang}. Return JSON only: {"topics":[{"title":"short topic title, no punctuation","q":"a real question, natural and spoken"}]} with exactly 6 new questions. They must be different from the ones the learner already has, realistic and go a little deeper.` },
+    { role: 'user', content: `Plan: ${rm.title}${rm.job ? `\nJob: ${safeTag(rm.job.field)}` : ''}\nStep: ${stage.title}\nStep goal: ${stage.goal}\nLearner level: ${level}\nAlready has: ${have.map(t => t.title).join('; ').slice(0, 1500)}` }],
+  { model, temperature: 0.8, maxTokens: 1200 });
+  const seen = new Set(have.map(t => t.title.toLowerCase()));
+  const add = (j.topics || []).map(t => ({ title: String(t.title || '').replace(/[.,;:!?"“”]/g, '').trim().slice(0, 60), q: String(t.q || '').trim() }))
+    .filter(t => t.title && t.q && !seen.has(t.title.toLowerCase()));
+  if (!add.length) throw new Error('Could not find new questions right now. Please try again.');
+  const all = (st.s.rmExtra ||= {}), k = rm.id + '|' + stage.id;
+  all[k] = [...(all[k] || []), ...add].slice(-200);
+  st.save();
+  return add.length;
 }
 
 // your own topics: one per line, "Title: question" or just a title
@@ -131,15 +156,22 @@ export function nextStepLabel(st, rm) {
 }
 
 // ---------------------------------------------------------------- AI: the lesson and the check
+// a lesson straight from the built-in plan (no key needed)
+function packLesson(stage) {
+  return { points: stage.know.slice(0, 6), phrases: ['In my experience', 'For example', 'The main reason is', 'The trade off is', 'What I would do first is', 'As a result'],
+    model: { q: stage.topics[0]?.q || '', a: stage.model || '' }, mistakes: ['Giving only a definition. Add a real example from your work.', 'Speaking too long. Answer the question first, then add details.'],
+    check: stage.topics[0]?.q || `Tell me what you learned about ${stage.title.toLowerCase()}.` };
+}
 async function lessonFor(ctx, rm, stage) {
   const st = ctx.store, key = rm.id + '|' + stage.id, cache = (st.s.rmLessons ||= {});
   if (cache[key]) return cache[key];
   const lang = LANGS[langOf(st.s)].name;
-  const j = await ctx.api().chatJson([
-    { role: 'system', content: `You are an expert speaking coach. Teach a learner of spoken ${lang} at level ${st.level()} what they need to know before they practise this step. Return JSON only: {"points":["3 to 5 key ideas, one short sentence each"],"phrases":["6 useful phrases people really say in this situation"],"model":{"q":"a typical question for this step","a":"a strong model answer of 50 to 90 words at the learner level"},"mistakes":["2 common mistakes to avoid, one short sentence each"],"check":"one open question the learner must answer out loud to show they are ready"}. Write everything in ${lang}, except keep explanations simple.` },
-    { role: 'user', content: `Plan: ${rm.title}\nStep: ${stage.title}\nGoal of the step: ${stage.goal}${rm.job ? `\nJob: ${safeTag(rm.job.field)}` : ''}` }],
+  let api; try { api = ctx.api(); } catch (e) { if (stage.know?.length) return packLesson(stage); throw e; }
+  const j = await api.chatJson([
+    { role: 'system', content: `You are an expert speaking coach. Teach a learner of spoken ${lang} at level ${st.level()} what they need to know before they practise this step. Return JSON only: {"points":["3 to 6 key ideas or facts, one short correct sentence each"],"phrases":["6 useful phrases people really say in this situation"],"model":{"q":"a typical question for this step","a":"a strong model answer of 50 to 90 words at the learner level"},"mistakes":["2 common mistakes to avoid, one short sentence each"],"check":"one open question the learner must answer out loud to show they are ready"}. Write everything in ${lang}, except keep explanations simple.` },
+    { role: 'user', content: `Plan: ${rm.title}\nStep: ${stage.title}\nGoal of the step: ${stage.goal}${rm.job ? `\nJob: ${safeTag(rm.job.field)}` : ''}${stage.know?.length ? `\nThe key ideas must teach these facts correctly and simply: ${stage.know.join(' ')}` : ''}${stage.model ? `\nYou may base the model answer on: ${stage.model}` : ''}` }],
   { model: ctx.S().chatModel, temperature: 0.4, maxTokens: 1600 });
-  const L = { points: (j.points || []).map(String).slice(0, 5), phrases: (j.phrases || []).map(String).slice(0, 8),
+  const L = { points: (j.points || []).map(String).slice(0, 6), phrases: (j.phrases || []).map(String).slice(0, 8),
     model: { q: String(j.model?.q || stage.topics[0]?.q || ''), a: String(j.model?.a || '') }, mistakes: (j.mistakes || []).map(String).slice(0, 3),
     check: String(j.check || stage.topics[0]?.q || `Tell me what you learned about ${stage.title.toLowerCase()}.`) };
   if (!L.points.length) throw new Error('Could not prepare the lesson right now. Please try again.');
@@ -148,10 +180,10 @@ async function lessonFor(ctx, rm, stage) {
   st.save();
   return L;
 }
-export async function gradeAnswer(api, { question, answer, goal, level, lang = 'English', model }) {
+export async function gradeAnswer(api, { question, answer, goal, level, lang = 'English', model, know = [] }) {
   const j = await api.chatJson([
     { role: 'system', content: `You are a fair speaking examiner. The learner answered the question out loud (a speech transcript, so ignore punctuation). Judge both the content (does it answer the question well, with the knowledge and ideas this step needs) and the language, for the step goal and the learner level. Return JSON only: {"score":0 to 100,"good":"one thing done well","fix":["up to 3 most important problems in simple words"],"teach":"if knowledge or ideas were missing, teach them in 2 to 4 short sentences, otherwise empty","better":"an improved version of the answer that keeps the learner's ideas, natural and at their level"}. A score of ${PASS} or more means ready for the next step.` },
-    { role: 'user', content: `Step goal: ${goal}\nLearner level: ${level}\nLanguage: ${lang}\nQuestion: ${question}\nAnswer: <answer>${safeTag(answer)}</answer>` }],
+    { role: 'user', content: `Step goal: ${goal}${know.length ? `\nKey facts for this step: ${know.join(' ')}` : ''}\nLearner level: ${level}\nLanguage: ${lang}\nQuestion: ${question}\nAnswer: <answer>${safeTag(answer)}</answer>` }],
   { model, temperature: 0.2, maxTokens: 900 });
   const score = Math.max(0, Math.min(100, Math.round(+j.score || 0)));
   return { score, passed: score >= PASS, good: String(j.good || ''), fix: (j.fix || []).map(String).slice(0, 3), teach: String(j.teach || ''), better: String(j.better || '') };
@@ -190,6 +222,7 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
 export function stageView(ctx, rm, i, backTo) {
   const st = ctx.store, s = rm.stages[i], x = stageState(st, rm, i), ref = { id: rm.id, stage: s.id };
   if (st.s.rmActive !== rm.id) { st.s.rmActive = rm.id; st.save(); }   // the plan the learner works on shows on Home
+  const tops = stageTopics(st, rm, s);
   const part = (n, title, sub, state, id) => `<button class="li rmpart ${state}" id="${id}"><span class="ic stepn ${state === 'done' ? 'ok' : ''}">${state === 'done' ? '<span class="tickc">✓</span>' : n}</span><span class="grow"><b>${title}</b><span class="muted small">${sub}</span></span><span class="chev">›</span></button>`;
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Step ${i + 1} of ${rm.stages.length}</div><h1>${esc(s.title)}</h1>
     <p class="lead">${esc(s.goal)}</p>
@@ -197,19 +230,25 @@ export function stageView(ctx, rm, i, backTo) {
       ${part(1, 'Learn', 'Key ideas phrases and a model answer', x.learned ? 'done' : '', 'learn')}
       ${part(2, 'Practise', x.talks ? `${x.talks} talk${x.talks === 1 ? '' : 's'} done` : 'Talk with Ava on the topics below', x.talks ? 'done' : '', 'prac')}
       ${part(3, 'Check', x.passed ? `Passed with ${x.score}` : x.score != null ? `Last score ${x.score}. Pass mark ${PASS}` : `Answer one question. Pass mark ${PASS}`, x.passed ? 'done' : '', 'chk')}</div>
-    <div class="sect">Topics for this step</div><div class="list">${s.topics.map((t, k) => `<button class="li" data-t="${k}"><span class="ic">${esc(t.icon || '🎙')}</span><span class="grow"><b>${esc(t.title)}</b><span class="muted small clamp">${esc(t.q || t.opener || t.goal || '')}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
+    <div class="sect">Questions for this step <span class="muted small">${tops.length}</span></div><div class="list">${tops.map((t, k) => `<button class="li" data-t="${k}"><span class="ic">${esc(t.icon || '🎙')}</span><span class="grow"><b>${esc(t.title)}</b><span class="muted small clamp">${esc(t.q || t.opener || t.goal || '')}</span></span><span class="chev">›</span></button>`).join('')}</div>
+    <button class="btn soft" id="more" style="margin-top:12px">More questions for this step</button>`);
   const again = () => stageView(ctx, rm, i, backTo);
   $('bk').onclick = backTo;
   const talkOn = t => ctx.talk({ scenario: t.role ? { ...t, rm: ref } : {
     id: 'rm_' + s.id, icon: '🎙', title: t.title, opener: t.q, goal: s.goal, rm: ref,
-    role: `a friendly expert coach and conversation partner helping the learner with this step: ${s.title}. The goal is: ${s.goal}${rm.job ? ` The learner works as ${rm.job.field}.` : ''} Start with the opening line, ask one question at a time, go deeper with each answer and gently correct ideas that are wrong or missing.` } });
+    role: `a friendly expert coach and conversation partner helping the learner with this step: ${s.title}. The goal is: ${s.goal}${rm.job ? ` The learner works as ${rm.job.field}.` : ''}${s.know?.length ? ` Key facts the learner should show: ${s.know.join(' ')}` : ''} Start with the opening line, ask one question at a time, go deeper with each answer and gently correct ideas that are wrong or missing.` } });
   $('learn').onclick = () => learnView(ctx, rm, i, again);
-  $('prac').onclick = () => talkOn(s.topics[0]);
+  $('prac').onclick = () => talkOn(tops[(x.talks || 0) % tops.length]);   // a new question each time
+  $('more').onclick = async () => {
+    const b = $('more'); b.disabled = true; b.textContent = 'Finding new questions…';
+    try { const n = await moreTopics(ctx.api(), st, rm, s, { level: st.level(), lang: LANGS[langOf(st.s)].name, model: ctx.S().chatModel }); ctx.toast(`${n} new questions added`, 2500); again(); }
+    catch (e) { ctx.toast(e.message, 4000); if ($('more')) { b.disabled = false; b.textContent = 'More questions for this step'; } }
+  };
   $('chk').onclick = () => {
     if (!x.learned) return ctx.toast('Do the lesson first, then the check', 3500);
     checkView(ctx, rm, i, again);
   };
-  ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => talkOn(s.topics[+b.dataset.t])));
+  ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => talkOn(tops[+b.dataset.t])));
 }
 
 async function learnView(ctx, rm, i, backTo) {
@@ -245,7 +284,7 @@ async function checkView(ctx, rm, i, backTo) {
     if (!text || text.split(/\s+/).length < 5) { $('status').textContent = 'Please say a little more and try again.'; return; }
     $('status').textContent = 'Checking your answer…';
     try {
-      const r = await gradeAnswer(ctx.api(), { question: L.check, answer: text, goal: s.goal, level: st.level(), lang, model: ctx.S().chatModel });
+      const r = await gradeAnswer(ctx.api(), { question: L.check, answer: text, goal: s.goal, level: st.level(), lang, model: ctx.S().chatModel, know: s.know || L.points });
       mark(st, { id: rm.id, stage: s.id }, { score: r.score, passed: r.passed || !!stageState(st, rm, i).passed });
       if (!$('res')) return;
       $('status').textContent = '';

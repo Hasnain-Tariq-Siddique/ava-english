@@ -15,7 +15,7 @@ import * as offline from './offline.js';
 import * as easy from './easy.js';
 import * as rmap from './roadmap.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
-import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap } from './native.js';
+import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
 
@@ -66,6 +66,7 @@ const api = () => {
   return _api;
 };
 const S = () => store.s.settings;
+const BLOCKED_MSG = 'Notifications are blocked for Ava. Open Android Settings then Apps then Ava then Notifications and turn them on.';
 // what the reminders say: today's streak, whether today is already done, and the coming topics
 function reminderInfo() {
   const mins = (store.s.days[today()]?.speakS || 0) / 60;
@@ -73,8 +74,8 @@ function reminderInfo() {
   return { doneToday: mins >= Math.min(5, store.s.profile.goalMin || 5), streak: store.streak(), name: store.s.profile.name, topics };
 }
 function armReminder() {
-  if (!isNative || !S().reminder) return Promise.resolve('off');
-  return setReminder(true, S().reminderTime || '20:00', reminderInfo()).catch(() => 'error');
+  if (!isNative) return Promise.resolve('off');
+  return setReminder(!!S().reminder, S().reminderTime || '20:00', reminderInfo()).catch(() => 'error');   // off also cancels
 }
 
 function toast(msg, ms = 2800, action = null) {
@@ -302,25 +303,39 @@ function home() {
   if (en && ctx.DATA.program && !p.goal) return program.goalPicker(ctx, () => go('home'));   // one-time, for people who joined before the plan
   const sc = en && ctx.DATA.program ? program.sessionCard(ctx) : null;
   const tod = topicOfDay(), last = lastTalk();
-  const qa = (id, icon, title, sub) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></button>`;
-  const topicCard = `<section class="card topiccard"><div class="eyebrow">Topic of the day</div>
-      <h2>${esc(tod.title)}</h2><p class="muted">${esc(tod.q)}</p>
-      <button class="btn ${sc ? 'soft' : 'primary big'}" id="talkt">🎙 Talk about this</button>
-      <div class="twin"><button class="btn small" id="rnd">🎲 Random topic</button><button class="btn small" id="free">💬 Free talk</button></div></section>`;
+  // 1 the one thing to do next: the goal plan
+  const rm = activePlan(), n = rm.stages.length, cur = rmap.currentStage(store, rm);
+  const st = cur < n ? rmap.stageState(store, rm, cur) : null;
+  const part = !st ? null : !st.learned ? ['Learn', 'Key ideas phrases and a model answer'] : !st.talks ? ['Practise', 'Talk with Ava on this step'] : ['Check', `Pass the check to open step ${cur + 2 > n ? n : cur + 2}`];
+  const hero = `<section class="card hero2card">
+      <div class="row"><div class="eyebrow grow">Your goal plan</div><button class="linkbtn" id="plans">Change</button></div>
+      <h2 class="h2">${esc(rm.title)}</h2>
+      <div class="goalline"><div style="width:${(Math.min(cur, n) / n) * 100}%"></div></div>
+      <p class="muted small" style="margin:8px 0 14px">${Math.min(cur, n)} of ${n} steps done</p>
+      ${st ? `<div class="nextstep"><span class="stepbadge">${cur + 1}</span><div class="grow"><b>${esc(rm.stages[cur].title)}</b><span class="muted small">${part[0]}: ${esc(part[1])}</span></div></div>
+      <button class="btn primary big" id="plango">Continue</button>` : `<p class="good">You finished this plan.</p><button class="btn primary big" id="plango">Choose a new plan</button>`}</section>`;
+  // 2 quick actions
+  const qb = (id, icon, label) => `<button class="qbtn" id="${id}"><span class="qi">${icon}</span><span>${label}</span></button>`;
+  const quick = `<div class="qrow">${qb('free', '🎙', 'Talk now')}${qb('rnd', '🎲', 'Random topic')}${qb('rev', '🔁', due ? `Mistakes ${due}` : 'Mistakes')}${qb('job', '💼', 'My job')}</div>`;
+  // 3 the daily course (English): compact, steps on demand
+  const course = !sc ? '' : `<section class="card course">
+      <div class="row"><div class="grow"><div class="eyebrow">Daily course</div><b>Week ${sc.t.week.week} day ${((sc.t.n - 1) % 7) + 1}: ${esc(sc.t.week.title)}</b>
+        <span class="muted small">${sc.t.complete ? 'Done for today' : `Next: ${esc(sc.next.title)}`}</span></div>
+        <div class="ring-s" style="--p:${Math.round((sc.t.done / sc.t.steps.length) * 100)}"><span>${sc.t.done} of ${sc.t.steps.length}</span></div></div>
+      <button class="btn soft" id="go">${sc.t.complete ? 'Free talk with Ava' : sc.t.done ? 'Continue the course' : 'Start the course'}</button>
+      <details class="steps-d"><summary class="muted small">Today's steps</summary><div class="steps">${sc.t.steps.map((x, i) => `<button class="step ${x.done ? 'done' : ''}" data-step="${i}"><span class="sic">${x.done ? '<span class="tickc">✓</span>' : x.icon}</span><span class="grow"><b>${esc(x.title)}</b></span><span class="min">${x.min} min</span></button>`).join('')}</div></details>
+      ${sc.t.complete ? `<button class="btn ghost" id="nextday">Start day ${sc.t.n + 1} now</button>` : ''}</section>`;
+  const topic = `<section class="card topicmini"><div class="eyebrow">Topic of the day</div><div class="row"><div class="grow"><b>${esc(tod.title)}</b><span class="muted small">${esc(tod.q)}</span></div>
+      <button class="btn small primary" id="talkt">Talk</button></div></section>`;
+  const banners = `${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card remask" id="remcard"><div class="row"><span class="qi">🔔</span><b class="grow">Remind me to practise every day</b></div><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}`;
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((p.name || 'A').trim()[0].toUpperCase())}</div>
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
-    ${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card" id="remcard"><b>Remind me to practise every day?</b><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}
-    ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) + sc.html : ''}
-    ${planCard()}${topicCard}
-    ${last ? `<button class="li solo cont" id="cont"><span class="ic">🔁</span><span class="grow"><b>Continue: ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
-    <div class="sect">Practise</div>
-    <div class="quick">
-      ${qa('tp', '💬', 'Topics', 'Pick a subject')}
-      ${qa('job', '🧑‍💼', p.field || 'My job', p.field ? 'Topics for your job' : 'Add your job')}
-      ${qa('cm', '🤝', 'Work talk', 'Real work calls')}
-      ${qa('rev', '🔁', 'My mistakes', due ? `${due} to practise` : 'All clear')}</div>
+    ${banners}
+    ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) : ''}
+    ${hero}${quick}${course}${topic}
+    ${last ? `<button class="li solo cont" id="cont"><span class="ic">🕘</span><span class="grow"><b>Continue ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>`;
   bindUpdate($view);
   const $ = id => document.getElementById(id);
@@ -331,12 +346,14 @@ function home() {
   }
   $('lang').onclick = () => langs.langPicker(ctx, () => { syncVoiceLang(); go('home'); });
   if ($('addkey')) $('addkey').onclick = () => onboarding(5);
-  bindPlanCard();
+  const back = () => go('home');
+  $('plango').onclick = () => (cur < n ? rmap.stageView(ctx, rm, cur, () => rmap.roadmapView(ctx, rm, back)) : go('practice'));
+  $('plans').onclick = () => go('practice');
   if ($('remcard')) {
     $('remyes').onclick = async () => {
       p.remAsked = true; S().reminder = true; S().reminderTime = S().reminderTime || '20:00'; store.save();
       const r = await armReminder();
-      if (r === 'denied') { S().reminder = false; store.save(); toast('Notifications are off for Ava. Turn them on in Android settings.', 5000); }
+      if (r === 'denied') { S().reminder = false; store.save(); toast(BLOCKED_MSG, 6000); }
       else toast('Ava will remind you every day at ' + S().reminderTime + '. Change it in Me.', 4000);
       $('remcard')?.remove();
     };
@@ -346,9 +363,7 @@ function home() {
   $('rnd').onclick = () => talk({ topic: randomTopic(tod.title) });
   $('free').onclick = () => go('talk');
   if (last) $('cont').onclick = () => talk({ resume: last });
-  $('tp').onclick = () => more.topicsView(ctx, () => go('home'));
-  $('cm').onclick = () => more.workTalk(ctx, () => go('home'));
-  $('job').onclick = () => more.fieldHub(ctx, () => go('home'));
+  $('job').onclick = () => more.fieldHub(ctx, back);
   $('rev').onclick = () => (due ? practice() : go('practice'));
   // live: numbers refresh every 30 s and when the app comes back to the front
   const tick = setInterval(() => { const el = document.getElementById('dash'); if (el) el.innerHTML = dashStats(); }, 30000);
@@ -363,20 +378,6 @@ function activePlan() {
   const id = store.s.rmActive || (GOAL_PLAN[store.s.profile.goal] === 'interview' ? null : GOAL_PLAN[store.s.profile.goal]) || 'daily';
   return rmap.findRoadmap(store, id) || rmap.builtIn('daily');
 }
-function planCard() {
-  const rm = activePlan(), cur = rmap.currentStage(store, rm), n = rm.stages.length;
-  return `<section class="card plancard"><div class="eyebrow">Your goal plan</div><div class="row"><h2 class="grow">${esc(rm.icon || '')} ${esc(rm.title)}</h2><span class="pill">${Math.min(cur, n)} of ${n}</span></div>
-    <div class="goalline"><div style="width:${(Math.min(cur, n) / n) * 100}%"></div></div>
-    <p class="muted small" style="margin:10px 0 0">Next: ${esc(rmap.nextStepLabel(store, rm))}</p>
-    <div class="twin" style="margin-top:12px"><button class="btn small primary" id="plango">${cur < n ? 'Continue' : 'Open plan'}</button><button class="btn small" id="plans">All plans</button></div></section>`;
-}
-function bindPlanCard() {
-  const rm = activePlan(), cur = rmap.currentStage(store, rm), back = () => go('home');
-  const b = document.getElementById('plango'); if (!b) return;
-  b.onclick = () => (cur < rm.stages.length ? rmap.stageView(ctx, rm, cur, () => rmap.roadmapView(ctx, rm, back)) : rmap.roadmapView(ctx, rm, back));
-  document.getElementById('plans').onclick = () => go('practice');
-}
-
 // real numbers from this phone's own practice history
 function dashStats() {
   const p = store.s.profile, d = store.day(), mins = d.speakS / 60, t = today();
@@ -393,12 +394,12 @@ function dashStats() {
   return `<div class="kpis">
       <div><span class="kv">${Math.floor(mins)}</span><span class="kl">of ${p.goalMin} min</span></div>
       <div><span class="kv">${d.answers}</span><span class="kl">${d.answers === 1 ? "answer" : "answers"}</span></div>
-      <div><span class="kv">${acc == null ? '–' : acc + '<small>%</small>'}</span><span class="kl">correct</span></div>
+      <div><span class="kv">${acc == null ? '0' : acc + '<small>%</small>'}</span><span class="kl">correct</span></div>
       <div><span class="kv">${store.streak()}</span><span class="kl">day streak</span></div></div>
     <div class="goalline"><div style="width:${Math.min(100, (mins / p.goalMin) * 100)}%"></div></div>
-    <div class="row" style="margin-top:16px"><b class="grow">This week</b><span class="muted small">${weekMin.toFixed(0)} min · ${Math.round((store.s.xp || 0))} XP</span></div>
+    <div class="row" style="margin-top:16px"><b class="grow">This week</b><span class="muted small">${weekMin.toFixed(0)} min and ${Math.round((store.s.xp || 0))} XP</span></div>
     <div class="wk">${wk.map((m, i) => `<div class="wkc${days[i] === t ? ' now' : ''}"><div class="wkb"><div style="height:${Math.max(4, (m / max) * 100)}%" class="${m ? '' : 'z'}"></div></div><span>${W[new Date(days[i] + 'T12:00:00').getDay()][0]}</span></div>`).join('')}</div>
-    ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))} · ${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed in total</p>` : '<p class="muted small" style="margin:12px 0 0">Your numbers appear here after your first talk.</p>'}`;
+    ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))}<br>${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed in total</p>` : '<p class="muted small" style="margin:12px 0 0">Your numbers appear here after your first talk.</p>'}`;
 }
 
 // ---------------------------------------------------------------- progress never lost: daily backup file on the phone
@@ -967,6 +968,7 @@ function settings() {
       <details class="small" style="margin-top:10px"><summary class="muted">Technical details</summary><p class="muted">Talking: ${esc(s.models?.chat || '—')}<br>Checking: ${esc(s.models?.check || '—')}<br>Listening: ${esc(s.models?.stt || '—')}</p></details></div>
     ${isNative ? `<div class="sect">Daily reminder and updates</div><div class="card"><label class="row" style="margin-top:0"><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}> Remind me to practise every day</label>
       <label for="remt">Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}">
+      <button class="btn small" id="remtest" style="margin-top:10px">🔔 Send a test reminder</button>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 10px"><b>App updates</b><p class="small" id="verinfo">Checking…</p>
       <button class="btn small" id="chkupd">Check for updates</button><div id="updslot"></div>
       <p class="muted small">Updates install over this app, your progress stays. Android will ask you to tap “Update”.</p></div>` : ''}
@@ -1010,6 +1012,18 @@ function settings() {
   $('wa').onclick = () => { location.href = 'https://wa.me/?text=' + encodeURIComponent(shareText); };
   $('cpl').onclick = async () => { try { await navigator.clipboard.writeText(APK_URL); toast('Link copied ✓'); } catch { toast(APK_URL, 8000); } };
   $('tv').onclick = () => { voice.stop(); voice.rate = +$('rate').value; voice.pick($('voice').value); voice.say(code === 'en' ? 'Hi! This is how I will sound when we talk.' : SAMPLE[code] || 'Hello!'); };
+  if ($('remtest')) $('remtest').onclick = async () => {
+    const r = await testReminder().catch(() => 'error');
+    toast(r === 'on' ? 'A test reminder arrives in 5 seconds' : r === 'denied' ? BLOCKED_MSG : 'Could not send a reminder on this phone', 5000);
+  };
+  // turning the reminder on or off works at once, no need to press Save
+  if ($('rem')) $('rem').onchange = async () => {
+    s.reminder = $('rem').checked; s.reminderTime = $('remt').value || '20:00'; store.save();
+    const r = await armReminder();
+    if (s.reminder && r === 'denied') { s.reminder = false; $('rem').checked = false; store.save(); toast(BLOCKED_MSG, 6000); }
+    else if (s.reminder && r === 'on') toast('Daily reminder on at ' + s.reminderTime, 3000);
+  };
+  if ($('remt')) $('remt').onchange = () => { s.reminderTime = $('remt').value || '20:00'; store.save(); armReminder(); };
   $('save').onclick = async () => {
     pr.name = $('nm').value.trim().slice(0, 40) || pr.name;
     pr.goalMin = Math.max(5, Math.min(120, +$('goal').value || 20));
@@ -1017,7 +1031,7 @@ function settings() {
     if (isNative) {
       s.reminder = $('rem').checked; s.reminderTime = $('remt').value || '20:00';
       const r = await setReminder(s.reminder, s.reminderTime, reminderInfo()).catch(() => 'error');
-      if (r === 'denied') { s.reminder = false; toast('Notifications are off for Ava in Android settings.', 4000); }
+      if (r === 'denied') { s.reminder = false; toast(BLOCKED_MSG, 4000); }
     }
     store.save(); toast('Saved ✓');
   };

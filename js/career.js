@@ -3,6 +3,7 @@
 // Tap a topic and the talk starts at once, with Ava playing the right person for that goal.
 import { escapeHtml as esc, safeTag } from './check.js';
 import { LANGS, langOf } from './langs.js';
+import { packPlan } from './rolepacks.js';
 import { fieldPicker, fieldScenarios } from './program.js';
 
 const $ = id => document.getElementById(id);
@@ -78,6 +79,7 @@ export function careerView(ctx, backTo, opts = {}) {
   const goal = p.jobGoal || 'interview', exp = p.jobExp || 'mid', lang = LANGS[langOf(st.s)].name;
   const key = cacheKey(f, goal, exp, lang);
   let items = cache(st).items[key] || [], query = opts.query || '', busy = false;
+  if (!items.length) { const pk = packPlan(f, goal); if (pk) { items = pk.stages.flatMap(s => s.topics.map(t => ({ ...t, icon: '☁️' }))); saveItems(st, key, items); } }   // real interview questions at once
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><div class="eyebrow">My job</div>
     <div class="row"><h1 class="grow">${esc(f)}</h1><button class="btn small ghost" id="chg">Change</button></div>
     <p class="lead">Pick what you want to practise. Ava makes topics for your job and talks with you.</p>

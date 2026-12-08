@@ -148,14 +148,15 @@ export async function openJobPlan(ctx, backTo, goal) {
   const st = ctx.store, p = st.s.profile;
   if (!p.field) return fieldPicker(ctx, () => (st.s.profile.field ? openJobPlan(ctx, backTo, goal) : backTo()));
   goal = goal || p.jobGoal || 'interview'; const exp = p.jobExp || 'mid';
-  const id = `job|${p.field.toLowerCase()}|${goal}|${exp}`;
+  const id = rmap.jobPlanId(p.field, goal, exp);
   const have = (st.s.roadmaps || []).find(r => r.id === id);
   const open = rm => rmap.roadmapView(ctx, rm, backTo, { free: again => { p.jobGoal = goal; st.save(); careerView(ctx, again, { words: () => fieldWords(ctx, again) }); }, freeLabel: 'Endless topics for your job' });
   if (have) return open(have);
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Your plan</div><h1>${esc(p.field)}</h1><div class="card center muted" id="mk">Making your preparation plan…</div>`);
   $('bk').onclick = backTo;
   try {
-    const rm = await rmap.makeJobRoadmap(ctx.api(), { field: p.field, goal, exp, level: st.level(), lang: LANGS[langOf(st.s)].name, model: ctx.S().chatModel });
+    let api = null; try { api = ctx.api(); } catch {}   // a built-in plan needs no key
+    const rm = await rmap.makeJobRoadmap(api, { field: p.field, goal, exp, level: st.level(), lang: LANGS[langOf(st.s)].name, model: ctx.S().chatModel });
     rmap.saveRoadmap(st, rm);
     if ($('mk')) open(rm);
   } catch (e) {
