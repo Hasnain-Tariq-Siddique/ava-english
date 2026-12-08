@@ -20,11 +20,11 @@ export const GOALS = {
 const GOAL_FALLBACK = { speaking: 'office', study: 'ielts' };
 
 export const LEVELS = {
-  A1: { icon: '🌱', title: 'Starter', sub: 'I know only a few English words' },
-  A2: { icon: '🌿', title: 'Beginner', sub: 'I understand simple sentences but find speaking hard' },
-  B1: { icon: '🌳', title: 'Intermediate', sub: 'I can talk but I stop often' },
-  B2: { icon: '🏔', title: 'Upper-intermediate', sub: 'I speak well and want to sound natural' },
-  C1: { icon: '🚀', title: 'Advanced', sub: 'I want polished professional English' },
+  A1: { icon: '🌱', title: 'Starter', sub: 'I know only a few English words', ur: 'Mujhe bas thodi English aati hai' },
+  A2: { icon: '🌿', title: 'Beginner', sub: 'I understand simple sentences but find speaking hard', ur: 'Samajh leta hoon par bolna mushkil hai' },
+  B1: { icon: '🌳', title: 'Intermediate', sub: 'I can talk but I stop often', ur: 'Bol leta hoon par bar bar rukta hoon' },
+  B2: { icon: '🏔', title: 'Upper intermediate', sub: 'I speak well and want to sound natural', ur: 'Achhi bolta hoon ab natural banna hai' },
+  C1: { icon: '🚀', title: 'Advanced', sub: 'I want polished professional English', ur: 'Professional aur expert English' },
 };
 // where each level starts on the road (B2 and C1 skip the basics; anyone can go back)
 const START_WEEK = { A1: 1, A2: 1, B1: 1, B2: 4, C1: 7 };
@@ -267,7 +267,7 @@ export function sessionCard(ctx) {
   return { t, next, html: `<section class="card today">
     <div class="row"><div class="grow"><div class="eyebrow">${esc(t.week.phase.title)} · Week ${t.week.week} · Day ${((t.n - 1) % 7) + 1} of 7</div>
       <h2 class="h2">${esc(t.week.title)}</h2></div>
-      <div class="ring-s" style="--p:${pct}"><span>${t.done}/${t.steps.length}</span></div></div>
+      <div class="ring-s" style="--p:${pct}"><span>${t.done} of ${t.steps.length}</span></div></div>
     <button class="btn primary big" id="go"><span>${t.complete ? '🎙 Free talk with Ava' : t.done ? '▶ Continue today\'s session' : '▶ Start today\'s session'}</span>
       <small>${t.complete ? 'Today is done 🎉' : `Next: ${esc(next.title)} · about ${mins} min`}</small></button>
     <div class="steps">${t.steps.map((x, i) => `<button class="step ${x.done ? 'done' : ''} ${x === next ? 'next' : ''}" data-step="${i}"><span class="sic">${x.done ? '✓' : x.icon}</span>

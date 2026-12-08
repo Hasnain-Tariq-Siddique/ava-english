@@ -60,6 +60,7 @@ let _api = null;
 const newClient = key => new Groq(key, { models: store.s.settings.models || {}, onModels: m => { store.s.settings.models = m; store.save(); } });
 const api = () => {
   if (MOCK) return new MockApi();
+  if (!store.s.settings.apiKey) throw new Error('This needs your free key. Add it in Me. Free key Me mein lagayein.');
   if (!_api || _api.key !== store.s.settings.apiKey) _api = newClient(store.s.settings.apiKey);
   return _api;
 };
@@ -169,8 +170,8 @@ function onboarding(step = 0) {
   window.scrollTo(0, 0);
   if (step === 0) {
     $view.innerHTML = `${dots(0)}<div class="hero"><div class="logo">${svg('message', 44)}</div><h1>Hi, I'm Ava</h1>
-      <p class="lead">Your personal English speaking coach. Just talk, I listen, answer in voice, and help you fix mistakes.</p></div>
-      <label for="nm">What should I call you?</label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="e.g. Ali, Sara">
+      <p class="lead">Your personal English speaking coach. Just talk and I listen and answer in voice and help you fix mistakes.<span class="ur1">Main Ava hoon. Aap bolein main sunti hoon aur ghaltiyan theek karti hoon.</span></p></div>
+      <label for="nm">What should I call you? <span class="muted">Aap ka naam</span></label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="e.g. Ali, Sara">
       <div class="foot"><button class="btn primary big" id="n">Get started</button>
       <label class="btn ghost">♻ I used Ava before, restore my progress<input type="file" id="imp0" accept="application/json,.json" hidden></label>
       <p class="muted small center">Free for everyone</p></div>`;
@@ -187,7 +188,7 @@ function onboarding(step = 0) {
     $('n').onclick = next; $('nm').onkeydown = e => e.key === 'Enter' && next();
   } else if (step === 1) {
     const cur = langs.langOf(store.s);
-    $view.innerHTML = `${dots(1)}${backBtn()}<h1>Which language do you want to speak?</h1><p class="lead">Talk with Ava in any of these. English also has the full course.</p>${langs.langList(cur)}`;
+    $view.innerHTML = `${dots(1)}${backBtn()}<h1>Which language do you want to speak?</h1><p class="lead">Talk with Ava in any of these. English also has the full course.<span class="ur1">Kaunsi zabaan bolna seekhna hai</span></p>${langs.langList(cur)}`;
     bindBack(0);
     $view.querySelectorAll('[data-lang]').forEach(b => (b.onclick = () => {
       p.lang = b.dataset.lang; store.save();
@@ -196,9 +197,9 @@ function onboarding(step = 0) {
     }));
   } else if (step === 2) {
     const cur = p.startLevel || '';
-    $view.innerHTML = `${dots(2)}${backBtn()}<h1>How is your English now?</h1><p class="lead">Ava will talk at your level, no level is too low or too high.</p>
-      <div class="list">${Object.entries(program.LEVELS).map(([k, x]) => `<button class="li ${cur === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span><span class="chev">›</span></button>`).join('')}</div>
-      <p class="muted small center" style="margin-top:14px">Not sure? Pick one, you can take a level test later.</p>`;
+    $view.innerHTML = `${dots(2)}${backBtn()}<h1>How is your English now?</h1><p class="lead">Ava talks at your level. No level is too low or too high.<span class="ur1">Aap ki English abhi kaisi hai</span></p>
+      <div class="list">${Object.entries(program.LEVELS).map(([k, x]) => `<button class="li ${cur === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span>${x.ur ? `<span class="ur1">${esc(x.ur)}</span>` : ''}</span><span class="chev">›</span></button>`).join('')}</div>
+      <p class="muted small center" style="margin-top:14px">Not sure? Pick one. You can take a level test later.</p>`;
     bindBack(1);
     $view.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => { program.setLevel(ctx, b.dataset.v); onboarding(3); }));
   } else if (step === 3) {
@@ -227,15 +228,16 @@ function onboarding(step = 0) {
     $('n').onclick = () => { program.setPace(ctx, pace); p.planWeeks = len; store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
   } else if (step === 5) {
     $view.innerHTML = `${dots(5)}${backBtn()}<h1>One-time setup</h1>
-      <p class="lead">Ava's voice and corrections run on Groq, a free service. Create a free key once. It takes about 2 minutes and needs no card.</p>
+      <p class="lead">Ava's smart replies run on Groq, a free service. Make a free key once. It takes about 2 minutes and needs no card.<span class="ur1">Ek dafa free key banayein. 2 minute lagte hain aur card nahi chahiye.</span></p>
       <div class="card"><ol class="steps">
-        <li>Tap <b>Get my free key</b> and sign in with Google.</li>
-        <li>Tap <b>Create API Key</b>, type any name (e.g. <i>ava</i>), tap <b>Submit</b>.</li>
-        <li>Tap <b>Copy</b>, come back here, tap <b>Paste</b>, then <b>Connect</b>.</li></ol>
+        <li>Tap <b>Get my free key</b> and sign in with Google.<span class="ur1">Button dabayein aur Google se sign in karein</span></li>
+        <li>Tap <b>Create API Key</b> and type any name like <i>ava</i> then tap <b>Submit</b>.<span class="ur1">Create API Key dabayein aur koi bhi naam likh kar Submit karein</span></li>
+        <li>Tap <b>Copy</b> and come back here. Tap <b>Paste</b> and then <b>Connect</b>.<span class="ur1">Copy karein yahan wapas aa kar Paste aur Connect dabayein</span></li></ol>
         <a class="btn soft" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">🔑 Get my free key</a></div>
       <label for="key">Paste your key</label><div class="row"><input id="key" class="keybox grow" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn small" id="paste">Paste</button></div>
-      <p class="muted small">🔒 Saved only on this phone. Every learner uses their own free key, that's how Ava stays free for everyone.</p>
-      <div class="foot"><button class="btn primary big" id="test">Connect · Jorein</button></div>`;
+      <p class="muted small">🔒 Saved only on this phone. Every learner uses their own free key. That is how Ava stays free for everyone.</p>
+      <div class="foot"><button class="btn primary big" id="test">Connect</button><button class="btn ghost" id="skipk">Try first without a key</button><p class="muted small center">Without a key you get simple offline practice. Add the key later in Me.</p></div>`;
+    $('skipk').onclick = () => { p.skipKey = true; store.save(); onboarding(6); };
     bindBack(langs.langOf(store.s) === 'en' ? 4 : 1);
     $('paste').onclick = async () => {
       try { $('key').value = (await navigator.clipboard.readText()).trim(); } catch { toast('Long-press the box and choose Paste'); }
@@ -245,14 +247,14 @@ function onboarding(step = 0) {
       if (!/^gsk_/.test(k)) return toast('A Groq key starts with gsk_', 4000);
       btn.disabled = true; btn.textContent = 'Connecting…';
       try { S().models = {}; await newClient(k).testKey(); S().apiKey = k; _api = null; store.save(); onboarding(6); }
-      catch (err) { toast(err.message, 6000); btn.disabled = false; btn.textContent = 'Connect · Jorein'; }
+      catch (err) { toast(err.message, 6000); btn.disabled = false; btn.textContent = 'Connect'; }
     };
   } else {
     $view.innerHTML = `${dots(6)}<div class="hero"><div class="logo">${svg('message', 44)}</div><h1>All set, ${esc(p.name)}!</h1>
       <p class="lead">Allow the microphone, then just speak. When you pause, Ava answers in voice. No typing needed.</p></div>
       ${langs.langOf(store.s) !== 'en' ? `<div class="card"><b>${esc(langs.lang(store.s).name)}</b><p class="muted small" style="margin:4px 0 0">Level ${esc(langs.langLevel(store.s))} · talks, topics, role-plays and instant corrections. Switch language any time from Home.</p></div>` : ''}
       <div class="card"${langs.langOf(store.s) !== 'en' ? ' hidden' : ''}><b>Your plan</b><p class="muted small" style="margin:4px 0 0">${esc((program.LEVELS[p.startLevel] || program.LEVELS.B1).title)} · ${esc((program.GOALS[p.goal] || program.GOALS.daily).title)}${p.field ? ` · ${esc(p.field)}` : ''} · ${esc(program.PACES[p.pace || 'standard'].title)} pace · ${esc(program.lengthTitle(p.planWeeks ?? 12))}</p></div>
-      <div class="foot"><button class="btn primary big" id="start">🎙 Allow mic & start</button></div>`;
+      <div class="foot"><button class="btn primary big" id="start">🎙 Allow mic and start</button></div>`;
     $('start').onclick = async () => {
       try { await ensureMic(); } catch (e) { toast(e.message, 6000); }
       $tabs.hidden = false; go('home');
@@ -291,7 +293,7 @@ function home() {
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
-    ${updateBanner()}${offline.offlineBanner()}
+    ${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span><span class="ur1">Free key lagayein aur asli AI se baat karein</span></span><span class="chev">›</span></button>` : ''}
     ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) + sc.html : ''}
     ${topicCard}
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🔁</span><span class="grow"><b>Continue: ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
@@ -310,6 +312,7 @@ function home() {
     program.bindPlanDone(ctx, $view, () => go('home'));
   }
   $('lang').onclick = () => langs.langPicker(ctx, () => { syncVoiceLang(); go('home'); });
+  if ($('addkey')) $('addkey').onclick = () => onboarding(5);
   $('talkt').onclick = () => talk({ topic: tod });
   $('rnd').onclick = () => talk({ topic: randomTopic(tod.title) });
   $('free').onclick = () => go('talk');
@@ -365,6 +368,11 @@ async function autoBackup(force = false) {
 async function talk(opts = {}) {
   cleanup?.(); cleanup = null;
   // no internet: keep practising with the phone's own speech recognition and voice
+  if (!MOCK && !S().apiKey) {
+    toast('Simple practice for now. Add your free key in Me for the smart coach.', 6000);
+    syncVoiceLang('en');
+    return offline.offlineTalk(ctx, { topic: opts.topic, why: 'nokey' });
+  }
   if (offline.isOffline()) {
     if (langs.langOf(store.s) !== 'en') toast(`Talks in ${langs.lang(store.s).name} need internet. Practising English offline for now.`, 5000);
     syncVoiceLang('en');
@@ -542,7 +550,7 @@ async function talk(opts = {}) {
     const ava = bubble('ava', '');
     let buf = '', queued = [], released = false;
     const release = () => { if (released) return; released = true; fixSpoken = true; queued.forEach(sayAva); queued = []; };
-    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, 1500))]).then(release);
+    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, 1000))]).then(release);
     voice.onStart = () => alive && setState('speaking');
     try {
       const full = await a.chatStream(msgs, { temperature: 0.8, maxTokens: 400, signal: abort.signal,

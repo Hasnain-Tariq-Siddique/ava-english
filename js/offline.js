@@ -33,7 +33,7 @@ export class OfflineCoach {
     this.asked = new Set(); this.turnsOnTopic = 0;
   }
   pick(list) { return list[Math.floor(this.rnd() * list.length)]; }
-  opener(name) { return `Hi ${name || 'there'}! You're offline, so let's practise anyway. Today's topic is ${this.topic.title.toLowerCase()}. ${this.topic.q}`; }
+  opener(name, why = 'offline') { return `Hi ${name || 'there'}! ${why === 'nokey' ? 'Let us practise together.' : 'You are offline but we can still practise.'} Today's topic is ${this.topic.title.toLowerCase()}. ${this.topic.q}`; }
   newTopic() {
     this.topic = randomTopic(this.topic.title); this.asked.clear(); this.turnsOnTopic = 0;
     return `Let's talk about something new: ${this.topic.title.toLowerCase()}. ${this.topic.q}`;
@@ -89,6 +89,7 @@ let running = false;
 export async function checkPending(ctx) {
   const st = ctx.store, list = st.s.pending || [];
   if (running || !list.length || isOffline()) return 0;
+  try { ctx.api(); } catch { return 0; }   // no key yet: keep the answers for later
   running = true; let found = 0;
   try {
     while ((st.s.pending || []).length) {
@@ -114,8 +115,8 @@ export async function offlineTalk(ctx, opts = {}) {
   const session = { id: 's' + Date.now().toString(36), startedAt: new Date().toISOString(), speakS: 0, answers: 0, mistakes: 0, lines: [], fixes: [],
     wpmSum: 0, wpmN: 0, scenario: null, sc: null, topic: coach.topic, lang: 'en', mode: 'offline' };
   ctx.view.innerHTML = `<div class="call">
-    <div class="topbar"><span class="chip">Offline practice</span><span class="grow"></span><button class="iconbtn" id="newt" aria-label="New topic">🎲</button></div>
-    <div class="offnote">No internet needed. Corrections arrive when you are online again.</div>
+    <div class="topbar"><span class="chip">${opts.why === 'nokey' ? 'Simple practice' : 'Offline practice'}</span><span class="grow"></span><button class="iconbtn" id="newt" aria-label="New topic">🎲</button></div>
+    <div class="offnote">${opts.why === 'nokey' ? 'Simple practice without the AI. Add your free key in Me for real conversations and corrections.' : 'No internet needed. Corrections arrive when you are online again.'}</div>
     <div class="caps"><div class="cap-ava" id="capAva"></div><div class="cap-me" id="capMe"></div></div>
     <div class="stage"><button class="orb" id="orb" aria-label="Tap to answer">${svg('mic', 46)}</button>
       <div class="state" id="st">Starting</div><div class="hint" id="hint"></div></div>
@@ -165,7 +166,7 @@ export async function offlineTalk(ctx, opts = {}) {
   const cleanup = () => { if (!alive) return; alive = false; persist(); stopNative(); voice.stop(); voice.onIdle = null; document.body.classList.remove('incall'); };
   ctx.setCleanup(cleanup);
   $('end').onclick = () => { cleanup(); ctx.setCleanup(null); ctx.go('home'); };
-  say(coach.opener(name));
+  say(coach.opener(name, opts.why));
 }
 
 export function offlineBanner() {

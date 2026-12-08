@@ -71,6 +71,17 @@ export const TRACKS = [
     ['Explain a treatment', 'a patient who doesn\'t understand medical words and keeps asking "what does that mean?".', 'Explain a treatment simply and check understanding.', 'The doctor said something about a prescription, but I didn\'t really understand.'],
     ['Pharmacy', 'a pharmacist asking questions before giving medicine.', 'Ask for medicine and answer the pharmacist\'s questions.', 'Hi, how can I help you today?'],
   ]),
+  T('needs', '🩺', 'Doctor and daily needs', 'Clinic bank shops and offices', 'everyday needs: say clearly what you need, describe the problem, ask questions, check you understood, stay polite and firm',
+    [
+      ['At the doctor', 'a doctor asking about the health problem of the learner. Ask when it started, where it hurts and what they already took.', 'Describe your symptoms clearly: what, where and since when.', 'Hello, please sit down. What seems to be the problem today?'],
+      ['At the pharmacy', 'a pharmacist who asks a few questions before giving medicine.', 'Ask for medicine and understand how to take it.', 'Hi there. What can I get for you?'],
+      ['At the bank', 'a bank officer. The learner wants to open an account or fix a problem with their card.', 'Explain what you need and ask about documents and fees.', 'Good morning. How can I help you today?'],
+      ['Return something at a shop', 'a shop assistant. The learner bought something that does not work and wants a refund or exchange.', 'Explain the problem politely and ask for a refund or exchange.', 'Hello. Is everything okay with your purchase?'],
+      ['Call about a wrong bill', 'a phone company or electricity company agent. The learner was charged too much.', 'Explain the mistake and agree on what happens next.', 'Thank you for calling. How can I help you?'],
+      ['Talk to your landlord', 'a landlord. Something in the flat is broken and the learner wants it fixed soon.', 'Explain the problem and agree on a day for the repair.', 'Hi. You wanted to talk to me about the flat?'],
+      ['Parent teacher meeting', 'a school teacher meeting the parent of a student.', 'Ask how your child is doing and how you can help at home.', 'Thank you for coming. Shall we talk about how your child is doing?'],
+      ['At a government office', 'an officer at a government office. The learner needs a document or a form.', 'Ask what you need and check each step.', 'Next please. What do you need today?'],
+    ]),
   T('teach', '🍎', 'Teaching & training', 'Explain and encourage', 'teaching talk: explain step by step, give examples, check understanding, encourage questions', [
     ['Explain a topic', 'a student who finds the topic hard and asks "why?" often.', 'Explain one idea simply with an example.', 'Sorry, I still don\'t get it. Can you explain it again?'],
     ['Parent meeting', 'a worried parent at a parent-teacher meeting.', 'Talk about the child\'s progress kindly and honestly.', 'Hello. I\'m worried about my son\'s marks. What\'s going on?'],

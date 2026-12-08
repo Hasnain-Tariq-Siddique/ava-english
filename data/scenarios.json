@@ -23,7 +23,7 @@
   },
   {
    "id": "interview_tech",
-   "title": "Job interview — technical / cloud",
+   "title": "Technical job interview in cloud and IT",
    "icon": "☁️",
    "role": "a senior cloud engineer interviewing a DevOps/cloud candidate; ask about Linux, networking, CI/CD, Docker, Kubernetes, AWS/Azure, troubleshooting",
    "goal": "Explain technical ideas simply and in order. Say when you're not sure.",

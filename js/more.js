@@ -137,7 +137,7 @@ export const CATEGORIES = [
   { id: 'exams', icon: '🎓', title: 'Exams and study', sub: 'IELTS viva and level test', ur: 'Imtihan aur parhai', en: true, go: (ctx, b) => examsView(ctx, b) },
   { id: 'travel', icon: '✈️', title: 'Travel and abroad', sub: 'Airport hotel and new country', ur: 'Safar aur bahar mulk', go: (ctx, b) => travelView(ctx, b) },
   { id: 'social', icon: '🎉', title: 'Friends and social life', sub: 'Small talk and making friends', ur: 'Dost aur mehfil', go: (ctx, b) => trackView(ctx, track('social'), b) },
-  { id: 'health', icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic bank and shops', ur: 'Doctor aur rozana kaam', go: (ctx, b) => trackView(ctx, track('health'), b) },
+  { id: 'health', icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic bank and shops', ur: 'Doctor aur rozana kaam', go: (ctx, b) => trackView(ctx, track('needs'), b) },
   { id: 'any', icon: '🎯', title: 'Any situation', sub: 'You describe it', ur: 'Koi bhi situation', go: (ctx, b) => anything(ctx, b) },
 ];
 
@@ -192,7 +192,7 @@ export function workTalk(ctx, backTo = () => hub(ctx)) {
   const f = ctx.store.s.profile.field;
   view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Work talk</h1><p class="lead">Ava plays the other person at work.</p>
     <button class="li solo" id="fld"><span class="ic">🧑‍💼</span><span class="grow"><b>${esc(f ? `My job ${f}` : 'Add your job')}</b><span class="muted small">${f ? 'Endless topics for your job' : 'Any job or subject'}</span></span><span class="chev">›</span></button>
-    <div class="sect">Skills</div><div class="list">${TRACKS.map(t => li(t.id, t.icon, t.title, t.sub, 'data-tr')).join('')}</div>`);
+    <div class="sect">Skills</div><div class="list">${TRACKS.filter(t => t.id !== 'needs').map(t => li(t.id, t.icon, t.title, t.sub, 'data-tr')).join('')}</div>`);
   $('bk').onclick = backTo;
   $('fld').onclick = () => fieldHub(ctx, () => workTalk(ctx, backTo));
   ctx.view.querySelectorAll('[data-tr]').forEach(b => (b.onclick = () => trackView(ctx, track(b.dataset.tr), () => workTalk(ctx, backTo))));

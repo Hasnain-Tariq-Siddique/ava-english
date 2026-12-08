@@ -50,7 +50,7 @@ export class Store {
       : defaultState();
   }
   save() { this.storage.setItem(KEY, JSON.stringify(this.s)); }
-  get ready() { return !!(this.s.profile.name && this.s.settings.apiKey); }
+  get ready() { return !!(this.s.profile.name && (this.s.settings.apiKey || this.s.profile.skipKey)); }
 
   day(d = today()) {
     return (this.s.days[d] ||= { speakS: 0, answers: 0, wpmSum: 0, wpmN: 0 });
