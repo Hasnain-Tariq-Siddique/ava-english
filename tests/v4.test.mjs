@@ -302,3 +302,18 @@ test('AI interview prep: a topic that is not clear is explained again with examp
   const x = await rmap.explainMore(new MockApi(), { rm: { title: 'Plan', app: { role: 'Cloud', company: '', jd: 'jd', cv: 'cv' } }, stage: { title: 'Kubernetes', goal: 'g' }, points: ['pods'], level: 'B1' });
   assert.ok(x.parts.length && x.parts[0].example); assert.ok(x.quiz.q && x.say);
 });
+
+test('listening: real answers are never thrown away as silence', async () => {
+  const { isPhantom } = await import('../js/groq.js');
+  // Groq may send no segments: what was heard is kept
+  assert.equal(isPhantom('I went to the market with my brother yesterday.', []), false);
+  assert.equal(isPhantom('I went to the market.', undefined), false);
+  assert.equal(isPhantom('Thank you.', []), false);
+  // a normal answer with low confidence (accent) is still kept
+  assert.equal(isPhantom('My name is Omar and I am a cloud engineer.', [{ no_speech_prob: 0.4, avg_logprob: -0.9 }]), false);
+  // real phantoms
+  assert.equal(isPhantom('', []), true);
+  assert.equal(isPhantom('Thanks for watching!', []), true);
+  assert.equal(isPhantom('Thank you.', [{ no_speech_prob: 0.6, avg_logprob: -0.3 }]), true);
+  assert.equal(isPhantom('Hello there my friend', [{ no_speech_prob: 0.9 }]), true);
+});

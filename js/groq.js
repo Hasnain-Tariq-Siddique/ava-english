@@ -61,12 +61,17 @@ export function stripThink(t) {
 }
 
 // Whisper sometimes "hears" these on silence or noise; never treat them as the learner's words
-const PHANTOM = /^(thank you( (so much|very much|for watching|for listening))?|thanks for watching|you|bye|okay|so|subtitles by.*|.+)[.!]?$/i;
+// Only these exact short lines can be phantoms; anything else the learner says is always kept.
+const PHANTOM = /^(thank you( (so much|very much|for watching|for listening))?|thanks for watching|you|bye|okay|so)[.!]?$/i;
+const ALWAYS_PHANTOM = /^(thanks for watching|thank you for watching|subtitles by.*|please subscribe.*)[.!]?$/i;
 export function isPhantom(text, segments = []) {
   const t = String(text || '').trim();
   if (!t) return true;
-  const quiet = segments.length > 0 && segments.every(s => (s.no_speech_prob ?? 0) > 0.75);
-  return quiet || (PHANTOM.test(t) && segments.every(s => (s.no_speech_prob ?? 0) > 0.3 || (s.avg_logprob ?? 0) < -0.7));
+  if (ALWAYS_PHANTOM.test(t)) return true;
+  const segs = Array.isArray(segments) ? segments : [];
+  if (!segs.length) return false;                 // no confidence data: trust what was heard
+  if (segs.every(s => (s.no_speech_prob ?? 0) > 0.75)) return true;   // Whisper itself says it was silence
+  return PHANTOM.test(t) && segs.every(s => (s.no_speech_prob ?? 0) > 0.3 || (s.avg_logprob ?? 0) < -0.7);
 }
 
 export function extractJson(text) {
@@ -184,6 +189,7 @@ export class Groq {
       fd.append('model', model);
       fd.append('response_format', 'verbose_json');
       fd.append('timestamp_granularities[]', 'word');
+      fd.append('timestamp_granularities[]', 'segment');   // segments carry the confidence used to skip silence
       fd.append('temperature', '0');
       if (prompt) fd.append('prompt', prompt);
       if (language) fd.append('language', language);
