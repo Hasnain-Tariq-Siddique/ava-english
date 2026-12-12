@@ -8,6 +8,7 @@ import { track, trackScenario } from './comms.js';
 import { LANGS, langOf } from './langs.js';
 import { GOALS, EXPS } from './career.js';
 import { packPlan } from './rolepacks.js';
+import { appSummary } from './interview.js';
 
 const $ = id => document.getElementById(id);
 export const PASS = 70;
@@ -156,6 +157,11 @@ export function nextStepLabel(st, rm) {
 }
 
 // ---------------------------------------------------------------- AI: the lesson and the check
+// the real application (job description and CV) behind a plan, for the AI
+function appContext(rm, n = 1500) {
+  const a = rm.app; if (!a) return '';
+  return `\nThe learner applied for: ${safeTag(a.role)}${a.company ? ` at ${safeTag(a.company)}` : ''}\nJob description: <jd>${safeTag(a.jd.slice(0, n))}</jd>\nThe learner's CV: <cv>${safeTag(a.cv.slice(0, n))}</cv>\nWhen you write example answers use the real facts from this CV and never invent experience the CV does not show.`;
+}
 // a lesson straight from the built-in plan (no key needed)
 function packLesson(stage) {
   return { points: stage.know.slice(0, 6), phrases: ['In my experience', 'For example', 'The main reason is', 'The trade off is', 'What I would do first is', 'As a result'],
@@ -169,7 +175,7 @@ async function lessonFor(ctx, rm, stage) {
   let api; try { api = ctx.api(); } catch (e) { if (stage.know?.length) return packLesson(stage); throw e; }
   const j = await api.chatJson([
     { role: 'system', content: `You are an expert speaking coach. Teach a learner of spoken ${lang} at level ${st.level()} what they need to know before they practise this step. Return JSON only: {"points":["3 to 6 key ideas or facts, one short correct sentence each"],"phrases":["6 useful phrases people really say in this situation"],"model":{"q":"a typical question for this step","a":"a strong model answer of 50 to 90 words at the learner level"},"mistakes":["2 common mistakes to avoid, one short sentence each"],"check":"one open question the learner must answer out loud to show they are ready"}. Write everything in ${lang}, except keep explanations simple.` },
-    { role: 'user', content: `Plan: ${rm.title}\nStep: ${stage.title}\nGoal of the step: ${stage.goal}${rm.job ? `\nJob: ${safeTag(rm.job.field)}` : ''}${stage.know?.length ? `\nThe key ideas must teach these facts correctly and simply: ${stage.know.join(' ')}` : ''}${stage.model ? `\nYou may base the model answer on: ${stage.model}` : ''}` }],
+    { role: 'user', content: `Plan: ${rm.title}\nStep: ${stage.title}\nGoal of the step: ${stage.goal}${rm.job ? `\nJob: ${safeTag(rm.job.field)}` : ''}${stage.know?.length ? `\nThe key ideas must teach these facts correctly and simply: ${stage.know.join(' ')}` : ''}${stage.model ? `\nYou may base the model answer on: ${stage.model}` : ''}${appContext(rm)}` }],
   { model: ctx.S().chatModel, temperature: 0.4, maxTokens: 1600 });
   const L = { points: (j.points || []).map(String).slice(0, 6), phrases: (j.phrases || []).map(String).slice(0, 8),
     model: { q: String(j.model?.q || stage.topics[0]?.q || ''), a: String(j.model?.a || '') }, mistakes: (j.mistakes || []).map(String).slice(0, 3),
@@ -179,6 +185,16 @@ async function lessonFor(ctx, rm, stage) {
   const keys = Object.keys(cache); if (keys.length > 80) delete cache[keys[0]];
   st.save();
   return L;
+}
+// "I do not understand": teach the concepts again, simpler each time, with practical examples
+export async function explainMore(api, { rm, stage, points, round = 1, level, lang = 'English', model }) {
+  const j = await api.chatJson([
+    { role: 'system', content: `You are a patient teacher. The learner did not understand the ideas of this step, so explain them again ${round > 1 ? 'even more simply than before, with everyday analogies' : 'clearly and simply'}. For each idea give a plain explanation and one practical real life or work example. Return JSON only: {"parts":[{"idea":"short name of the idea","explain":"2 to 4 short simple sentences","example":"one concrete practical example"}],"say":"one sentence the learner can say in an interview to show they understand","quiz":{"q":"one easy question to check understanding","a":"the correct answer in one sentence"}}. Write in simple ${lang} for level ${level}.` },
+    { role: 'user', content: `Plan: ${rm.title}\nStep: ${stage.title}\nGoal: ${stage.goal}\nIdeas to explain: ${points.join(' | ')}${appContext(rm, 800)}` }],
+  { model, temperature: 0.4, maxTokens: 1800 });
+  const parts = (j.parts || []).map(p => ({ idea: String(p.idea || ''), explain: String(p.explain || ''), example: String(p.example || '') })).filter(p => p.explain).slice(0, 6);
+  if (!parts.length) throw new Error('Could not explain right now. Please try again.');
+  return { parts, say: String(j.say || ''), quiz: j.quiz?.q ? { q: String(j.quiz.q), a: String(j.quiz.a || '') } : null };
 }
 export async function gradeAnswer(api, { question, answer, goal, level, lang = 'English', model, know = [] }) {
   const j = await api.chatJson([
@@ -197,14 +213,14 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
   const st = ctx.store;
   const cur = currentStage(st, rm), done = Math.min(cur, rm.stages.length);
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Your plan</div><h1>${esc(rm.title)}</h1>
-    <p class="lead">${esc(rm.intro || '')}</p>
+    <p class="lead">${esc(rm.intro || '')}</p>${appSummary(rm)}
     <div class="card rmhead"><div class="row"><b class="grow">${done} of ${rm.stages.length} steps done</b><span class="pill">${Math.round((done / rm.stages.length) * 100)}%</span></div>
       <div class="goalline"><div style="width:${(done / rm.stages.length) * 100}%"></div></div>
       <p class="muted small" style="margin:10px 0 0">Each step: learn then practise then pass the check. The next step opens when you pass.</p>
       ${cur < rm.stages.length ? `<button class="btn primary" id="go" style="margin-top:12px">${esc(nextStepLabel(st, rm))}</button>` : '<p class="good" style="margin:10px 0 0">You finished this plan. Keep practising any step.</p>'}</div>
     <div class="list rmsteps">${rm.stages.map((s, i) => { const x = stageState(st, rm, i);
       return `<button class="li ${x.open ? '' : 'locked'} ${i === cur ? 'sel' : ''}" data-i="${i}"><span class="ic stepn ${x.passed ? 'ok' : ''}">${x.passed ? '<span class="tickc">✓</span>' : x.open ? i + 1 : '🔒'}</span>
-        <span class="grow"><b>${esc(s.title)}</b><span class="muted small">${esc(s.goal)}</span>${x.score != null ? `<span class="small">Check score ${x.score}</span>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div>
+        <span class="grow"><b>${esc(s.title)}${s.gap ? ' <span class="pill gapp">Gap</span>' : ''}</b><span class="muted small">${esc(s.goal)}</span>${x.score != null ? `<span class="small">Check score ${x.score}</span>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div>
     ${opts.free ? `<button class="btn ghost" id="free" style="margin-top:14px">${esc(opts.freeLabel || 'Free practice')}</button>` : ''}
     ${rm.mine || rm.job ? '<button class="btn ghost" id="del" style="margin-top:8px">Remove this plan</button>' : ''}`);
   const again = () => roadmapView(ctx, rm, backTo, opts);
@@ -225,7 +241,7 @@ export function stageView(ctx, rm, i, backTo) {
   const tops = stageTopics(st, rm, s);
   const part = (n, title, sub, state, id) => `<button class="li rmpart ${state}" id="${id}"><span class="ic stepn ${state === 'done' ? 'ok' : ''}">${state === 'done' ? '<span class="tickc">✓</span>' : n}</span><span class="grow"><b>${title}</b><span class="muted small">${sub}</span></span><span class="chev">›</span></button>`;
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Step ${i + 1} of ${rm.stages.length}</div><h1>${esc(s.title)}</h1>
-    <p class="lead">${esc(s.goal)}</p>
+    <p class="lead">${esc(s.goal)}</p>${s.why ? `<p class="muted small whyline">${s.gap ? '<span class="pill gapp">Gap</span> ' : ''}${esc(s.why)}</p>` : ''}
     <div class="list">
       ${part(1, 'Learn', 'Key ideas phrases and a model answer', x.learned ? 'done' : '', 'learn')}
       ${part(2, 'Practise', x.talks ? `${x.talks} talk${x.talks === 1 ? '' : 's'} done` : 'Talk with Ava on the topics below', x.talks ? 'done' : '', 'prac')}
@@ -236,7 +252,7 @@ export function stageView(ctx, rm, i, backTo) {
   $('bk').onclick = backTo;
   const talkOn = t => ctx.talk({ scenario: t.role ? { ...t, rm: ref } : {
     id: 'rm_' + s.id, icon: '🎙', title: t.title, opener: t.q, goal: s.goal, rm: ref,
-    role: `a friendly expert coach and conversation partner helping the learner with this step: ${s.title}. The goal is: ${s.goal}${rm.job ? ` The learner works as ${rm.job.field}.` : ''}${s.know?.length ? ` Key facts the learner should show: ${s.know.join(' ')}` : ''} Start with the opening line, ask one question at a time, go deeper with each answer and gently correct ideas that are wrong or missing.` } });
+    role: rm.app ? `an experienced interviewer${rm.app.company ? ` at ${rm.app.company}` : ''} hiring a ${rm.app.role}. This part of the interview is about: ${s.title}. ${s.goal} You know the job description and the candidate's CV: JD: ${rm.app.jd.slice(0, 900)} CV: ${rm.app.cv.slice(0, 900)} Ask realistic questions one at a time and refer to real details in the CV. Follow up on weak or vague answers. If an answer shows the candidate does not know something important, briefly explain it with a practical example and then ask them to try again.${s.know?.length ? ` A strong answer shows: ${s.know.join(' ')}` : ''}` : `a friendly expert coach and conversation partner helping the learner with this step: ${s.title}. The goal is: ${s.goal}${rm.job ? ` The learner works as ${rm.job.field}.` : ''}${s.know?.length ? ` Key facts the learner should show: ${s.know.join(' ')}` : ''} Start with the opening line, ask one question at a time, go deeper with each answer and gently correct ideas that are wrong or missing.` } });
   $('learn').onclick = () => learnView(ctx, rm, i, again);
   $('prac').onclick = () => talkOn(tops[(x.talks || 0) % tops.length]);   // a new question each time
   $('more').onclick = async () => {
@@ -263,9 +279,26 @@ async function learnView(ctx, rm, i, backTo) {
     <div class="card"><div class="lbl2">Useful phrases (tap to hear)</div>${L.phrases.map((p, k) => `<button class="ex" data-p="${k}">🔊 ${esc(p)}</button>`).join('')}</div>
     <div class="card"><div class="lbl2">Model answer</div><p class="muted">${esc(L.model.q)}</p><p>${esc(L.model.a)}</p><button class="btn small" id="hear">🔊 Hear it</button></div>
     ${L.mistakes.length ? `<div class="card"><div class="lbl2">Avoid these mistakes</div>${L.mistakes.map(m => `<p class="small">${esc(m)}</p>`).join('')}</div>` : ''}
+    <div id="xm"></div>
+    <button class="btn soft" id="explain">I do not understand. Explain more simply</button>
     <button class="btn primary" id="got">I understand. Mark as learned</button>`;
   ctx.view.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => say(ctx, L.phrases[+b.dataset.p])));
   $('hear').onclick = () => say(ctx, L.model.a);
+  let round = 0;
+  $('explain').onclick = async () => {
+    const b = $('explain'); b.disabled = true; b.textContent = 'Ava is preparing a simpler explanation…';
+    try {
+      const X = await explainMore(ctx.api(), { rm, stage: s, points: s.know?.length ? s.know : L.points, round: ++round, level: st.level(), lang: LANGS[langOf(st.s)].name, model: ctx.S().chatModel });
+      if (!$('xm')) return;
+      $('xm').innerHTML = `<div class="card explain"><div class="lbl2">Explained more simply</div>${X.parts.map(p => `<div class="xpart"><b>${esc(p.idea)}</b><p>${esc(p.explain)}</p>${p.example ? `<p class="xex"><span>Example</span> ${esc(p.example)}</p>` : ''}</div>`).join('')}
+        ${X.say ? `<div class="lbl2">Say it like this</div><button class="ex" id="xsay">🔊 ${esc(X.say)}</button>` : ''}
+        ${X.quiz ? `<div class="lbl2">Quick check</div><p>${esc(X.quiz.q)}</p><details><summary class="muted small">Show the answer</summary><p class="good">${esc(X.quiz.a)}</p></details>` : ''}</div>`;
+      if ($('xsay')) $('xsay').onclick = () => say(ctx, X.say);
+      $('xm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      b.textContent = 'Still not clear. Explain again even simpler';
+    } catch (e) { ctx.toast(e.message, 4000); b.textContent = 'I do not understand. Explain more simply'; }
+    b.disabled = false;
+  };
   $('got').onclick = () => { mark(st, { id: rm.id, stage: s.id }, { learned: true }); ctx.toast('Learned. Now practise with Ava', 3000); backTo(); };
 }
 

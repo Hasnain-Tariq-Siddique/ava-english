@@ -8,6 +8,7 @@ import { TOPICS, TOPIC_GROUPS, randomTopic, topicOfDay } from './topics.js';
 import { TRACKS, track, trackScenario } from './comms.js';
 import { careerView } from './career.js';
 import * as rmap from './roadmap.js';
+import { importApplication } from './interview.js';
 import { isBeginner, opens } from './easy.js';
 
 const $ = id => document.getElementById(id);
@@ -131,7 +132,7 @@ export function hub(ctx) {
 const plan = (id, free, freeLabel) => (ctx, back) => rmap.roadmapView(ctx, rmap.builtIn(id), back, { free: again => free(ctx, again), freeLabel });
 export const CATEGORIES = [
   { id: 'daily', icon: '💬', title: 'Daily conversation', sub: 'Six steps to talk with ease', go: plan('daily', (ctx, b) => topicsView(ctx, b), 'All everyday topics') },
-  { id: 'interview', icon: '💼', title: 'Job interview', sub: 'A full plan for your job', go: (ctx, b) => openJobPlan(ctx, b, 'interview') },
+  { id: 'interview', icon: '💼', title: 'Job interview', sub: 'A full plan for your job', go: (ctx, b) => interviewHub(ctx, b) },
   { id: 'job', icon: '🧑‍💼', title: 'My job', sub: 'Plans and endless topics for your work', go: (ctx, b) => fieldHub(ctx, b) },
   { id: 'business', icon: '🤝', title: 'Business and sales', sub: 'From small talk to closing', go: plan('business', (ctx, b) => workTalk(ctx, b), 'All work situations') },
   { id: 'present', icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', go: plan('present', (ctx, b) => trackView(ctx, track('present'), b), 'All presentation role plays') },
@@ -142,6 +143,28 @@ export const CATEGORIES = [
   { id: 'mine', icon: '📥', title: 'My own topics', sub: 'Import your topics as a plan', go: (ctx, b) => myPlans(ctx, b) },
   { id: 'any', icon: '🎯', title: 'Any situation', sub: 'You describe it', go: (ctx, b) => anything(ctx, b) },
 ];
+
+// Job interview: AI preparation from a real application (JD and CV), a plan for the job title, endless questions
+export function interviewHub(ctx, backTo) {
+  const st = ctx.store, p = st.s.profile, apps = (st.s.roadmaps || []).filter(r => r.app);
+  const again = () => interviewHub(ctx, backTo);
+  const openApp = rm => rmap.roadmapView(ctx, rm, again);
+  const li = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Job interview</h1><p class="lead">Prepare step by step for a real interview. Ava teaches what you do not know before you move on.</p>
+    <section class="card aicard"><div class="eyebrow">AI interview preparation</div><h2 class="h2">Prepare for a job you applied for</h2>
+      <p class="muted small">Import the job description and the CV you sent. Ava finds what this interview will test, where your CV is strong and where it has gaps, and builds your personal plan.</p>
+      <button class="btn primary" id="imp">📄 Import JD and CV</button></section>
+    ${apps.length ? `<div class="sect">Your applications</div><div class="list">${apps.map((r, i) => { const n = r.stages.length, c = Math.min(rmap.currentStage(st, r), n);
+      return `<button class="li" data-a="${i}"><span class="ic">📄</span><span class="grow"><b>${esc(r.title)}</b><span class="muted small">${esc(rmap.nextStepLabel(st, r))}</span><span class="goalline thin"><span style="width:${(c / n) * 100}%"></span></span></span><span class="chev">›</span></button>`; }).join('')}</div>` : ''}
+    <div class="sect">More ways to prepare</div><div class="list">
+      ${li('byjob', '💼', p.field ? `Interview plan for ${p.field}` : 'Interview plan for your job title', 'A full plan from your job title')}
+      ${li('endless', '♾', 'Endless interview questions', 'Pick any question and practise')}</div>`);
+  $('bk').onclick = backTo;
+  $('imp').onclick = () => importApplication(ctx, again, rm => openApp(rm));
+  ctx.view.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => openApp(apps[+b.dataset.a])));
+  $('byjob').onclick = () => openJobPlan(ctx, again, 'interview');
+  $('endless').onclick = () => { p.jobGoal = 'interview'; st.save(); careerView(ctx, again, { words: () => fieldWords(ctx, again), plan: () => openJobPlan(ctx, again, 'interview') }); };
+}
 
 // a job plan made from the job title: made once by the AI, then kept on the phone with its progress
 export async function openJobPlan(ctx, backTo, goal) {
@@ -679,17 +702,20 @@ export function progressExtra(ctx, el) {
   const days = [...new Set(st.s.benchmarks.map(b => b.day))].sort((a, b) => a - b);
   const avg = (d, k) => { const v = st.s.benchmarks.filter(b => b.day === d).map(b => b.metrics[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const ratings = st.s.ratings.slice(-10);
-  el.innerHTML = `<div class="card"><h2>This week vs last week</h2>
-      <div class="row"><span class="grow">Minutes spoken</span><b>${tw.min.toFixed(0)}</b>${delta(tw.min, lw.min, '')}</div>
-      <div class="row"><span class="grow">Answers</span><b>${tw.answers}</b></div>
-      <div class="row"><span class="grow">Speed in words a minute</span><b>${tw.wpm ? Math.round(tw.wpm) : '—'}</b>${delta(tw.wpm, lw.wpm, '', 'up')}</div>
-      ${catsT.length ? `<div class="lbl2">Mistakes this week (last week)</div>${catsT.map(([c, n]) => `<div class="row small"><span class="grow">${esc((ctx.DATA.RULES[c] || ctx.DATA.RULES.other).title)}</span><b>${n}</b>&nbsp;<span class="muted">(${lw.cats[c] || 0})</span></div>`).join('')}` : '<p class="muted small">No mistakes recorded this week yet.</p>'}
-      <p class="muted small">Improvement = the same mistake types getting fewer while you keep speaking.</p></div>
-    <div class="card"><h2>Level</h2>${level ? `<p><span class="stat">${esc(level.result.cefr)}</span> <span class="muted small">range ${esc(level.result.low)}–${esc(level.result.high)} · ${esc(level.at.slice(0, 10))} · estimate</span></p>` : '<p class="muted">Take the placement test (Practice tab).</p>'}
-      ${ie ? `<p>IELTS speaking estimate: <b>${ie.result.estimate ?? '—'}</b> <span class="muted small">(${esc(ie.at.slice(0, 10))}, not official)</span></p>` : ''}</div>
-    <div class="card"><h2>Benchmark: proof of progress</h2>${days.length ? `<table class="tbl"><tr><th></th>${days.map(d => `<th>Day ${d}</th>`).join('')}</tr>
-      ${[['wpm', 'Words/min'], ['longPauses', 'Pauses > 2 s'], ['fillersPerMin', 'Fillers/min'], ['startS', 'Start (s)'], ['longestRunS', 'Longest run (s)'], ['errPer100', 'Errors/100 words']]
-        .map(([k, n]) => `<tr><td>${n}</td>${days.map(d => { const v = avg(d, k); return `<td>${v == null ? '—' : v.toFixed(1)}</td>`; }).join('')}</tr>`).join('')}</table>`
-      : '<p class="muted">Not recorded yet. Do the first benchmark in Practice.</p>'}</div>
-    <div class="card"><h2>Confidence</h2>${ratings.length ? ratings.map(r => `<div class="row small"><span class="grow">${esc(r.at.slice(5, 10))} ${esc(r.moment)}</span><span>nervous ${r.nervous}/5 · confident ${r.confident}/5</span></div>`).join('') : '<p class="muted">Rated after each talk session.</p>'}</div>`;
+  const H = (t, right = '') => `<div class="row"><h2 class="h2 grow" style="margin:0">${t}</h2>${right}</div>`;
+  const line = (l, v, d = '') => `<div class="kvrow"><span class="grow">${l}</span><b>${v}</b>${d}</div>`;
+  el.innerHTML = `<section class="card">${H('This week', '<span class="muted small">Last week in brackets</span>')}
+      <div class="kvlist">${line('Minutes spoken', `${tw.min.toFixed(0)} <span class="muted">(${lw.min.toFixed(0)})</span>`, delta(tw.min, lw.min, ''))}
+      ${line('Answers', `${tw.answers} <span class="muted">(${lw.answers || 0})</span>`)}
+      ${line('Words a minute', `${tw.wpm ? Math.round(tw.wpm) : 0} <span class="muted">(${lw.wpm ? Math.round(lw.wpm) : 0})</span>`, delta(tw.wpm, lw.wpm, '', 'up'))}
+      ${catsT.map(([c, n]) => line(esc((ctx.DATA.RULES[c] || ctx.DATA.RULES.other).title), `${n} <span class="muted">(${lw.cats[c] || 0})</span>`)).join('')}</div>
+      <p class="muted small" style="margin-bottom:0">You improve when the same kinds of mistakes come less often while you keep speaking.</p></section>
+    <section class="card">${H('Level', level ? `<span class="pill">${esc(level.result.cefr)}</span>` : '')}
+      <p class="muted small" style="margin-bottom:0">${level ? `Estimate from your placement test on ${esc(level.at.slice(0, 10))}. Range ${esc(level.result.low)} to ${esc(level.result.high)}.` : 'Take the placement test in Practice to see your level.'}</p>
+      ${ie ? `<div class="kvlist">${line('IELTS speaking estimate', ie.result.estimate ?? 0)}</div>` : ''}</section>
+    <section class="card">${H('Benchmark')}${days.length ? `<div class="tblwrap"><table class="tbl"><tr><th></th>${days.map(d => `<th>Day ${d}</th>`).join('')}</tr>
+      ${[['wpm', 'Words a minute'], ['longPauses', 'Long pauses'], ['fillersPerMin', 'Fillers a minute'], ['startS', 'Seconds to start'], ['longestRunS', 'Longest run in seconds'], ['errPer100', 'Errors in 100 words']]
+        .map(([k, n]) => `<tr><td>${n}</td>${days.map(d => { const v = avg(d, k); return `<td>${v == null ? '0' : v.toFixed(1)}</td>`; }).join('')}</tr>`).join('')}</table></div>`
+      : '<p class="muted small" style="margin-bottom:0">Not recorded yet. Do the first benchmark in Practice.</p>'}</section>
+    <section class="card">${H('Confidence')}${ratings.length ? `<div class="kvlist">${ratings.map(r => line(`${esc(r.at.slice(5, 10))} ${esc(r.moment)}`, `${r.confident} of 5`)).join('')}</div>` : '<p class="muted small" style="margin-bottom:0">You rate how confident you feel after each talk.</p>'}</section>`;
 }

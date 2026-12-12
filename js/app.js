@@ -913,15 +913,17 @@ function progress() {
   const total = store.s.mistakes.length, fixed = store.s.mistakes.filter(m => m.fixed).length;
   const totalMin = Object.values(store.s.days).reduce((a, d) => a + d.speakS, 0) / 60;
   const has = mins.some(m => m > 0);
-  $view.innerHTML = `<h1>Progress</h1>${easy.ladderCard(store)}${ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
-    <div class="grid2"><div class="card"><div class="muted small">Total speaking</div><div class="stat">${totalMin.toFixed(0)} min</div></div>
-    <div class="card"><div class="muted small">Streak</div><div class="stat">${store.streak()} 🔥</div></div></div>
-    <div class="card"><h2>Minutes spoken in the last 14 days</h2>${has ? `<div class="bars">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
-      <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : d.slice(8)}</span>`).join('')}</div>` : '<p class="muted">Not enough data yet, start talking.</p>'}</div>
-    <div class="card"><h2>Speaking speed</h2>${wpm.length >= 2 ? `<p><span class="stat">${Math.round(wpm[wpm.length - 1])}</span> <span class="muted">words a minute now and ${Math.round(wpm[0])} at the start</span></p><p class="muted small">Natural conversation is about 110 to 150 words a minute.</p>` : '<p class="muted">Not enough data yet.</p>'}</div>
-    <div class="card"><h2>Mistakes</h2><p><b>${total}</b> found and <b>${fixed}</b> fixed</p><p class="muted small">A mistake counts as fixed after 4 correct reviews.</p>
-      ${cats.length ? cats.slice(0, 6).map(([c, n]) => `<div class="small">${esc((RULES[c] || RULES.other).title)} · ${n}</div><div class="hbar"><div style="width:${(n / cats[0][1]) * 100}%"></div></div>`).join('') : '<p class="muted">Not enough data yet.</p>'}
-      <p class="muted small">Real progress shows when the same kind of mistake comes less often.</p></div>
+  const wpmNow = wpm.length ? Math.round(wpm[wpm.length - 1]) : 0;
+  const tile = (v, l, sub) => `<div class="tile"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  $view.innerHTML = `<h1 class="ptitle">Progress</h1>
+    <div class="tiles">${tile(totalMin.toFixed(0), 'Minutes spoken')}${tile(store.streak(), 'Day streak')}${tile(wpmNow || '0', 'Words a minute', wpm.length >= 2 ? `Started at ${Math.round(wpm[0])}` : 'Natural is 110 to 150')}${tile(`${fixed}`, 'Mistakes fixed', `of ${total} found`)}</div>
+    ${easy.ladderCard(store)}${ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
+    <section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">Last 14 days</h2><span class="muted small">Minutes a day</span></div>
+      ${has ? `<div class="bars" style="margin-top:14px">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
+      <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : +d.slice(8)}</span>`).join('')}</div>` : '<p class="muted small">Your chart appears after your first talk.</p>'}</section>
+    <section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">Your mistakes</h2><span class="muted small">${fixed} of ${total} fixed</span></div>
+      ${cats.length ? `<div class="mrows">${cats.slice(0, 6).map(([c, n]) => `<div class="mrow"><div class="row"><span class="grow small">${esc((RULES[c] || RULES.other).title)}</span><b class="small">${n}</b></div><div class="hbar"><div style="width:${(n / cats[0][1]) * 100}%"></div></div></div>`).join('')}</div>` : '<p class="muted small">Nothing yet. Mistakes from your talks show here.</p>'}
+      <p class="muted small" style="margin-bottom:0">A mistake counts as fixed after 4 correct reviews.</p></section>
     <div id="more"></div>`;
   document.getElementById('roadmap')?.addEventListener('click', () => program.roadmap(ctx, () => go('progress')));
   more.progressExtra(ctx, document.getElementById('more'));
@@ -936,54 +938,57 @@ function settings() {
   const s = S(), pr = store.s.profile, vs = voice.voices(), code = langs.langOf(store.s), Lg = langs.LANGS[code];
   const row = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
   const P = program, lv = P.LEVELS[pr.startLevel] || P.LEVELS.B1, gl = P.GOALS[pr.goal] || P.GOALS.daily, pc = P.PACES[pr.pace] || P.PACES.standard;
-  $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((pr.name || 'A').trim()[0].toUpperCase())}</div>
-      <div class="grow"><h1>${esc(pr.name)}</h1><p class="muted">${esc(code === 'en' ? lv.title : Lg.name)} · ${store.s.xp || 0} XP · ${store.streak()} day streak</p></div></header>
-    <div class="sect">Language</div><div class="list">${row('slang', '🌐', `Speaking: ${Lg.name}`, 'Choose from 12 languages')}${code !== 'en' ? row('slvl2', '🎯', `Level: ${langs.langLevel(store.s, code)}`, 'How Ava speaks to you') : ''}</div>
-    ${ctx.DATA.program && code === 'en' ? `<div class="sect">My English plan</div><div class="list">
-      ${row('slvl', lv.icon, `Level: ${lv.title}`, 'How Ava speaks to you')}
-      ${row('sgoal', gl.icon, `Goal: ${gl.title}`, 'Your role-plays follow this')}
-      ${row('sfield', '🧑‍💼', pr.field ? `My job ${pr.field}` : 'Add your job', 'Any profession or subject')}
-      ${row('space', pc.icon, `Pace: ${pc.title}`, pc.sub)}
-      ${row('slen', pr.planWeeks === 0 ? '♾' : '📅', `Plan: ${P.lengthTitle(pr.planWeeks ?? 12)}`, 'A target you can extend any time')}
-      ${row('sroad', '🗺', 'Roadmap', 'Repeat or jump to any week')}</div>` : ''}
-    <div class="sect">Look</div>
-    <div class="seg" id="theme">${[['light', '☀️ Light'], ['dark', '🌙 Dark'], ['auto', '📱 Phone']].map(([k, l]) => `<button data-v="${k}" class="${(s.theme || 'light') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <div class="sect">Beginner help</div>
-    <div class="seg" id="ezm">${[['on', 'On', 'Fewer choices and a slower voice'], ['off', 'Off', 'Show everything']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.showAll ? 'off' : 'on') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
-    <div class="sect">Corrections while talking</div>
-    <div class="seg" id="fixm">${[['speak', 'Say and show', 'Ava says it at once'], ['show', 'Show only', 'On screen without voice']].map(([k, l, d]) => `<button data-v="${k}" class="${(s.fixMode || 'speak') === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div>
-    <div class="sect">Profile and voice</div>
-    <div class="card"><label for="nm" style="margin-top:0">Name</label><input id="nm" value="${esc(pr.name)}">
-      <label for="goal">Daily speaking goal (minutes)</label><input id="goal" type="number" inputmode="numeric" min="5" max="120" value="${pr.goalMin}">
-      <label for="voice">Ava's voice</label><select id="voice">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option>Default</option>'}</select>
-      <label for="rate">Speaking speed: <span id="rv">${s.rate.toFixed(2)}</span></label><input id="rate" type="range" min="0.6" max="1.3" step="0.05" value="${s.rate}">
-      <button class="btn small" id="tv" style="margin-top:10px">🔊 Test voice</button>
-      <label for="pause">Wait before Ava answers</label><select id="pause">${[[1000, 'Quick (1 s)'], [1500, 'Normal (1.5 s)'], [2000, 'Patient (2 s)'], [2800, 'Very patient (3 s)']].map(([v, l]) => `<option value="${v}" ${v === s.pauseMs ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <label class="row"><input type="checkbox" id="hp" ${s.headphones ? 'checked' : ''}> I use headphones (interrupt Ava just by talking)</label>
-      <button class="btn primary" id="save" style="margin-top:14px">Save changes</button></div>
-    <div class="sect">Connection</div>
-    <div class="card"><p class="small" style="margin-top:0">${s.models?.chat ? '<span class="good">● Connected</span>. Ava picks the best voice and language models your key allows.' : '<span class="bad">● Not checked yet</span>'}</p>
-      <label for="key">Groq API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
-      <div class="row" style="margin-top:10px"><button class="btn small" id="savekey">Save key</button><button class="btn small" id="recheck">Re-check</button></div>
-      <details class="small" style="margin-top:10px"><summary class="muted">Technical details</summary><p class="muted">Talking: ${esc(s.models?.chat || '—')}<br>Checking: ${esc(s.models?.check || '—')}<br>Listening: ${esc(s.models?.stt || '—')}</p></details></div>
-    ${isNative ? `<div class="sect">Daily reminder and updates</div><div class="card"><label class="row" style="margin-top:0"><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}> Remind me to practise every day</label>
+  const totalMin = Math.round(Object.values(store.s.days).reduce((x, d) => x + (d.speakS || 0), 0) / 60);
+  const seg = (id, cur, opts) => `<div class="seg" id="${id}">${opts.map(([k, l, d]) => `<button data-v="${k}" class="${cur === k ? 'on' : ''}">${l}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`;
+  $view.innerHTML = `<h1 class="ptitle">Me</h1>
+    <section class="card profcard"><div class="row"><div class="avatar big" aria-hidden="true">${esc((pr.name || 'A').trim()[0].toUpperCase())}</div>
+      <div class="grow"><h2 class="h2" style="margin:0">${esc(pr.name)}</h2><p class="muted small" style="margin:2px 0 0">${esc(code === 'en' ? lv.title : Lg.name)}${pr.field ? ` and ${esc(pr.field)}` : ''}</p></div></div>
+      <div class="tiles3"><div><b>${store.s.xp || 0}</b><span>XP</span></div><div><b>${store.streak()}</b><span>Day streak</span></div><div><b>${totalMin}</b><span>Minutes</span></div></div></section>
+    <div class="sect">Learning</div><div class="list">${row('slang', '🌐', 'Language', `${Lg.name}. Choose from 12 languages`)}${code !== 'en' ? row('slvl2', '🎯', 'Level', langs.langLevel(store.s, code)) : ''}
+    ${ctx.DATA.program && code === 'en' ? `
+      ${row('slvl', lv.icon, 'Level', lv.title)}
+      ${row('sgoal', gl.icon, 'Goal', gl.title)}
+      ${row('sfield', '🧑‍💼', 'My job', pr.field || 'Add your job or subject')}
+      ${row('space', pc.icon, 'Pace', `${pc.title}. ${pc.sub}`)}
+      ${row('slen', pr.planWeeks === 0 ? '♾' : '📅', 'Plan length', P.lengthTitle(pr.planWeeks ?? 12))}
+      ${row('sroad', '🗺', 'Course roadmap', 'Repeat or jump to any week')}` : ''}</div>
+    <div class="sect">Profile</div>
+    <div class="card form"><label for="nm">Name</label><input id="nm" value="${esc(pr.name)}">
+      <label for="goal">Daily speaking goal in minutes</label><input id="goal" type="number" inputmode="numeric" min="5" max="120" value="${pr.goalMin}"></div>
+    <div class="sect">Ava's voice</div>
+    <div class="card form"><label for="voice">Voice</label><select id="voice">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option>Default</option>'}</select>
+      <label for="rate">Speaking speed <span class="muted" id="rv">${s.rate.toFixed(2)}</span></label><input id="rate" type="range" min="0.6" max="1.3" step="0.05" value="${s.rate}">
+      <label for="pause">Wait before Ava answers</label><select id="pause">${[[1000, 'Quick 1 second'], [1500, 'Normal 1.5 seconds'], [2000, 'Patient 2 seconds'], [2800, 'Very patient 3 seconds']].map(([v, l]) => `<option value="${v}" ${v === s.pauseMs ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <label class="switch"><span class="grow">I use headphones<small>Interrupt Ava just by talking</small></span><input type="checkbox" id="hp" ${s.headphones ? 'checked' : ''}><i></i></label>
+      <button class="btn" id="tv">🔊 Test voice</button></div>
+    <div class="sect">Coaching</div>
+    <div class="card form"><label>Look</label>${seg('theme', s.theme || 'light', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Phone']])}
+      <label>Beginner help</label>${seg('ezm', s.showAll ? 'off' : 'on', [['on', 'On', 'Fewer choices'], ['off', 'Off', 'Show everything']])}
+      <label>Corrections while talking</label>${seg('fixm', s.fixMode || 'speak', [['speak', 'Say and show', 'Ava says it'], ['show', 'Show only', 'No voice']])}</div>
+    ${isNative ? `<div class="sect">Daily reminder</div><div class="card form">
+      <label class="switch" style="margin-top:0"><span class="grow">Remind me to practise<small>One notification a day</small></span><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}><i></i></label>
       <label for="remt">Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}">
-      <button class="btn small" id="remtest" style="margin-top:10px">🔔 Send a test reminder</button>
-      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 10px"><b>App updates</b><p class="small" id="verinfo">Checking…</p>
-      <button class="btn small" id="chkupd">Check for updates</button><div id="updslot"></div>
-      <p class="muted small">Updates install over this app, your progress stays. Android will ask you to tap “Update”.</p></div>` : ''}
+      <button class="btn" id="remtest">🔔 Send a test reminder</button></div>` : ''}
+    <div class="sect">Smart coach key</div>
+    <div class="card form"><div class="row"><b class="grow">Groq connection</b>${s.models?.chat ? '<span class="pill okp">Connected</span>' : '<span class="pill badp">Not checked</span>'}</div>
+      <label for="key">API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="btnrow"><button class="btn primary" id="savekey">Save key</button><button class="btn" id="recheck">Check again</button></div>
+      <details class="small" style="margin-top:12px"><summary class="muted">Technical details</summary><p class="muted">Talking ${esc(s.models?.chat || 'not set')}<br>Checking ${esc(s.models?.check || 'not set')}<br>Listening ${esc(s.models?.stt || 'not set')}</p></details></div>
+    ${isNative ? `<div class="sect">App updates</div><div class="card form"><p class="small" id="verinfo" style="margin-top:0">Checking…</p>
+      <button class="btn" id="chkupd">Check for updates</button><div id="updslot"></div>
+      <p class="muted small">Updates install over this app and your progress stays.</p></div>` : ''}
     <div class="sect">Share Ava</div><div class="list">
       ${row('wa', '💬', 'Send on WhatsApp', 'Free for everyone')}
       ${row('cpl', '🔗', 'Copy download link', 'Android phones')}</div>
     <div class="sect">Ava's memory</div>
-    <div class="card"><p class="muted small" style="margin-top:0">Ava remembers a few facts you told her (like your job or plans) to make talks personal. Stored only on this phone.</p>
-      <p class="small">${(store.s.memory || []).length ? (store.s.memory || []).map(m => '• ' + esc(m)).join('<br>') : '<span class="muted">Nothing yet.</span>'}</p>
-      <button class="btn small" id="forget">Forget everything</button></div>
+    <div class="card form"><p class="muted small" style="margin-top:0">Facts you told Ava, like your job or plans, to make talks personal. Stored only on this phone.</p>
+      ${(store.s.memory || []).length ? `<ul class="memlist">${(store.s.memory || []).map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : '<p class="muted small">Nothing yet.</p>'}
+      <button class="btn" id="forget">Forget everything</button></div>
     <div class="sect">Your data</div>
-    <div class="card"><p class="muted small" style="margin-top:0">Progress is stored only on this phone${isNative ? ' and backed up daily to Documents/AvaEnglish' : ''}. Speech and text are sent to Groq to be understood and answered.</p>
-      <button class="btn" id="exp">⬇ Back up my progress</button>
-      <label class="btn">♻ Restore from a backup file<input type="file" id="imp" accept="application/json,.json" hidden></label>
-      <button class="btn ghost" id="wipe" style="color:var(--bad)">Delete everything</button></div>`;
+    <div class="list">${row('exp', '⬇', 'Back up my progress', isNative ? 'Saved to Documents' : 'Download a file')}
+      <label class="li" for="imp"><span class="ic">♻</span><span class="grow"><b>Restore from a backup</b><span class="muted small">Open a backup file</span></span><span class="chev">›</span><input type="file" id="imp" accept="application/json,.json" hidden></label>
+      <button class="li danger" id="wipe"><span class="ic">🗑</span><span class="grow"><b>Delete everything</b><span class="muted small">Progress mistakes and key</span></span><span class="chev">›</span></button></div>
+    <p class="muted small center" style="margin-top:18px">Progress is stored only on this phone${isNative ? ' and backed up daily to Documents/AvaEnglish' : ''}. Speech and text are sent to Groq to be understood and answered.</p>`;
   const $ = id => document.getElementById(id);
   $('slang').onclick = () => langs.langPicker(ctx, () => go('settings'));
   if ($('slvl2')) $('slvl2').onclick = () => langs.levelPick(ctx, code, () => go('settings'), () => go('settings'));
@@ -1024,17 +1029,14 @@ function settings() {
     else if (s.reminder && r === 'on') toast('Daily reminder on at ' + s.reminderTime, 3000);
   };
   if ($('remt')) $('remt').onchange = () => { s.reminderTime = $('remt').value || '20:00'; store.save(); armReminder(); };
-  $('save').onclick = async () => {
-    pr.name = $('nm').value.trim().slice(0, 40) || pr.name;
-    pr.goalMin = Math.max(5, Math.min(120, +$('goal').value || 20));
-    Object.assign(s, { voiceURI: $('voice').value, rate: +$('rate').value, pauseMs: +$('pause').value, headphones: $('hp').checked });
-    if (isNative) {
-      s.reminder = $('rem').checked; s.reminderTime = $('remt').value || '20:00';
-      const r = await setReminder(s.reminder, s.reminderTime, reminderInfo()).catch(() => 'error');
-      if (r === 'denied') { s.reminder = false; toast(BLOCKED_MSG, 4000); }
-    }
-    store.save(); toast('Saved ✓');
-  };
+  // every change saves at once
+  const saved = () => { store.save(); toast('Saved', 1200); };
+  $('nm').onchange = () => { pr.name = $('nm').value.trim().slice(0, 40) || pr.name; saved(); };
+  $('goal').onchange = () => { pr.goalMin = Math.max(5, Math.min(120, +$('goal').value || 20)); $('goal').value = pr.goalMin; saved(); };
+  $('voice').onchange = () => { s.voiceURI = $('voice').value; saved(); };
+  $('rate').onchange = () => { s.rate = +$('rate').value; saved(); };
+  $('pause').onchange = () => { s.pauseMs = +$('pause').value; saved(); };
+  $('hp').onchange = () => { s.headphones = $('hp').checked; saved(); };
   $('savekey').onclick = async () => {
     const k = $('key').value.trim();
     if (!k.startsWith('gsk_') || k.includes('…')) return toast('Paste a full key that starts with gsk_', 4000);

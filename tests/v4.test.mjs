@@ -258,3 +258,47 @@ test('job plans: more questions for a step, without repeats', async () => {
   assert.equal(rmap.stageTopics(st, rm, s0).length, s0.topics.length + 6);
   await assert.rejects(rmap.moreTopics(new MockApi(), st, rm, s0, { level: 'B1' }), /new questions/);   // same titles again are dropped
 });
+
+// ---- AI interview preparation from a JD and CV
+import zlib from 'node:zlib';
+const docx = xml => {   // a tiny zip with word/document.xml, like a real .docx
+  const name = Buffer.from('word/document.xml'), data = zlib.deflateRawSync(Buffer.from(xml));
+  const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(data.length, 18); lh.writeUInt16LE(name.length, 26);
+  const cd = Buffer.alloc(46); cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(8, 10); cd.writeUInt32LE(data.length, 20); cd.writeUInt16LE(name.length, 28); cd.writeUInt32LE(0, 42);
+  const local = Buffer.concat([lh, name, data]), central = Buffer.concat([cd, name]);
+  const e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(1, 10); e.writeUInt32LE(central.length, 12); e.writeUInt32LE(local.length, 16);
+  const b = Buffer.concat([local, central, e]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+};
+const LONG = 'Cloud engineer with three years of AWS experience building Terraform modules and Kubernetes clusters for payment systems and reducing costs across many teams. ';
+
+test('documents: text comes out of Word and PDF files', async () => {
+  const dr = await import('../js/docread.js');
+  const t = await dr.docxText(docx(`<w:document><w:body><w:p><w:r><w:t>Hasan &amp; Co</w:t></w:r></w:p><w:p><w:r><w:t>${LONG}</w:t></w:r></w:p></w:body></w:document>`));
+  assert.match(t, /^Hasan & Co\nCloud engineer/);
+  const content = zlib.deflateSync(Buffer.from(`BT /F1 12 Tf 72 700 Td (Senior Cloud Engineer) Tj 0 -14 Td [(Build and run ) -20 (AWS \\(EKS\\) clusters)] TJ ET`));
+  const pdf = Buffer.concat([Buffer.from(`%PDF-1.4\n4 0 obj << /Length ${content.length} /Filter /FlateDecode >>\nstream\n`), content, Buffer.from('\nendstream\nendobj\n%%EOF')]);
+  const p = await dr.pdfText(pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.length));
+  assert.match(p, /Senior Cloud Engineer\nBuild and run AWS \(EKS\) clusters/);
+  assert.equal(dr.looksReadable('x'.repeat(300)), false);
+  assert.equal(dr.looksReadable(LONG.repeat(2)), true);
+});
+
+test('AI interview prep: JD and CV become a personal plan with strengths gaps and steps', async () => {
+  const { MockApi } = await import('../js/tutor.js');
+  const { analyzeApplication } = await import('../js/interview.js');
+  const rm = await analyzeApplication(new MockApi(), { jd: LONG, cv: LONG, level: 'B1' });
+  assert.equal(rm.title, 'Cloud Engineer at Northwind');
+  assert.ok(rm.stages.length >= 9 && rm.stages.every(s => s.topics.length >= 4 && s.know.length));
+  assert.ok(rm.stages.some(s => s.gap)); assert.equal(rm.app.gaps.length, 2);
+  assert.match(rm.id, /^app\|/); assert.equal(rm.job.goal, 'interview');
+  const st = { s: {}, save() {} };
+  rmap.saveRoadmap(st, rm);
+  assert.equal(rmap.findRoadmap(st, rm.id).app.role, 'Cloud Engineer');
+  assert.equal(rmap.currentStage(st, rm), 0);
+});
+
+test('AI interview prep: a topic that is not clear is explained again with examples', async () => {
+  const { MockApi } = await import('../js/tutor.js');
+  const x = await rmap.explainMore(new MockApi(), { rm: { title: 'Plan', app: { role: 'Cloud', company: '', jd: 'jd', cv: 'cv' } }, stage: { title: 'Kubernetes', goal: 'g' }, points: ['pods'], level: 'B1' });
+  assert.ok(x.parts.length && x.parts[0].example); assert.ok(x.quiz.q && x.say);
+});
