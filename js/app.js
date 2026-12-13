@@ -13,6 +13,8 @@ import { watch as watchIcons, svg } from './icons.js';
 import * as langs from './langs.js';
 import * as offline from './offline.js';
 import * as easy from './easy.js';
+import * as levels from './levels.js';
+import * as listen from './listen.js';
 import * as rmap from './roadmap.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
@@ -334,7 +336,7 @@ function home() {
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
     ${banners}
     ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) : ''}
-    ${hero}${quick}${course}${topic}
+    ${hero}${quick}${en ? listen.homeCard(ctx) : ''}${course}${topic}
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🕘</span><span class="grow"><b>Continue ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>`;
   bindUpdate($view);
@@ -364,6 +366,7 @@ function home() {
   $('free').onclick = () => go('talk');
   if (last) $('cont').onclick = () => talk({ resume: last });
   $('job').onclick = () => more.fieldHub(ctx, back);
+  if ($('listen')) $('listen').onclick = () => listen.listenView(ctx, back);
   $('rev').onclick = () => (due ? practice() : go('practice'));
   // live: numbers refresh every 30 s and when the app comes back to the front
   const tick = setInterval(() => { const el = document.getElementById('dash'); if (el) el.innerHTML = dashStats(); }, 30000);
@@ -917,7 +920,7 @@ function progress() {
   const tile = (v, l, sub) => `<div class="tile"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   $view.innerHTML = `<h1 class="ptitle">Progress</h1>
     <div class="tiles">${tile(totalMin.toFixed(0), 'Minutes spoken')}${tile(store.streak(), 'Day streak')}${tile(wpmNow || '0', 'Words a minute', wpm.length >= 2 ? `Started at ${Math.round(wpm[0])}` : 'Natural is 110 to 150')}${tile(`${fixed}`, 'Mistakes fixed', `of ${total} found`)}</div>
-    ${easy.ladderCard(store)}${ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
+    ${store.lang === 'en' ? levels.pathCard(store) : easy.ladderCard(store)}${ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
     <section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">Last 14 days</h2><span class="muted small">Minutes a day</span></div>
       ${has ? `<div class="bars" style="margin-top:14px">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
       <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : +d.slice(8)}</span>`).join('')}</div>` : '<p class="muted small">Your chart appears after your first talk.</p>'}</section>
@@ -925,6 +928,7 @@ function progress() {
       ${cats.length ? `<div class="mrows">${cats.slice(0, 6).map(([c, n]) => `<div class="mrow"><div class="row"><span class="grow small">${esc((RULES[c] || RULES.other).title)}</span><b class="small">${n}</b></div><div class="hbar"><div style="width:${(n / cats[0][1]) * 100}%"></div></div></div>`).join('')}</div>` : '<p class="muted small">Nothing yet. Mistakes from your talks show here.</p>'}
       <p class="muted small" style="margin-bottom:0">A mistake counts as fixed after 4 correct reviews.</p></section>
     <div id="more"></div>`;
+  document.getElementById('lvopen')?.addEventListener('click', () => levels.levelView(ctx, () => go('progress')));
   document.getElementById('roadmap')?.addEventListener('click', () => program.roadmap(ctx, () => go('progress')));
   more.progressExtra(ctx, document.getElementById('more'));
   const extra = document.getElementById('more');
@@ -946,7 +950,7 @@ function settings() {
       <div class="tiles3"><div><b>${store.s.xp || 0}</b><span>XP</span></div><div><b>${store.streak()}</b><span>Day streak</span></div><div><b>${totalMin}</b><span>Minutes</span></div></div></section>
     <div class="sect">Learning</div><div class="list">${row('slang', '🌐', 'Language', `${Lg.name}. Choose from 12 languages`)}${code !== 'en' ? row('slvl2', '🎯', 'Level', langs.langLevel(store.s, code)) : ''}
     ${ctx.DATA.program && code === 'en' ? `
-      ${row('slvl', lv.icon, 'Level', lv.title)}
+      ${row('slvl', lv.icon, 'Level', `${store.level()} ${(levels.PATH[store.level()] || {}).title || ''}. Open your level path`)}
       ${row('sgoal', gl.icon, 'Goal', gl.title)}
       ${row('sfield', '🧑‍💼', 'My job', pr.field || 'Add your job or subject')}
       ${row('space', pc.icon, 'Pace', `${pc.title}. ${pc.sub}`)}
@@ -1001,7 +1005,7 @@ function settings() {
     $view.querySelectorAll('#fixm button').forEach(x => x.classList.toggle('on', x === b));
   }));
   if ($('sgoal')) {
-    $('slvl').onclick = () => P.levelPicker(ctx, () => go('settings'));
+    $('slvl').onclick = () => levels.levelView(ctx, () => go('settings'));
     $('sgoal').onclick = () => P.goalPicker(ctx, () => go('settings'));
     $('sfield').onclick = () => P.fieldPicker(ctx, () => go('settings'));
     $('space').onclick = () => P.pacePicker(ctx, () => go('settings'));
@@ -1085,13 +1089,13 @@ async function boot() {
   const load = async f => (await fetch(`data/${f}.json`)).json();
   try {
     const names = ['grammar_rules', 'quickfire', 'topics', 'words', 'chunks', 'shadowing', 'benchmark', 'placement',
-      'scenarios', 'ielts', 'pronunciation', 'stories', 'ielts2', 'program'];
+      'scenarios', 'ielts', 'pronunciation', 'stories', 'ielts2', 'program', 'videos'];
     const j = Object.fromEntries(names.map((n, i) => [n, i]));
     const all = await Promise.all(names.map(load));
     RULES = all[j.grammar_rules]; QUICK = all[j.quickfire].questions;
     Object.assign(ctx.DATA, { RULES, topics: all[j.topics], words: all[j.words].words, chunks: all[j.chunks].chunks, shadowing: all[j.shadowing].sentences,
       benchmark: all[j.benchmark], placement: all[j.placement], scenarios: all[j.scenarios].scenarios, ielts: all[j.ielts], pronunciation: all[j.pronunciation].sets,
-      stories: all[j.stories].stories, ielts2: all[j.ielts2], program: all[j.program] });
+      stories: all[j.stories].stories, ielts2: all[j.ielts2], program: all[j.program], videos: all[j.videos] });
   } catch { toast('Could not load lesson data'); }
   if (isNative) {
     voice.load().then(() => voice.pick(S().voiceURI));   // don't hold the first screen for the voice list

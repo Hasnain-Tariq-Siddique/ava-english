@@ -9,6 +9,8 @@ import { TRACKS, track, trackScenario } from './comms.js';
 import { careerView } from './career.js';
 import * as rmap from './roadmap.js';
 import { importApplication } from './interview.js';
+import { listenView } from './listen.js';
+import { levelView } from './levels.js';
 import { isBeginner, opens } from './easy.js';
 
 const $ = id => document.getElementById(id);
@@ -131,6 +133,8 @@ export function hub(ctx) {
 // what people come to practise: each category opens a step by step plan, with free practice one tap away
 const plan = (id, free, freeLabel) => (ctx, back) => rmap.roadmapView(ctx, rmap.builtIn(id), back, { free: again => free(ctx, again), freeLabel });
 export const CATEGORIES = [
+  { id: 'level', icon: '📈', title: 'Beginner to professional', sub: 'Your level path and level-up test', go: (ctx, b) => levelView(ctx, b) },
+  { id: 'listen', icon: '🎧', title: 'Daily listening', sub: 'One English video a day with its words', go: (ctx, b) => listenView(ctx, b) },
   { id: 'daily', icon: '💬', title: 'Daily conversation', sub: 'Six steps to talk with ease', go: plan('daily', (ctx, b) => topicsView(ctx, b), 'All everyday topics') },
   { id: 'interview', icon: '💼', title: 'Job interview', sub: 'A full plan for your job', go: (ctx, b) => interviewHub(ctx, b) },
   { id: 'job', icon: '🧑‍💼', title: 'My job', sub: 'Plans and endless topics for your work', go: (ctx, b) => fieldHub(ctx, b) },
@@ -697,7 +701,7 @@ export function progressExtra(ctx, el) {
   };
   const tw = w.thisWeek, lw = w.lastWeek;
   const catsT = Object.entries(tw.cats).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const level = [...st.s.assessments].reverse().find(a => a.kind === 'placement');
+  const level = [...st.s.assessments].reverse().find(a => a.kind === 'placement' || a.kind === 'levelup');
   const ie = [...st.s.assessments].reverse().find(a => a.kind === 'ielts');
   const days = [...new Set(st.s.benchmarks.map(b => b.day))].sort((a, b) => a - b);
   const avg = (d, k) => { const v = st.s.benchmarks.filter(b => b.day === d).map(b => b.metrics[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };

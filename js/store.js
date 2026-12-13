@@ -154,7 +154,7 @@ export class Store {
 
   level() {
     if (this.lang !== 'en') return (this.s.profile.langLevels || {})[this.lang] || 'A1';
-    const a = [...this.s.assessments].reverse().find(x => x.kind === 'placement');
+    const a = [...this.s.assessments].reverse().find(x => ['placement', 'levelup', 'manual'].includes(x.kind));   // the latest of: placement test, a passed level-up test, a level set by hand
     return a?.result?.cefr || this.s.profile.startLevel || 'B1';
   }
 

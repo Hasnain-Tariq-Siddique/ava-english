@@ -317,3 +317,48 @@ test('listening: real answers are never thrown away as silence', async () => {
   assert.equal(isPhantom('Thank you.', [{ no_speech_prob: 0.6, avg_logprob: -0.3 }]), true);
   assert.equal(isPhantom('Hello there my friend', [{ no_speech_prob: 0.9 }]), true);
 });
+
+// ---- level path and daily listening
+test('levels: a passed level-up test moves the level up, a level set by hand wins', async () => {
+  const L = await import('../js/levels.js');
+  const { Store } = await import('../js/store.js');
+  const st = new Store({ getItem: () => null, setItem() {} });
+  st.s.profile.startLevel = 'B1';
+  st.s.assessments.push({ kind: 'placement', at: '2026-01-01T00:00:00Z', result: { cefr: 'B1' } });
+  assert.equal(st.level(), 'B1');
+  const api = cefr => ({ chatJson: async () => ({ cefr, tasks: [{ cefr, good: 'g', fix: 'f' }], strengths: ['s'], next: ['n'] }) });
+  const fail = await L.gradeLevelTest(api('B1'), { target: 'B2', current: 'B1', tasks: ['a'], answers: ['x'] });
+  assert.equal(fail.passed, false);
+  const pass = await L.gradeLevelTest(api('C1'), { target: 'B2', current: 'B1', tasks: ['a'], answers: ['x'] });
+  assert.equal(pass.passed, true);
+  st.s.assessments.push({ kind: 'levelup', at: '2026-02-01T00:00:00Z', result: { cefr: 'B2' } });
+  assert.equal(st.level(), 'B2');
+  assert.equal(L.nextLevel('B2'), 'C1'); assert.equal(L.nextLevel('C2'), null);
+  const r = L.readiness(st.s, 'B2');
+  assert.equal(r.next, 'C1'); assert.equal(r.pct, 0);
+  for (const lv of L.LV) assert.ok(L.PATH[lv].tasks.length >= 3 && L.PATH[lv].learn.length >= 3, lv);
+});
+
+test('listening: feeds are read, shorts are skipped, one video a day for the level', async () => {
+  const S = await import('../js/listen.js');
+  const xml = `<feed><entry><yt:videoId>abc123DEF45</yt:videoId><title>Small talk at work &amp; more</title><link rel="alternate" href="https://www.youtube.com/watch?v=abc123DEF45"/><published>2026-12-01T10:00:00+00:00</published><media:description>Learn phrases https://x.y/z for meetings</media:description></entry>
+    <entry><yt:videoId>short000001</yt:videoId><title>Quick tip</title><link rel="alternate" href="https://www.youtube.com/shorts/short000001"/><published>2026-12-02T10:00:00+00:00</published></entry></feed>`;
+  const v = S.parseFeed(xml, 'UCHaHD477h-FeBbVh9Sh7syA');
+  assert.equal(v.length, 1); assert.equal(v[0].title, 'Small talk at work & more'); assert.equal(v[0].desc, 'Learn phrases for meetings');
+  const fs = await import('node:fs');
+  const base = JSON.parse(fs.readFileSync(new URL('../data/videos.json', import.meta.url))).videos;
+  assert.ok(base.length >= 40 && base.every(x => /^[\w-]{11}$/.test(x.id) && x.title && S.CHANNELS.some(c => c.id === x.ch)));
+  const a = S.pickVideo(base, { level: 'A2', day: '2026-12-13' }), b = S.pickVideo(base, { level: 'A2', day: '2026-12-13' });
+  assert.equal(a.id, b.id);
+  assert.ok(S.channelsFor('A2').some(c => c.id === a.ch));
+  const c = S.pickVideo(base, { level: 'A2', day: '2026-12-13', seen: { [a.id]: '2026-12-12' } });
+  assert.notEqual(c.id, a.id);
+  assert.equal(S.listenStreak({ seen: { x: '2026-12-13', y: '2026-12-12', z: '2026-12-10' } }, '2026-12-13'), 2);
+});
+
+test('listening: words to listen for come from the video', async () => {
+  const { MockApi } = await import('../js/tutor.js');
+  const S = await import('../js/listen.js');
+  const n = await S.videoWords(new MockApi(), { title: 'Work life balance', desc: 'tips', ch: 'UCHaHD477h-FeBbVh9Sh7syA' }, { level: 'B1' });
+  assert.equal(n.words.length, 8); assert.ok(n.words[0].meaning && n.listen.length === 3 && n.talk);
+});

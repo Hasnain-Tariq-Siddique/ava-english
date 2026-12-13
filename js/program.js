@@ -240,6 +240,7 @@ export function setField(ctx, field) { ctx.store.s.profile.field = String(field 
 export function setLevel(ctx, lv) {
   const s = ctx.store.s, p = prog(s), was = !!s.profile.starter, now = lv === 'A1';
   s.profile.startLevel = lv; s.profile.starter = now;
+  if (s.assessments?.some(a => a.kind === 'placement' || a.kind === 'levelup')) s.assessments.push({ kind: 'manual', at: new Date().toISOString(), result: { cefr: lv } });   // a level picked by hand wins over an older test
   const fresh = !Object.values(p.days).some(d => d.complete);
   if (fresh) { s.profile.startWeek = startWeekFor(lv); p.completed = (s.profile.startWeek - 1) * 7; }   // nothing done yet → start where this level starts
   else if (was !== now) p.completed = Math.max(0, p.completed + (now ? 1 : -1) * (ctx.DATA.program?.starter?.length || 4) * 7);
