@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AvaSecurePlugin.class);   // the key vault and the private screen
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

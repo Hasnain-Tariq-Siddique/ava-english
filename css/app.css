@@ -523,3 +523,21 @@ ul.tick li::before { content: ''; position: absolute; left: 4px; top: 12px; widt
 .qlist li { margin: 6px 0; }
 .tmini { width: 72px; height: 44px; object-fit: cover; border-radius: 10px; flex: none; background: var(--bg2); }
 .listencard { margin-top: 12px; }
+
+/* lock screen (app PIN) */
+.lockscr { position: fixed; inset: 0; z-index: 9999; background: var(--bg, #f4f6fb); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
+.lockbox { width: 100%; max-width: 340px; text-align: center; }
+.lockbox h1 { margin: 10px 0 4px; font-size: 24px; }
+.lockbox #ls { min-height: 40px; margin: 0 0 6px; }
+.lockic { width: 64px; height: 64px; margin: 0 auto; border-radius: 20px; display: grid; place-items: center; background: var(--brand, #1f5fcf); color: #fff; }
+.dots { display: flex; justify-content: center; gap: 14px; margin: 8px 0 22px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--brand, #1f5fcf); }
+.dots i.on { background: var(--brand, #1f5fcf); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pad button { height: 64px; border-radius: 18px; border: 1px solid var(--line, #e3e7f0); background: var(--card, #fff); color: var(--ink, #111); font-size: 24px; font-weight: 700; font-family: inherit; }
+.pad button:active { transform: scale(.96); }
+.pad .padok { background: var(--brand, #1f5fcf); color: #fff; font-size: 18px; border: 0; }
+.pad [data-x="del"] { font-size: 16px; }
+.lockscr > .btn { margin-top: 14px; max-width: 340px; width: 100%; }
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }

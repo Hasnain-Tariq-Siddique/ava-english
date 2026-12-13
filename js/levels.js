@@ -140,8 +140,8 @@ async function testView(ctx, backTo) {
     if (r.passed) ctx.feat?.addXp?.(ctx, 100, 'levelup');
     view(ctx, `<div class="card center ${r.passed ? 'passcard' : 'failcard'}"><div style="font-size:44px">${r.passed ? '🏆' : '💪'}</div>
         <h1>${r.passed ? `You are now ${target} ${esc(PATH[target].title)}` : `Not ${target} yet`}</h1>
-        <p class="muted">${r.passed ? esc(PATH[target].can) : `The examiner heard ${r.cefr}. Practise the points below and try again.`}</p></div>
-      ${r.tasks.map((t, k) => `<div class="card"><div class="row"><b class="grow">Task ${k + 1}</b>${t.cefr ? `<span class="pill">${t.cefr}</span>` : ''}</div><p class="muted small">${esc(T[k])}</p>
+        <p class="muted">${r.passed ? esc(PATH[target].can) : `The examiner heard ${esc(r.cefr)}. Practise the points below and try again.`}</p></div>
+      ${r.tasks.map((t, k) => `<div class="card"><div class="row"><b class="grow">Task ${k + 1}</b>${t.cefr ? `<span class="pill">${esc(t.cefr)}</span>` : ''}</div><p class="muted small">${esc(T[k])}</p>
         ${t.good ? `<div class="lbl2">Good</div><p class="small">${esc(t.good)}</p>` : ''}${t.fix ? `<div class="lbl2">Improve</div><p class="small">${esc(t.fix)}</p>` : ''}</div>`).join('')}
       ${r.next.length ? `<div class="card"><div class="lbl2">${r.passed ? 'Keep growing' : `To reach ${target}`}</div>${bullets(r.next)}</div>` : ''}
       <button class="btn primary" id="ok">${r.passed ? 'See my new level' : 'Back to my level path'}</button>`);

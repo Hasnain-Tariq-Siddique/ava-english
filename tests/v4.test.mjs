@@ -377,3 +377,25 @@ test('level check: the start level comes from the test and the situation', async
   assert.equal(a.start, 'B1'); assert.deepEqual(a.steps.map(s => s.action), ['interview', 'listen']);
   assert.equal((await lc.aiRecommend(api('B2'), { levels: {}, overall: 'B2', sit })).start, 'B2');
 });
+
+test('security: PIN hash, wrong PIN waits, easy PINs refused, key never saved in plain text', async () => {
+  const sec = await import('../js/secure.js');
+  assert.ok(sec.validPin('4826') && !sec.validPin('1234') && !sec.validPin('1111') && !sec.validPin('12a4') && !sec.validPin('123'));
+  const L = await sec.makeLock('4826');
+  assert.ok(!JSON.stringify(L).includes('4826') && L.salt && L.hash.length > 20);
+  assert.ok((await sec.checkPin(L, '4826')).ok);
+  for (let i = 0; i < 4; i++) assert.ok(!(await sec.checkPin(L, '0000', 1000)).wait);
+  const r = await sec.checkPin(L, '0000', 1000);
+  assert.ok(r.wait >= 30e3);
+  assert.ok(!(await sec.checkPin(L, '4826', 2000)).ok);                // still waiting: even the right PIN is refused
+  assert.ok((await sec.checkPin(L, '4826', 1000 + r.wait + 1)).ok);
+  assert.ok(sec.looksLikeKey('gsk_' + 'a'.repeat(40)) && !sec.looksLikeKey('sk-abc') && !sec.looksLikeKey('gsk_x<script>'));
+  const { Store } = await import('../js/store.js');
+  const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+  const st = new Store(mem); st.s.settings.apiKey = 'gsk_secret'; st.s.settings.keySealed = true; st.s.settings.lock = L; st.save();
+  assert.ok(!mem.d.et_v1.includes('gsk_secret'));
+  const ex = st.exportJson(); assert.ok(!ex.includes('gsk_secret') && !ex.includes(L.hash));
+  st.s.profile.name = 'A'; st.importJson(JSON.stringify({ version: 1, profile: { name: '<img src=x onerror=alert(1)>Sam', 'bad key': 1, n: { a: 1 } } }));
+  assert.equal(st.s.profile.name, 'img src=x onerror=alert(1)Sam'); assert.ok(!('bad key' in st.s.profile) && !('n' in st.s.profile));
+  assert.ok(st.s.settings.lock?.hash === L.hash);                     // a backup cannot remove the lock
+});

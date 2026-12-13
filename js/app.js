@@ -17,6 +17,7 @@ import * as levels from './levels.js';
 import * as listen from './listen.js';
 import { packPlan } from './rolepacks.js';
 import * as rmap from './roadmap.js';
+import * as secure from './secure.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
 
@@ -258,9 +259,9 @@ function onboarding(step = 0) {
     };
     $('test').onclick = async e => {
       const k = $('key').value.trim(), btn = e.currentTarget;
-      if (!/^gsk_/.test(k)) return toast('A Groq key starts with gsk_', 4000);
+      if (!secure.looksLikeKey(k)) return toast('Paste a full Groq key. It starts with gsk_', 4000);
       btn.disabled = true; btn.textContent = 'Connecting…';
-      try { S().models = {}; await newClient(k).testKey(); S().apiKey = k; _api = null; store.save(); onboarding(6); }
+      try { S().models = {}; await newClient(k).testKey(); await secure.saveKey(store, k); _api = null; onboarding(6); }
       catch (err) { toast(err.message, 6000); btn.disabled = false; btn.textContent = 'Connect'; }
     };
   } else {
@@ -270,7 +271,9 @@ function onboarding(step = 0) {
       <div class="card"${langs.langOf(store.s) !== 'en' ? ' hidden' : ''}><b>Your plan</b><p class="muted small" style="margin:4px 0 0">${esc((program.LEVELS[p.startLevel] || program.LEVELS.B1).title)} · ${esc((program.GOALS[p.goal] || program.GOALS.daily).title)}${p.field ? ` · ${esc(p.field)}` : ''} · ${esc(program.PACES[p.pace || 'standard'].title)} pace · ${esc(program.lengthTitle(p.planWeeks ?? 12))}</p></div>
       ${isNative ? `<div class="card"><b>Remind me every day</b>
         <div class="chips" id="remc" style="margin-top:10px">${[['09:00', 'Morning 9 am'], ['13:00', 'Afternoon 1 pm'], ['20:00', 'Evening 8 pm'], ['22:00', 'Night 10 pm'], ['', 'No thanks']].map(([v, l]) => `<button data-t="${v}" class="${v === '20:00' ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
+      <div class="card"><b>Protect Ava with a PIN</b><p class="muted small" style="margin:4px 0 10px">Your CV, job plans and progress stay private. Ava asks for the PIN when it opens.</p><button class="btn" id="obpin">${S().lock?.hash ? 'PIN is set' : 'Set a PIN'}</button></div>
       <div class="foot"><button class="btn primary big" id="start">🎙 Allow mic and start</button></div>`;
+    $('obpin').onclick = () => !S().lock?.hash && setPinFlow(() => { $('obpin').textContent = 'PIN is set'; });
     let remAt = '20:00';
     $view.querySelectorAll('#remc button').forEach(b => (b.onclick = () => { remAt = b.dataset.t; $view.querySelectorAll('#remc button').forEach(x => x.classList.toggle('on', x === b)); }));
     $('start').onclick = async () => {
@@ -984,6 +987,10 @@ function settings() {
       <label class="switch" style="margin-top:0"><span class="grow">Remind me to practise<small>One notification a day</small></span><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}><i></i></label>
       <label for="remt">Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}">
       <button class="btn" id="remtest">🔔 Send a test reminder</button></div>` : ''}
+    <div class="sect">Security</div>
+    <div class="card form"><label class="switch" style="margin-top:0"><span class="grow">App lock with PIN<small>${s.lock?.hash ? 'Ava asks for your PIN when it opens' : 'Anyone with your phone can open Ava'}</small></span><input type="checkbox" id="lockon" ${s.lock?.hash ? 'checked' : ''}><i></i></label>
+      ${s.lock?.hash ? `${isNative ? `<label class="switch"><span class="grow">Private screen<small>No screenshots and hidden in recent apps</small></span><input type="checkbox" id="privon" ${s.lock.private !== false ? 'checked' : ''}><i></i></label>` : ''}<div class="btnrow"><button class="btn" id="chpin">Change PIN</button><button class="btn" id="locknow">Lock now</button></div>` : ''}
+      <p class="muted small" style="margin-bottom:0">${s.keySealed ? 'Your key is encrypted on this phone.' : 'Add your key below. It is encrypted on this phone.'} Nothing you say or write is stored anywhere except this phone and the AI service you chose.</p></div>
     <div class="sect">Smart coach key</div>
     <div class="card form"><div class="row"><b class="grow">Groq connection</b>${s.models?.chat ? '<span class="pill okp">Connected</span>' : '<span class="pill badp">Not checked</span>'}</div>
       <label for="key">API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -1052,11 +1059,18 @@ function settings() {
   $('rate').onchange = () => { s.rate = +$('rate').value; saved(); };
   $('pause').onchange = () => { s.pauseMs = +$('pause').value; saved(); };
   $('hp').onchange = () => { s.headphones = $('hp').checked; saved(); };
+  $('lockon').onchange = () => {
+    if ($('lockon').checked) setPinFlow(() => settings(), () => ($('lockon').checked = false));
+    else askPin('Enter your PIN to turn the lock off', () => { delete s.lock; store.save(); secure.setPrivate(false); toast('App lock is off'); settings(); }, () => ($('lockon').checked = true));
+  };
+  if ($('privon')) $('privon').onchange = () => { s.lock.private = $('privon').checked; store.save(); secure.setPrivate(s.lock.private); saved(); };
+  if ($('chpin')) $('chpin').onclick = () => askPin('Enter your current PIN', () => setPinFlow(() => toast('PIN changed')));
+  if ($('locknow')) $('locknow').onclick = () => secure.lockNow(store);
   $('savekey').onclick = async () => {
     const k = $('key').value.trim();
-    if (!k.startsWith('gsk_') || k.includes('…')) return toast('Paste a full key that starts with gsk_', 4000);
+    if (!secure.looksLikeKey(k)) return toast('Paste a full key that starts with gsk_', 4000);
     $('savekey').disabled = true;
-    try { s.models = {}; await newClient(k).testKey(); s.apiKey = k; _api = null; store.save(); toast('Key saved ✓ Connected'); settings(); }
+    try { s.models = {}; await newClient(k).testKey(); await secure.saveKey(store, k); _api = null; toast('Key saved and locked on this phone'); settings(); }
     catch (e) { toast(e.message, 5000); $('savekey').disabled = false; }
   };
   $('recheck').onclick = async () => {
@@ -1092,6 +1106,26 @@ function settings() {
 }
 
 // ---------------------------------------------------------------- start
+// PIN: choose it twice; a PIN that is too easy is refused
+function setPinFlow(done, cancel) {
+  let first = '';
+  secure.pinScreen({ title: 'Choose a PIN', sub: '4 to 8 numbers. Not 1234 or 1111.', closable: () => cancel?.(),
+    onPin: async pin => {
+      if (!first) {
+        if (!secure.validPin(pin)) return 'That PIN is too easy to guess. Choose another.';
+        first = pin; document.querySelector('.lockscr #lt').textContent = 'Enter it again'; return 'Type the same PIN to confirm';
+      }
+      if (pin !== first) { first = ''; document.querySelector('.lockscr #lt').textContent = 'Choose a PIN'; return 'The PINs did not match. Start again.'; }
+      const priv = S().lock?.private;
+      S().lock = await secure.makeLock(pin); if (priv === false) S().lock.private = false;
+      store.save(); secure.setPrivate(S().lock.private); toast('App lock is on'); setTimeout(() => done?.(), 0); return true;
+    } });
+}
+function askPin(title, ok, cancel) {
+  secure.pinScreen({ title, sub: 'Enter your PIN', closable: () => cancel?.(),
+    onPin: async pin => { const r = await secure.checkPin(S().lock, pin); store.save(); if (r.ok) { setTimeout(ok, 0); return true; } return r.wait ? 'Wrong PIN. Please wait and try again.' : 'Wrong PIN'; } });
+}
+
 async function boot() {
   watchIcons(document.body);
   if (!S().ui3) { S().theme = 'light'; S().ui3 = true; store.save(); }   // v3 design: light by default
@@ -1115,7 +1149,10 @@ async function boot() {
     if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => voice.pick(S().voiceURI);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   }
+  if (!MOCK) await secure.loadKey(store);
   if (MOCK && !store.s.settings.apiKey) { store.s.settings.apiKey = 'mock'; }
+  secure.watchLock(store);
+  if (store.s.settings.lock?.hash) await secure.lockNow(store);
   if (!store.ready) return onboarding(0);
   $tabs.hidden = false;
   go('home');

@@ -49,7 +49,8 @@ export class Store {
     this.s = s && s.version === 1 ? { ...defaultState(), ...s, settings: { ...defaultState().settings, ...s.settings } }
       : defaultState();
   }
-  save() { this.storage.setItem(KEY, JSON.stringify(this.s)); }
+  // a key kept in the vault is never written here in plain text
+  save() { const s = this.s.settings.keySealed ? { ...this.s, settings: { ...this.s.settings, apiKey: '' } } : this.s; this.storage.setItem(KEY, JSON.stringify(s)); }
   get ready() { return !!(this.s.profile.name && (this.s.settings.apiKey || this.s.profile.skipKey)); }
 
   day(d = today()) {
@@ -184,10 +185,18 @@ export class Store {
     const set = obj(j.settings) ? j.settings : {};
     const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1500, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'light',
       voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: set.fixMode === 'show' ? 'show' : 'speak', reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
-    this.s = { ...d, ...clean, version: 1, profile: { ...d.profile, ...j.profile }, settings: { ...this.s.settings, ...safe } };
+    // profile: plain values only, short strings, no HTML
+    const prof = {};
+    for (const [k, v] of Object.entries(j.profile).slice(0, 80)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)) continue;
+      if (typeof v === 'string') prof[k] = v.replace(/[<>]/g, '').slice(0, 4000);
+      else if (typeof v === 'number' && Number.isFinite(v) || typeof v === 'boolean') prof[k] = v;
+      else if (obj(v) && k === 'situation') prof[k] = JSON.parse(JSON.stringify(v));
+    }
+    this.s = { ...d, ...clean, version: 1, profile: { ...d.profile, ...prof }, settings: { ...this.s.settings, ...safe } };
     this.save();
   }
 
-  exportJson() { return JSON.stringify({ ...this.s, settings: { ...this.s.settings, apiKey: '' } }, null, 1); }
+  exportJson() { const { lock, keySealed, ...set } = this.s.settings; return JSON.stringify({ ...this.s, settings: { ...set, apiKey: '' } }, null, 1); }
   wipe() { this.s = defaultState(); this.save(); }
 }
