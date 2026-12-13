@@ -9,6 +9,8 @@ import { LANGS, langOf } from './langs.js';
 import { GOALS, EXPS } from './career.js';
 import { packPlan } from './rolepacks.js';
 import { appSummary } from './interview.js';
+import { today } from './store.js';
+import { rmPlanCard, bindRmPlanCard } from './rmplan.js';
 
 const $ = id => document.getElementById(id);
 export const PASS = 70;
@@ -138,7 +140,12 @@ export function currentStage(st, rm) {
 export function mark(st, ref, patch) {
   const rm = { id: ref.id }, p = prog(st, rm), cur = p[ref.stage] || {};
   p[ref.stage] = { ...cur, ...patch, talks: (cur.talks || 0) + (patch.talk ? 1 : 0) };
-  delete p[ref.stage].talk;
+  // dates, for the day by day plan (done on time or late)
+  const n = p[ref.stage], d = today();
+  if (patch.learned && !cur.learnedAt) n.learnedAt = d;
+  if (patch.passed && !cur.passedAt) n.passedAt = d;
+  if (patch.talk) n.talkAt = [...(cur.talkAt || []), d].slice(-60);
+  delete n.talk;
   st.save();
 }
 export function saveRoadmap(st, rm) {
@@ -218,6 +225,7 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
       <div class="goalline"><div style="width:${(done / rm.stages.length) * 100}%"></div></div>
       <p class="muted small" style="margin:10px 0 0">Each step: learn then practise then pass the check. The next step opens when you pass.</p>
       ${cur < rm.stages.length ? `<button class="btn primary" id="go" style="margin-top:12px">${esc(nextStepLabel(st, rm))}</button>` : '<p class="good" style="margin:10px 0 0">You finished this plan. Keep practising any step.</p>'}</div>
+    ${rmPlanCard(st, rm)}
     <div class="list rmsteps">${rm.stages.map((s, i) => { const x = stageState(st, rm, i);
       return `<button class="li ${x.open ? '' : 'locked'} ${i === cur ? 'sel' : ''}" data-i="${i}"><span class="ic stepn ${x.passed ? 'ok' : ''}">${x.passed ? '<span class="tickc">✓</span>' : x.open ? i + 1 : '🔒'}</span>
         <span class="grow"><b>${esc(s.title)}${s.gap ? ' <span class="pill gapp">Gap</span>' : ''}</b><span class="muted small">${esc(s.goal)}</span>${x.score != null ? `<span class="small">Check score ${x.score}</span>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div>
@@ -225,6 +233,7 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
     ${rm.mine || rm.job ? '<button class="btn ghost" id="del" style="margin-top:8px">Remove this plan</button>' : ''}`);
   const again = () => roadmapView(ctx, rm, backTo, opts);
   $('bk').onclick = backTo;
+  bindRmPlanCard(ctx, rm, again);
   if ($('go')) $('go').onclick = () => stageView(ctx, rm, cur, again);
   if ($('free')) $('free').onclick = () => opts.free(again);
   if ($('del')) $('del').onclick = () => { if (!confirm('Remove this plan and its progress?')) return; st.s.roadmaps = (st.s.roadmaps || []).filter(r => r.id !== rm.id); delete (st.s.rmProgress || {})[rm.id]; st.save(); backTo(); };

@@ -19,6 +19,7 @@ import { packPlan } from './rolepacks.js';
 import * as rmap from './roadmap.js';
 import * as secure from './secure.js';
 import * as sched from './schedule.js';
+import * as rmplan from './rmplan.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
 
@@ -319,7 +320,7 @@ function home() {
       <div class="row"><div class="eyebrow grow">Your goal plan</div><button class="linkbtn" id="plans">Change</button></div>
       <h2 class="h2">${esc(rm.title)}</h2>
       <div class="goalline"><div style="width:${(Math.min(cur, n) / n) * 100}%"></div></div>
-      <p class="muted small" style="margin:8px 0 14px">${Math.min(cur, n)} of ${n} steps done</p>
+      <p class="muted small" style="margin:8px 0 14px">${Math.min(cur, n)} of ${n} steps done${(() => { const R = rmplan.buildRmSchedule(store, rm), d = R?.days.find(x => x.next); return R ? `. Day ${d ? d.i : R.total} of ${R.total}${R.missed ? `. ${R.missed} missed` : ''}` : ''; })()}</p>
       ${st ? `<div class="nextstep"><span class="stepbadge">${cur + 1}</span><div class="grow"><b>${esc(rm.stages[cur].title)}</b><span class="muted small">${part[0]}: ${esc(part[1])}</span></div></div>
       <button class="btn primary big" id="plango">Continue</button>` : `<p class="good">You finished this plan.</p><button class="btn primary big" id="plango">Choose a new plan</button>`}</section>`;
   // 2 quick actions

@@ -3,6 +3,7 @@
 // A level goes up only by passing a short spoken level-up test, graded by the AI examiner.
 import { escapeHtml as esc } from './check.js';
 import { levelPicker } from './program.js';
+import { scheduleView } from './schedule.js';
 
 const $ = id => document.getElementById(id);
 export const LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -97,6 +98,7 @@ export function levelView(ctx, backTo) {
       <p class="muted small center" style="margin:8px 0 0">${r.ready ? 'You have practised enough. Good luck.' : 'You can try any time. Practising first helps you pass.'}</p></section>
     <div class="sect">Practise for ${r.next}</div><div class="list">${N.practise.map((x, i) => `<button class="li" data-p="${i}"><span class="ic">🎯</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>`
       : '<section class="card"><b>You reached the top level.</b><p class="muted small">Keep speaking every day to stay sharp.</p></section>'}
+    <button class="btn primary" id="lvplan" style="margin-top:14px">Day by day plan to the next level</button>
     <div class="btnrow"><button class="btn" id="lcheck">Level check</button><button class="btn" id="manual">Set by hand</button></div>
     <div class="sect">All levels</div><div class="list">${LV.map(l => { const i = LV.indexOf(l), c = LV.indexOf(lv);
       return `<div class="li static ${i < c ? '' : i > c ? 'locked' : 'sel'}"><span class="ic stepn ${i < c ? 'ok' : ''}">${i < c ? '<span class="tickc">✓</span>' : l}</span><span class="grow"><b>${l} ${esc(PATH[l].title)}</b><span class="muted small">${esc(PATH[l].can)}</span></span></div>`; }).join('')}</div>`);
@@ -104,6 +106,7 @@ export function levelView(ctx, backTo) {
   if ($('test')) $('test').onclick = () => testView(ctx, again);
   $('manual').onclick = () => levelPicker(ctx, again);
   $('lcheck').onclick = () => ctx.more.placement(ctx);
+  $('lvplan').onclick = () => scheduleView(ctx, { back: again });
   ctx.view.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => ctx.talk({ scenario: { ...N.practise[+b.dataset.p], role: N.practise[+b.dataset.p].role + ` The learner is practising to reach level ${r.next}. Gently push them to use longer, richer answers.` } })));
 }
 

@@ -421,3 +421,36 @@ test('day by day plan: every day has a date and a topic; done, late, missed and 
   const lc = await import('../js/levelcheck.js');
   assert.equal(lc.nearestTimeline(10), 8); assert.equal(lc.nearestTimeline(30), 16);
 });
+
+test('every roadmap gets a day by day plan: steps spread over the timeline, done and missed marked', async () => {
+  const { defaultState, today, addDays } = await import('../js/store.js');
+  const rmap = await import('../js/roadmap.js');
+  const rp = await import('../js/rmplan.js');
+  const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+  const { Store } = await import('../js/store.js');
+  for (const id of rmap.BUILT_IN) {
+    const st = new Store(mem); st.s = defaultState();
+    const rm = rmap.builtIn(id);
+    for (const [days] of rp.RM_TIMELINES) {
+      rp.setRmPlan(st.s, rm, days);
+      const S = rp.buildRmSchedule(st, rm);
+      assert.equal(S.days.length, days, id);
+      assert.ok(S.days.every(d => d.tasks.length && d.topic), `${id} ${days}: every day has work`);
+      const all = S.days.flatMap(d => d.tasks);
+      rm.stages.forEach((_, i) => {   // each step: learned, practised and checked, in this order
+        const k = all.filter(t => t.i === i).map(t => t.kind);
+        assert.equal(k[0], 'learn'); assert.equal(k[k.length - 1], 'check'); assert.ok(k.includes('talk'));
+      });
+    }
+  }
+  // progress: learned and talked on time, the check late, the next day missed
+  const st = new Store(mem); st.s = defaultState(); const rm = rmap.builtIn('daily'), t = today();
+  rp.setRmPlan(st.s, rm, 30, addDays(t, -6));
+  const ref = { id: rm.id, stage: rm.stages[0].id };
+  rmap.mark(st, ref, { learned: true }); rmap.mark(st, ref, { talk: true });
+  const p = st.s.rmProgress[rm.id][rm.stages[0].id]; p.learnedAt = p.talkAt[0] = addDays(t, -6);
+  const S = rp.buildRmSchedule(st, rm);
+  assert.equal(S.days[0].status, 'done'); assert.equal(S.days[1].status, 'missed'); assert.ok(S.days[1].next);
+  assert.equal(S.days[6].status, 'today'); assert.ok(S.missed >= 5);
+  assert.ok(rp.rmPlanCard(st, rm).includes('Day 2'));
+});

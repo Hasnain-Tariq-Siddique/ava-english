@@ -64,34 +64,42 @@ const chips = items => `<span class="schitems">${items.map(x => `<span>${esc(x)}
 const LABEL = { done: 'Done', late: 'Done late', missed: 'Missed', today: 'Today', upcoming: '' };
 const PILL = { done: 'okp', late: 'okp', missed: 'badp', today: '', upcoming: '' };
 
-export function scheduleView(ctx, { back, next, nextLabel } = {}) {
-  const s = ctx.store.s, D = { ...ctx.DATA, drills: ctx.more?.DRILLS }, S = buildSchedule(D, s), pr = s.profile;
-  const len = pr.planWeeks ? lengthTitle(pr.planWeeks) : 'No limit';
+// shared screen for any day by day plan
+export function daysView(ctx, { eyebrow, title, S, back, next, nextLabel, onStart, onShift, extra = '', foot = '', bindExtra }) {
   const nd = S.days.find(d => d.next), pct = Math.round((S.done / S.total) * 100);
   const weeks = [];
-  for (const d of S.days) { const k = Math.ceil(d.i / 7); (weeks[k - 1] ||= { k, title: d.week.title, days: [] }).days.push(d); }
+  for (const d of S.days) { const k = Math.ceil(d.i / 7); (weeks[k - 1] ||= { k, title: d.group || '', days: [] }).days.push(d); }
   const curWeek = Math.ceil((nd || S.days.find(d => d.status === 'today') || S.days[0]).i / 7);
-  ctx.view.innerHTML = `${back ? '<button class="back" id="bk">‹ Back</button>' : ''}<div class="eyebrow">Your plan  ${esc(len)}</div>
-    <h1>Day by day plan</h1><p class="muted" style="margin-top:-4px">${esc(niceDate(S.start))} to ${esc(niceDate(S.end))}. ${S.total} days, one topic each day.</p>
+  ctx.view.innerHTML = `${back ? '<button class="back" id="bk">‹ Back</button>' : ''}<div class="eyebrow">${esc(eyebrow)}</div>
+    <h1>${esc(title)}</h1><p class="muted" style="margin-top:-4px">${esc(niceDate(S.start))} to ${esc(niceDate(S.end))}. ${S.total} days, one topic each day.</p>
     <section class="card hero2card"><div class="tiles3"><div><b>${S.done}</b><span>Days done</span></div><div><b class="${S.missed ? 'badt' : ''}">${S.missed}</b><span>Missed</span></div><div><b>${S.left}</b><span>Days left</span></div></div>
       <div class="schbar"><i style="width:${pct}%"></i></div>
       ${nd ? `<div class="schnext"><div class="eyebrow">Next  Day ${nd.i}</div><b>${esc(nd.topic)}</b>${chips(nd.items)}</div>
         <button class="btn primary" id="startday">${nd.status === 'missed' ? `Catch up: start day ${nd.i}` : `Start day ${nd.i}`}</button>` : '<p><b>Every day is done. Great work.</b></p>'}
-      ${S.missed ? `<p class="muted small" style="margin-bottom:0">You missed ${S.missed} day${S.missed > 1 ? 's' : ''}. Do one extra session a day to catch up, or move the rest of the plan to start today.</p><button class="btn" id="shift">Move my plan to today</button>` : ''}</section>
+      ${S.missed ? `<p class="muted small" style="margin-bottom:0">You missed ${S.missed} day${S.missed > 1 ? 's' : ''}. Do one extra day to catch up, or move the rest of the plan to start today.</p><button class="btn" id="shift">Move my plan to today</button>` : ''}</section>
+    ${extra}
     ${next ? `<button class="btn primary big" id="nextbtn" style="margin:4px 0 14px">${esc(nextLabel || 'Continue')}</button>` : ''}
     ${weeks.map(w => `<details class="card schweek" ${w.k === curWeek ? 'open' : ''}><summary><span class="grow"><b>Week ${w.k}</b> <span class="muted">${esc(w.title)}</span></span>
         <span class="pill">${w.days.filter(d => d.status === 'done' || d.status === 'late').length} of ${w.days.length}</span></summary>
       ${w.days.map(d => `<div class="schday ${d.status}${d.next ? ' isnext' : ''}"><div class="schdate"><b>Day ${d.i}</b><span>${esc(niceDate(d.date))}</span></div>
         <div class="grow"><b>${esc(d.topic)}</b>${chips(d.items)}</div>
         ${LABEL[d.status] ? `<span class="pill ${PILL[d.status]}">${LABEL[d.status]}</span>` : ''}</div>`).join('')}</details>`).join('')}
-    <p class="muted small">A day is done when you finish all its steps. You can change the length in Me at any time.</p>`;
-  const $ = id => ctx.view.querySelector('#' + id), again = () => scheduleView(ctx, { back, next, nextLabel });
+    <p class="muted small">${esc(foot || 'A day is done when you finish all its steps.')}</p>`;
+  const $ = id => ctx.view.querySelector('#' + id);
   if ($('bk')) $('bk').onclick = back;
   if ($('nextbtn')) $('nextbtn').onclick = next;
-  if ($('startday')) $('startday').onclick = () => { const t = todaySession(ctx); (t.steps.find(x => !x.done) || t.steps[0]).go(); };
-  if ($('shift')) $('shift').onclick = () => {
-    const p = s.profile; p.planStart = addDays(today(), -((nd?.i || 1) - 1)); p.planMoved = (p.planMoved || 0) + 1;   // the next day becomes today; the end moves later
-    ctx.store.save(); ctx.toast('Your plan now starts today'); again();
-  };
+  if ($('startday')) $('startday').onclick = () => onStart(nd);
+  if ($('shift')) $('shift').onclick = () => { onShift(addDays(today(), -((nd?.i || 1) - 1))); ctx.toast('Your plan now starts today'); };   // the next day becomes today; the end moves later
+  bindExtra?.(ctx.view);
   window.scrollTo(0, 0);
+}
+
+export function scheduleView(ctx, { back, next, nextLabel } = {}) {
+  const s = ctx.store.s, D = { ...ctx.DATA, drills: ctx.more?.DRILLS }, S = buildSchedule(D, s), pr = s.profile;
+  S.days.forEach(d => (d.group = d.week.title));
+  const again = () => scheduleView(ctx, { back, next, nextLabel });
+  daysView(ctx, { eyebrow: `Your daily course  ${pr.planWeeks ? lengthTitle(pr.planWeeks) : 'No limit'}`, title: 'Day by day plan', S, back, next, nextLabel,
+    foot: 'A day is done when you finish all its steps. You can change the length in Me at any time.',
+    onStart: () => { const t = todaySession(ctx); (t.steps.find(x => !x.done) || t.steps[0]).go(); },
+    onShift: d => { pr.planStart = d; pr.planMoved = (pr.planMoved || 0) + 1; ctx.store.save(); again(); } });
 }
