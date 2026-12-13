@@ -70,11 +70,11 @@ export function daysView(ctx, { eyebrow, title, S, back, next, nextLabel, onStar
   const weeks = [];
   for (const d of S.days) { const k = Math.ceil(d.i / 7); (weeks[k - 1] ||= { k, title: d.group || '', days: [] }).days.push(d); }
   const curWeek = Math.ceil((nd || S.days.find(d => d.status === 'today') || S.days[0]).i / 7);
-  ctx.view.innerHTML = `${back ? '<button class="back" id="bk">‹ Back</button>' : ''}<div class="eyebrow">${esc(eyebrow)}</div>
+  ctx.view.innerHTML = `${back ? '<button class="back" id="bk">‹ Back</button>' : ''}<div class="eyebrow">${esc(eyebrow).split('  ').join('<span class="sep"></span>')}</div>
     <h1>${esc(title)}</h1><p class="muted" style="margin-top:-4px">${esc(niceDate(S.start))} to ${esc(niceDate(S.end))}. ${S.total} days, one topic each day.</p>
     <section class="card hero2card"><div class="tiles3"><div><b>${S.done}</b><span>Days done</span></div><div><b class="${S.missed ? 'badt' : ''}">${S.missed}</b><span>Missed</span></div><div><b>${S.left}</b><span>Days left</span></div></div>
       <div class="schbar"><i style="width:${pct}%"></i></div>
-      ${nd ? `<div class="schnext"><div class="eyebrow">Next  Day ${nd.i}</div><b>${esc(nd.topic)}</b>${chips(nd.items)}</div>
+      ${nd ? `<div class="schnext"><div class="eyebrow">Next<span class="sep"></span>Day ${nd.i}</div><b>${esc(nd.topic)}</b>${chips(nd.items)}</div>
         <button class="btn primary" id="startday">${nd.status === 'missed' ? `Catch up: start day ${nd.i}` : `Start day ${nd.i}`}</button>` : '<p><b>Every day is done. Great work.</b></p>'}
       ${S.missed ? `<p class="muted small" style="margin-bottom:0">You missed ${S.missed} day${S.missed > 1 ? 's' : ''}. Do one extra day to catch up, or move the rest of the plan to start today.</p><button class="btn" id="shift">Move my plan to today</button>` : ''}</section>
     ${extra}

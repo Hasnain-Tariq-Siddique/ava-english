@@ -192,7 +192,7 @@ function pastView(ctx, backTo) {
   const L = ctx.store.s.listen, lib = L.lib || {};
   const list = Object.entries(L.seen).sort((a, b) => b[1].localeCompare(a[1])).map(([id, d]) => ({ ...(lib[id] || { id, title: 'Video', ch: '' }), d }));
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Listening</div><h1>Past videos</h1>
-    ${list.length ? `<div class="list">${list.map((v, i) => `<button class="li" data-v="${i}"><img class="tmini" src="${thumbUrl(v.id)}" alt="" loading="lazy"><span class="grow"><b class="clamp">${esc(v.title)}</b><span class="muted small">${esc(channelName(v.ch))}  ${esc(v.d)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : '<div class="card muted">No videos watched yet.</div>'}`);
+    ${list.length ? `<div class="list">${list.map((v, i) => `<button class="li" data-v="${i}"><img class="tmini" src="${thumbUrl(v.id)}" alt="" loading="lazy"><span class="grow"><b class="clamp">${esc(v.title)}</b><span class="muted small">${esc(channelName(v.ch))}<span class="sep"></span>${esc(v.d)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : '<div class="card muted">No videos watched yet.</div>'}`);
   $('bk').onclick = backTo;
   ctx.view.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => open(videoUrl(list[+b.dataset.v].id))));
 }

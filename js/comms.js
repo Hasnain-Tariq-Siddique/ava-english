@@ -53,13 +53,13 @@ export const TRACKS = [
     ['Motivate the team', 'a tired team after a hard month. Be quiet and a bit negative.', 'Thank the team and motivate them for the next goal.', 'Honestly, everyone is pretty tired after this month.'],
     ['Settle a conflict', 'one of two team members who are arguing about who should do a task.', 'Listen to both sides and agree a fair solution.', 'I\'m sorry, but I\'m not doing his work again.'],
   ]),
-  T('phone', '📞', 'Phone & video calls', 'Calls and bookings', 'phone language: opening and closing a call, spelling and numbers, asking to repeat, confirming details', [
+  T('phone', '📞', 'Phone and video calls', 'Calls and bookings', 'phone language: opening and closing a call, spelling and numbers, asking to repeat, confirming details', [
     ['Book an appointment', 'a receptionist at a clinic. Offer times that don\'t fit at first.', 'Book a time that works, and confirm the details.', 'Good morning, City Clinic, how can I help?'],
     ['Leave a message', 'a receptionist taking a message because the person is not available.', 'Leave a clear message with your name, number and reason.', 'I\'m sorry, she\'s in a meeting right now. Can I take a message?'],
     ['Call a company', 'a call-centre agent who needs the account number and details spelled out.', 'Explain your problem and give details clearly.', 'Thank you for calling. Can I have your account number, please?'],
     ['Reschedule a meeting', 'a client whom the learner must call to move a meeting.', 'Apologise, explain and offer new times.', 'Hi! Good to hear from you. Are we still on for tomorrow?'],
   ]),
-  T('social', '🎉', 'Small talk & networking', 'Meet people and keep chatting', 'small talk: open questions, sharing a little about yourself, keeping the chat going, ending politely', [
+  T('social', '🎉', 'Small talk and networking', 'Meet people and keep chatting', 'small talk: open questions, sharing a little about yourself, keeping the chat going, ending politely', [
     ['Networking event', 'a friendly professional at a networking event.', 'Introduce yourself and find something in common.', 'Hi, I don\'t think we\'ve met. I\'m Sam.'],
     ['Coffee break chat', 'a colleague from another team at the coffee machine.', 'Make friendly small talk for two minutes.', 'Morning! How\'s your week going so far?'],
     ['Meet a new neighbour', 'a new neighbour who just moved in.', 'Welcome them and have a friendly chat.', 'Hi there! I just moved in next door.'],
@@ -82,25 +82,25 @@ export const TRACKS = [
       ['Parent teacher meeting', 'a school teacher meeting the parent of a student.', 'Ask how your child is doing and how you can help at home.', 'Thank you for coming. Shall we talk about how your child is doing?'],
       ['At a government office', 'an officer at a government office. The learner needs a document or a form.', 'Ask what you need and check each step.', 'Next please. What do you need today?'],
     ]),
-  T('teach', '🍎', 'Teaching & training', 'Explain and encourage', 'teaching talk: explain step by step, give examples, check understanding, encourage questions', [
+  T('teach', '🍎', 'Teaching and training', 'Explain and encourage', 'teaching talk: explain step by step, give examples, check understanding, encourage questions', [
     ['Explain a topic', 'a student who finds the topic hard and asks "why?" often.', 'Explain one idea simply with an example.', 'Sorry, I still don\'t get it. Can you explain it again?'],
     ['Parent meeting', 'a worried parent at a parent-teacher meeting.', 'Talk about the child\'s progress kindly and honestly.', 'Hello. I\'m worried about my son\'s marks. What\'s going on?'],
     ['Train a new colleague', 'a new employee on their first day.', 'Explain how things work and make them feel welcome.', 'Hi, it\'s my first day. Where do I start?'],
   ]),
-  T('hotel', '🏨', 'Hospitality & travel', 'Hotels restaurants and airports', 'hospitality talk: polite offers, requests, solving small problems, recommending', [
+  T('hotel', '🏨', 'Hospitality and travel', 'Hotels restaurants and airports', 'hospitality talk: polite offers, requests, solving small problems, recommending', [
     ['Hotel check-in', 'a guest checking in whose room is not ready. The learner works at reception.', 'Apologise, offer options, and stay friendly.', 'Hi, I have a booking. Is my room ready?'],
     ['Restaurant order', 'a waiter taking an order who needs to check allergies.', 'Order food, ask about the menu, mention an allergy.', 'Good evening! Are you ready to order?'],
     ['Airport problem', 'an airline agent telling the learner that their flight is cancelled.', 'Ask clear questions and get a new flight.', 'I\'m sorry, your flight has been cancelled.'],
     ['Give directions', 'a lost tourist asking for directions.', 'Give clear directions with landmarks.', 'Excuse me, how do I get to the train station from here?'],
   ]),
-  T('tech', '💻', 'Tech & cloud', 'Explain tech in plain words', 'tech communication: explain technical ideas simply, report incidents clearly, estimate honestly', [
+  T('tech', '💻', 'Tech and cloud', 'Explain tech in plain words', 'tech communication: explain technical ideas simply, report incidents clearly, estimate honestly', [
     ['Explain to a non-technical boss', 'a non-technical manager who wants a simple answer and gets lost in jargon.', 'Explain a technical topic without jargon.', 'Can you explain what the cloud migration means for us, in simple words?'],
     ['Incident report', 'a manager asking about a system outage that happened this morning.', 'Explain what happened, the impact, the fix and prevention.', 'The website was down this morning. What happened?'],
     ['Estimate a task', 'a product owner pushing for a fast estimate.', 'Give an honest estimate and explain the risks.', 'How long will this feature take? Can we have it next week?'],
     ['Code or design review', 'a senior engineer reviewing the learner\'s design and asking hard questions.', 'Explain and defend your design choices politely.', 'I looked at your design. Why did you choose this approach?'],
     ['Help a user', 'a confused user who cannot connect to the company system.', 'Troubleshoot step by step in plain words.', 'Hi, the system isn\'t working on my laptop again.'],
   ]),
-  T('free', '🧑‍💻', 'Freelancing & clients', 'Scope price and payment', 'client communication: understanding needs, setting scope, talking about money and deadlines confidently', [
+  T('free', '🧑‍💻', 'Freelancing and clients', 'Scope price and payment', 'client communication: understanding needs, setting scope, talking about money and deadlines confidently', [
     ['First client call', 'a new client describing a project vaguely. Give details only when asked.', 'Ask questions to understand exactly what the client wants.', 'Hi! So, I need a website, or maybe an app. Something modern.'],
     ['Scope creep', 'a client asking for "one small extra thing" that is not in the agreement.', 'Say no politely or offer it at extra cost.', 'Oh, and can you also add a shop to the site? It\'s just a small thing.'],
     ['Late payment', 'a client who has not paid an invoice that is two weeks late.', 'Ask for payment politely and firmly.', 'Hi! Sorry, what was this about again?'],

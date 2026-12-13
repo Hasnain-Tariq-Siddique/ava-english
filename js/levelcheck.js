@@ -70,7 +70,7 @@ function view(ctx, html) { ctx.view.innerHTML = html; window.scrollTo(0, 0); }
 export function situationView(ctx) {
   const p = ctx.store.s.profile, sit = { goal: p.goal === 'job' ? 'job' : '', when: '', use: '', problem: [], minutes: String(p.goalMin >= 45 ? 45 : p.goalMin >= 30 ? 30 : p.goalMin >= 20 ? 20 : 10), ...(p.situation || {}) };
   return new Promise(done => {
-    view(ctx, `<div class="eyebrow">Level check  Part 1 of 2</div><h1>Your situation</h1>
+    view(ctx, `<div class="eyebrow">Level check<span class="sep"></span>Part 1 of 2</div><h1>Your situation</h1>
       <p class="lead">Five quick questions. Ava uses them with your test results to recommend where you should start.</p>
       ${Object.entries(Q).map(([k, q]) => `<div class="sect">${esc(q.t)}${q.multi ? ' <span class="muted small">Choose any</span>' : ''}</div><div class="chips wrap" data-k="${k}">${q.o.map(([v, l]) => `<button data-v="${v}" class="${(q.multi ? sit[k].includes(v) : sit[k] === v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`).join('')}
       <div class="sect">Your job or the job you want</div><input id="field" value="${esc(p.field || '')}" placeholder="For example Cloud Engineer">
@@ -95,7 +95,7 @@ export const TIMELINES = [[4, '1 month'], [8, '2 months'], [12, '3 months'], [16
 export const nearestTimeline = w => TIMELINES.reduce((b, t) => (Math.abs(t[0] - w) < Math.abs(b[0] - w) ? t : b))[0];
 export function recommendationView(ctx, { levels, measured, rec, onStart, go, showPlan }) {
   let weeks = nearestTimeline(rec.weeks || 12);
-  view(ctx, `<div class="eyebrow">Level check  Your result</div>
+  view(ctx, `<div class="eyebrow">Level check<span class="sep"></span>Your result</div>
     <div class="row"><span class="lvbig">${rec.start}</span><div class="grow"><h1 style="margin:0">Start at ${rec.start}</h1><p class="muted small" style="margin:2px 0 0">Your test showed ${measured}. Goal level ${rec.target}</p></div></div>
     <section class="card hero2card"><div class="eyebrow">${rec.ai ? 'Ava recommends' : 'Recommended for you'}</div><p style="margin:6px 0 10px">${esc(rec.why)}</p>
       <div class="tiles3"><div><b>${rec.target}</b><span>Goal level</span></div><div><b>${rec.weeks}</b><span>Weeks about</span></div><div><b>${rec.minutes}</b><span>Minutes a day</span></div></div></section>

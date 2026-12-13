@@ -114,7 +114,7 @@ async function testView(ctx, backTo) {
   const st = ctx.store, cur = st.level(), target = nextLevel(cur), T = PATH[target].tasks, answers = [];
   let i = 0;
   const step = () => {
-    view(ctx, `<button class="back" id="bk">‹ Stop the test</button><div class="eyebrow">Level-up test ${target}  Task ${i + 1} of ${T.length}</div>
+    view(ctx, `<button class="back" id="bk">‹ Stop the test</button><div class="eyebrow">Level-up test ${target}<span class="sep"></span>Task ${i + 1} of ${T.length}</div>
       <div class="dots">${T.map((_, k) => `<span class="${k < i ? 'on' : k === i ? 'on' : ''}"></span>`).join('')}</div>
       <div class="card"><p class="lead" style="margin:0">${esc(T[i])}</p><button class="btn small" id="hq" style="margin-top:10px">🔊 Hear the task</button></div>
       <p class="muted small">Speak for about one minute. Long clear answers show your level best.</p>

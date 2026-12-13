@@ -16,7 +16,7 @@ export function listeningBand(correct, total) {
   return { raw, band: raw > 0 ? 2 : 0 };
 }
 
-const CRIT = { task: 'Task response / achievement', coherence: 'Coherence & cohesion', lexical: 'Vocabulary (lexical resource)', grammar: 'Grammar range & accuracy' };
+const CRIT = { task: 'Task response / achievement', coherence: 'Coherence and cohesion', lexical: 'Vocabulary (lexical resource)', grammar: 'Grammar range and accuracy' };
 
 export function verifyWritingScores(j, text) {
   const tw = normWords(text).join(' ');

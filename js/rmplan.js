@@ -7,7 +7,33 @@ import { daysView, niceDate } from './schedule.js';
 import { stageTopics, stageState, stageView, roadmapView } from './roadmap.js';
 
 const VARIANTS = ['with harder questions', 'as a longer talk', 'in a new situation', 'with your own examples'];
-export const RM_TIMELINES = [[14, '2 weeks'], [30, '1 month'], [60, '2 months'], [90, '3 months']];
+export const RM_TIMELINES = [[7, '1 week'], [14, '2 weeks'], [30, '1 month'], [60, '2 months'], [90, '3 months'], [180, '6 months']];
+// any timeline the learner wants: a ready length or their own number of days weeks or months
+export const TL_MIN = 7, TL_MAX = 365;
+const UNITS = [['days', 1], ['weeks', 7], ['months', 30]];
+export function tlLabel(d) {
+  const n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  return d % 30 === 0 ? n(d / 30, 'month') : d % 7 === 0 ? n(d / 7, 'week') : n(d, 'day');
+}
+export const clampDays = d => Math.max(TL_MIN, Math.min(TL_MAX, Math.round(+d || 0)));
+export function tlPicker(id, presets, cur) {
+  const own = !presets.some(p => p[0] === cur), u = cur % 30 === 0 ? 'months' : cur % 7 === 0 ? 'weeks' : 'days', uv = UNITS.find(x => x[0] === u)[1];
+  return `<div class="chips wrap tlchips" id="${id}">${presets.map(([d, l]) => `<button data-d="${d}" class="${d === cur ? 'on' : ''}">${l}</button>`).join('')}<button data-own="1" class="${own ? 'on' : ''}">My own</button></div>
+    <div class="tlown" id="${id}o" ${own ? '' : 'hidden'}><input type="number" inputmode="numeric" min="1" max="365" id="${id}n" value="${own ? cur / uv : ''}" aria-label="Number">
+      <select id="${id}u" aria-label="Days weeks or months">${UNITS.map(([n]) => `<option value="${n}" ${n === u ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <p class="muted small tlend" id="${id}t">${tlLabel(cur)}. From today to ${esc(niceDate(addDays(today(), cur - 1)))}</p>`;
+}
+export function bindTlPicker(root, id, onPick) {
+  const q = s => root.querySelector(s), chips = [...root.querySelectorAll(`#${id} button`)];
+  const show = d => { q(`#${id}t`).textContent = `${tlLabel(d)}. From today to ${niceDate(addDays(today(), d - 1))}`; onPick(d); };
+  const own = () => { const n = +q(`#${id}n`).value, k = UNITS.find(x => x[0] === q(`#${id}u`).value)[1]; if (n > 0) show(clampDays(n * k)); };
+  chips.forEach(b => (b.onclick = () => {
+    chips.forEach(x => x.classList.toggle('on', x === b));
+    if (b.dataset.own) { q(`#${id}o`).hidden = false; q(`#${id}n`).focus(); return own(); }
+    q(`#${id}o`).hidden = true; show(+b.dataset.d);
+  }));
+  q(`#${id}n`).oninput = own; q(`#${id}u`).onchange = own;
+}
 export function suggestDays(rm) {
   const want = Math.max(14, Math.min(90, rm.stages.length * 4));
   return RM_TIMELINES.reduce((b, t) => (Math.abs(t[0] - want) < Math.abs(b[0] - want) ? t : b))[0];
@@ -72,11 +98,11 @@ export function rmPlanCard(st, rm) {
     const sug = suggestDays(rm);
     return `<section class="card aicard" id="rmplan"><div class="eyebrow">Day by day plan</div><h2 class="h2">Choose your timeline</h2>
       <p class="muted small">Ava spreads all ${rm.stages.length} steps of this plan over the days, one topic each day, and shows what you finished and what you missed.</p>
-      <div class="chips" id="rmtl">${RM_TIMELINES.map(([d, l]) => `<button data-d="${d}" class="${d === sug ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${tlPicker('rmtl', RM_TIMELINES, sug)}
       <button class="btn primary" id="rmmake" style="margin-top:10px">Make my day by day plan</button></section>`;
   }
   const nd = S.days.find(d => d.next);
-  return `<section class="card aicard" id="rmplan"><div class="eyebrow">Day by day plan  ${S.total} days</div>
+  return `<section class="card aicard" id="rmplan"><div class="eyebrow">Day by day plan<span class="sep"></span>${S.total} days</div>
     <div><b style="display:block">${nd ? `Day ${nd.i}: ${esc(nd.topic)}` : 'Every day is done'}</b><span class="muted small">${S.done} done${S.missed ? `. ${S.missed} missed` : ''}. Ends ${esc(niceDate(S.end))}</span></div>
     <div class="schbar"><i style="width:${Math.round((S.done / S.total) * 100)}%"></i></div>
     <div class="btnrow" style="margin-top:12px"><button class="btn primary" id="rmopen">Open my plan</button>${nd ? `<button class="btn" id="rmstart">${nd.status === 'missed' ? 'Catch up' : `Start day ${nd.i}`}</button>` : ''}</div></section>`;
@@ -84,7 +110,7 @@ export function rmPlanCard(st, rm) {
 export function bindRmPlanCard(ctx, rm, again) {
   const v = ctx.view, q = s => v.querySelector(s);
   let days = suggestDays(rm);
-  v.querySelectorAll('#rmtl [data-d]').forEach(b => (b.onclick = () => { days = +b.dataset.d; v.querySelectorAll('#rmtl [data-d]').forEach(x => x.classList.toggle('on', x === b)); }));
+  if (q('#rmtl')) bindTlPicker(v, 'rmtl', d => (days = d));
   if (q('#rmmake')) q('#rmmake').onclick = () => { setRmPlan(ctx.store.s, rm, days); ctx.store.save(); rmDaysView(ctx, rm, again); };
   if (q('#rmopen')) q('#rmopen').onclick = () => rmDaysView(ctx, rm, again);
   if (q('#rmstart')) q('#rmstart').onclick = () => startRmDay(ctx, rm, again);
@@ -95,17 +121,36 @@ export function startRmDay(ctx, rm, back) {
   const t = nd.tasks.find(x => doneAt(ctx.store, rm, x) === null) || nd.tasks[0];
   stageView(ctx, rm, t.i, () => rmDaysView(ctx, rm, back));
 }
+// the whole roadmap at a glance: every step with its days, done, now or next
+export function phases(st, rm, S) {
+  const nd = S.days.find(d => d.next);
+  return rm.stages.map((stg, i) => {
+    const ds = S.days.filter(d => d.tasks.some(t => t.i === i)), a = ds[0]?.i || 0, b = ds[ds.length - 1]?.i || 0;
+    const done = !!stageState(st, rm, i).passed, now = !done && nd && nd.tasks.some(t => t.i === i);
+    return { i, title: stg.title, goal: stg.goal || '', from: a, to: b, done, now };
+  });
+}
+export function phasesCard(st, rm, S) {
+  const P = phases(st, rm, S), done = P.filter(p => p.done).length;
+  return `<section class="card roadmapc"><div class="eyebrow">Your roadmap</div><h2 class="h2">${rm.stages.length} steps in ${S.total} days</h2>
+    <p class="muted small">Go step by step. Each step has its own days. ${done} of ${P.length} steps done.</p>
+    <div class="rmph">${P.map(p => `<div class="prow ${p.done ? 'done' : ''} ${p.now ? 'now' : ''}">${p.done ? '<span class="pstep ok"><span class="tickc">✓</span></span>' : `<span class="pstep ${p.now ? '' : 'soft'}">${p.i + 1}</span>`}
+      <div class="grow"><b>${esc(p.title)}${p.now ? '<span class="mainp">Now</span>' : ''}</b><span class="muted small">${p.from ? (p.from === p.to ? `Day ${p.from}` : `Days ${p.from} to ${p.to}`) : ''}${p.goal ? `. ${esc(p.goal)}` : ''}</span></div></div>`).join('')}</div></section>`;
+}
 export function rmDaysView(ctx, rm, back, opts = {}) {
   const st = ctx.store, S = buildRmSchedule(st, rm), again = () => rmDaysView(ctx, rm, back, opts);
-  const P = rmPlanOf(st.s, rm), len = (RM_TIMELINES.find(t => t[0] === P.days) || [, P.days % 7 ? `${P.days} days` : `${P.days / 7} weeks`])[1];
+  const P = rmPlanOf(st.s, rm), len = tlLabel(P.days);
+  let pick = P.days;
   daysView(ctx, { eyebrow: `${rm.title}  ${len}`, title: 'Day by day plan', S, back,
     foot: 'A day is done when you finish its learn, practise and check steps.',
-    extra: `<button class="li solo" id="rmsteps"><span class="ic">🗺</span><span class="grow"><b>All ${rm.stages.length} steps of this plan</b><span class="muted small">${opts.freeLabel ? esc(opts.freeLabel) + ' and more' : 'Open any step and practise it'}</span></span><span class="chev">›</span></button>
-      <div class="card"><div class="lbl2" style="margin-top:0">Change the timeline</div><div class="chips" id="rmtl2">${RM_TIMELINES.map(([d, l]) => `<button data-d="${d}" class="${d === P.days ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <p class="muted small" style="margin-bottom:0">Your finished steps stay done. The plan starts again from today.</p></div>`,
+    extra: `${phasesCard(st, rm, S)}${opts.change ? `<button class="li solo" id="rmchange"><span class="ic">🧑‍💼</span><span class="grow"><b>Change my job title or goal</b><span class="muted small">${esc(opts.changeSub || 'Make a new plan for another role')}</span></span><span class="chev">›</span></button>` : ''}<button class="li solo" id="rmsteps"><span class="ic">🗺</span><span class="grow"><b>All ${rm.stages.length} steps of this plan</b><span class="muted small">${opts.freeLabel ? esc(opts.freeLabel) + ' and more' : 'Open any step and practise it'}</span></span><span class="chev">›</span></button>
+      <div class="card"><div class="lbl2" style="margin-top:0">Change the timeline</div>${tlPicker('rmtl2', RM_TIMELINES, P.days)}
+      <p class="muted small">Your finished steps stay done. The new plan starts from today.</p><button class="btn" id="rmtlok">Use this timeline</button></div>`,
     bindExtra: v => {
       v.querySelector('#rmsteps').onclick = () => roadmapView(ctx, rm, again, opts);
-      v.querySelectorAll('#rmtl2 [data-d]').forEach(b => (b.onclick = () => { setRmPlan(st.s, rm, +b.dataset.d); st.save(); again(); }));
+      if (opts.change) v.querySelector('#rmchange').onclick = () => opts.change(again);
+      bindTlPicker(v, 'rmtl2', d => (pick = d));
+      v.querySelector('#rmtlok').onclick = () => { setRmPlan(st.s, rm, pick); st.save(); ctx.toast(`New plan: ${tlLabel(pick)}`, 2500); again(); };
     },
     onStart: () => startRmDay(ctx, rm, again),
     onShift: d => { P.start = d; st.save(); again(); } });

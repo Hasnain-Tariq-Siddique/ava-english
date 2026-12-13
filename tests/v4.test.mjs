@@ -229,8 +229,8 @@ test('roadmaps: a job plan is made from the job title', async () => {
   const { MockApi } = await import('../js/tutor.js');
   const rm = await rmap.makeJobRoadmap(new MockApi(), { field: 'Nurse', goal: 'interview', exp: 'fresh', level: 'B1' });
   assert.equal(rm.stages.length, 8); assert.match(rm.title, /Nurse/); assert.equal(rm.job.field, 'Nurse');
-  // the trending step sits before the last step, with its source
-  const tr = rm.stages[rm.stages.length - 2];
+  // the trending step comes third, so its concepts are learned early, with its source
+  const tr = rm.stages[2];
   assert.equal(tr.id, 'trend'); assert.ok(tr.topics.length >= 3 && tr.topics.every(t => t.trend && t.q));
   assert.ok(tr.trend.searched && tr.trend.sources[0].url.startsWith('https://'));
 });
@@ -495,7 +495,7 @@ test('one path: any job gets a professional English plan without a key; setup st
   // older learners: the path comes from the plan they used
   const st2 = new Store(mem); st2.s = defaultState(); st2.s.rmActive = 'business';
   assert.deepEqual(path.currentPath(st2.s), { id: 'business', plan: 'business' });
-  assert.equal(path.PATH_FOR_SITUATION.work, 'role');
+  assert.equal(path.PATH_FOR_SITUATION.work, 'pro');
 });
 
 test('groq search: browser search on gpt-oss, the next model when one fails, the pages it opened', async () => {
@@ -531,4 +531,34 @@ test('every category plan: status on Practice, all plans listed with the main on
   const all = path.myPlans(ctx);
   assert.deepEqual(all.map(p => [p.key, p.main]), [['business', true], ['travel', false]]);
   assert.ok(path.PLAN_CATS.includes('health') && path.PLAN_CATS.includes('course'));
+});
+
+test('any timeline, Professional English for every workplace, random topics that fit, concepts from job posts', async () => {
+  const rp = await import('../js/rmplan.js');
+  assert.equal(rp.tlLabel(90), '3 months'); assert.equal(rp.tlLabel(21), '3 weeks'); assert.equal(rp.tlLabel(10), '10 days'); assert.equal(rp.tlLabel(30), '1 month');
+  assert.equal(rp.clampDays(2), 7); assert.equal(rp.clampDays(999), 365); assert.equal(rp.clampDays(45), 45);
+  const rmap = await import('../js/roadmap.js');
+  const pro = rmap.builtIn('pro');
+  assert.equal(pro.title, 'Professional English'); assert.ok(pro.stages.length >= 10);
+  assert.ok(pro.stages.every(s => s.topics.length >= 3 && s.topics.every(t => t.q)));
+  assert.ok(!/cloud|security engineer/i.test(JSON.stringify(pro)));   // not tied to one role
+  const { defaultState, Store } = await import('../js/store.js');
+  const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+  const st = new Store(mem); st.s = defaultState();
+  rp.setRmPlan(st.s, pro, 45);
+  const S = rp.buildRmSchedule(st, pro);
+  assert.equal(S.total, 45);
+  const ph = rp.phases(st, pro, S);
+  assert.equal(ph.length, pro.stages.length); assert.equal(ph[0].from, 1); assert.equal(ph[ph.length - 1].to, 45); assert.ok(ph[0].now);
+  const more = await import('../js/more.js');
+  const ctx = { store: st, DATA: {}, more: { DRILLS: {} } };
+  const mine = more.randomPool(ctx, 'mine');
+  assert.ok(mine.length >= 30 && mine.every(t => t.title && t.q));
+  const pick = more.pickRandom(mine, mine.slice(1).map(t => t.title));
+  assert.equal(pick.title, mine[0].title);   // topics used lately are skipped
+  // trending: concepts from current job posts, each explained with a question
+  const { trendingTopics } = await import('../js/trends.js');
+  const api = { searchJson: async () => ({ searched: true, found: [{ title: 'Jobs', url: 'https://jobs.example.com/a' }], trends: [1, 2, 3].map(k => ({ title: `Skill ${k}`, from: k === 3 ? 'news' : 'jd', concept: `What skill ${k} means.`, why: 'In most job posts', q: `Tell me about skill ${k}.` })) }) };
+  const t = await trendingTopics(api, { field: 'Data Analyst', level: 'B1' });
+  assert.deepEqual(t.topics.map(x => x.from), ['jd', 'jd', 'news']); assert.ok(t.topics.every(x => x.concept && x.q)); assert.ok(t.searched);
 });

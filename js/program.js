@@ -10,10 +10,10 @@ import { today } from './store.js';
 
 export const GOALS = {
   daily: { icon: '💬', title: 'Everyday confidence', sub: 'Chat with confidence in daily life' },
-  job: { icon: '💼', title: 'Job & interviews', sub: 'Interviews and job talk' },
-  office: { icon: '🏢', title: 'Office & business', sub: 'Meetings and client calls' },
-  speaking: { icon: '🎤', title: 'Presentations & public speaking', sub: 'Talks and speeches' },
-  study: { icon: '🏫', title: 'Studies & university', sub: 'Classes and vivas' },
+  job: { icon: '💼', title: 'Job and interviews', sub: 'Interviews and job talk' },
+  office: { icon: '🏢', title: 'Office and business', sub: 'Meetings and client calls' },
+  speaking: { icon: '🎤', title: 'Presentations and public speaking', sub: 'Talks and speeches' },
+  study: { icon: '🏫', title: 'Studies and university', sub: 'Classes and vivas' },
   ielts: { icon: '🎓', title: 'IELTS speaking', sub: 'Practise for the speaking test' },
   abroad: { icon: '✈️', title: 'Living abroad', sub: 'Shops doctors and landlords' },
 };
@@ -43,9 +43,9 @@ export const LENGTHS = [
 export function lengthTitle(w) { return (LENGTHS.find(x => x.w === w) || { title: `${w} weeks` }).title; }
 
 export const FIELDS = [
-  ['💻', 'Software & IT'], ['🩺', 'Medicine & health'], ['📈', 'Sales & marketing'], ['🏪', 'My own business'],
-  ['🍎', 'Teaching'], ['🎧', 'Customer service'], ['⚙️', 'Engineering'], ['🏦', 'Banking & finance'],
-  ['🧑‍💻', 'Freelancing & clients'], ['🎓', 'University studies'], ['🏨', 'Hotels & restaurants'], ['⚖️', 'Law'],
+  ['💻', 'Software and IT'], ['🩺', 'Medicine and health'], ['📈', 'Sales and marketing'], ['🏪', 'My own business'],
+  ['🍎', 'Teaching'], ['🎧', 'Customer service'], ['⚙️', 'Engineering'], ['🏦', 'Banking and finance'],
+  ['🧑‍💻', 'Freelancing and clients'], ['🎓', 'University studies'], ['🏨', 'Hotels and restaurants'], ['⚖️', 'Law'],
 ];
 
 // ---------------------------------------------------------------- pure logic (unit-tested)

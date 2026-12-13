@@ -15,7 +15,7 @@ export const TOPIC_GROUPS = [
     ['My phone', 'Which apps do you use the most every day?'],
     ['Getting around', 'How do you usually travel to work or study?'],
   ]],
-  ['💼', 'Work & career', [
+  ['💼', 'Work and career', [
     ['My job', 'What do you do, and what do you like about it?'],
     ['A hard day at work', 'Tell me about a really busy or difficult day at work.'],
     ['Dream job', 'If you could have any job in the world, what would it be?'],
@@ -39,7 +39,7 @@ export const TOPIC_GROUPS = [
     ['Exams', 'Are exams a good way to test what students know?'],
     ['Living abroad', 'Would you like to live in another country? Where?'],
   ]],
-  ['✈️', 'Travel & culture', [
+  ['✈️', 'Travel and culture', [
     ['A trip I loved', 'Tell me about the best trip you have ever taken.'],
     ['Dream holiday', 'If you could travel anywhere next month, where would you go?'],
     ['Festivals', 'What is your favourite festival, and how do you celebrate it?'],
@@ -49,7 +49,7 @@ export const TOPIC_GROUPS = [
     ['Traditions', 'Which family tradition do you want to keep?'],
     ['Street food', 'What street food should everyone try at least once?'],
   ]],
-  ['🎬', 'Fun & free time', [
+  ['🎬', 'Fun and free time', [
     ['Films and shows', 'What was the last film or show you really enjoyed?'],
     ['Music', 'What kind of music do you listen to, and when?'],
     ['Sport', 'Do you play or watch any sport? Which team do you support?'],
@@ -61,7 +61,7 @@ export const TOPIC_GROUPS = [
     ['Pets', 'Do you like animals? Have you ever had a pet?'],
     ['Photos', 'Tell me about a photo on your phone that you like.'],
   ]],
-  ['🌱', 'Life & goals', [
+  ['🌱', 'Life and goals', [
     ['Goals this year', 'What is one big goal you have this year?'],
     ['A proud moment', 'Tell me about a moment you were really proud of yourself.'],
     ['A mistake I learned from', 'What is a mistake that taught you something important?'],
@@ -73,7 +73,7 @@ export const TOPIC_GROUPS = [
     ['Five years from now', 'Where do you see yourself in five years?'],
     ['Advice', 'What is the best advice anyone ever gave you?'],
   ]],
-  ['💻', 'Tech & future', [
+  ['💻', 'Tech and future', [
     ['Apps I can\'t live without', 'Which app would be hardest for you to give up?'],
     ['Smart homes', 'Would you like a home that is fully controlled by your phone?'],
     ['Online shopping', 'What was the best or worst thing you ever bought online?'],

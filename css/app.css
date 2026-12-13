@@ -25,8 +25,8 @@ html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg
 #view { flex: 1; padding: calc(18px + var(--safe-t)) 18px calc(104px + var(--safe-b)); }
 
 /* ---------- type ---------- */
-h1 { font-size: 28px; line-height: 1.2; margin: 6px 0 6px; letter-spacing: -.5px; font-weight: 800; }
-h2, .h2 { font-size: 19px; line-height: 1.3; margin: 0 0 8px; font-weight: 750; letter-spacing: -.2px; }
+h1 { font-size: 27px; line-height: 1.25; margin: 6px 0 6px; letter-spacing: 0; font-weight: 800; }
+h2, .h2 { font-size: 19px; line-height: 1.35; margin: 0 0 8px; font-weight: 750; letter-spacing: 0; }
 .h2 { margin: 2px 0 0; }
 p { margin: 6px 0; }
 .lead { color: var(--muted); font-size: 16px; margin: 0 0 16px; }
@@ -598,3 +598,29 @@ h2, .h2 { margin-bottom: 10px; }
 .schitems { display: flex; flex-wrap: wrap; gap: 6px; }
 .btnrow { gap: 10px; }
 .prow { padding: 12px 0; gap: 12px; }
+
+/* ---------- build 30: job setup, any timeline, roadmap phases, concepts, word spacing ---------- */
+html, body { word-spacing: .02em; }
+.eyebrow { line-height: 1.5; letter-spacing: .05em; }
+.sep { display: inline-block; width: 1px; height: .95em; background: currentColor; opacity: .45; margin: 0 9px; vertical-align: -2px; }
+.li .muted.small { word-break: normal; overflow-wrap: anywhere; }
+.card > .muted + .muted, .card p + p { margin-top: 8px; }
+.card .lbl2 { margin: 16px 0 8px; display: block; font-weight: 750; font-size: 13.5px; color: var(--muted); }
+.stepttl { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 16.5px; }
+.pstep.soft { background: var(--bg2); color: var(--muted); }
+.prow.now { background: var(--accent-soft); border-radius: 12px; padding-left: 8px; padding-right: 8px; }
+.rmph { margin-top: 10px; }
+.rmph .prow { align-items: flex-start; border-top: 1px solid var(--line); }
+.rmph .prow:first-child { border-top: 0; }
+.list.flat { box-shadow: none; }
+.chips.wrap { flex-wrap: wrap; gap: 8px; }
+.tlown { display: flex; gap: 10px; margin-top: 12px; }
+.tlown input { flex: 1; min-width: 0; }
+.tlown select { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+.tlend { margin: 10px 0 0; }
+.concept summary { display: flex; align-items: center; gap: 10px; justify-content: space-between; cursor: pointer; list-style: none; }
+.concept summary::-webkit-details-marker { display: none; }
+.concept p { margin: 10px 0 0; }
+.conceptl .card { margin: 10px 0; padding: 14px 16px; }
+.topiccard h2 { margin-top: 6px; }
+.topiccard .btn { width: 100%; }

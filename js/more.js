@@ -149,15 +149,16 @@ export function hub(ctx) {
 
 // what people come to practise: each category opens a step by step plan, with free practice one tap away
 const plan = (id, free, freeLabel) => (ctx, back) => path.openPlan(ctx, id, back, { free: again => free(ctx, again), freeLabel });
-const GROUPS = [['Plans for your work', ['role', 'interview', 'business', 'present']], ['Plans for everyday life', ['course', 'daily', 'social', 'travel', 'health']],
+const GROUPS = [['Plans for your work', ['pro', 'role', 'interview', 'business', 'present']], ['Plans for everyday life', ['course', 'daily', 'social', 'travel', 'health']],
   ['Plans for study', ['exams']], ['Practise freely', ['job', 'level', 'listen', 'mine', 'any']]];
 export const CATEGORIES = [
-  { id: 'role', icon: '🧑‍💼', title: 'English for my job', sub: 'Any job or domain. A full AI plan', plan: true, go: (ctx, b) => path.openPlan(ctx, 'role', b) },
+  { id: 'pro', icon: '💼', title: 'Professional English', sub: 'For any job and any workplace', plan: true, go: plan('pro', (ctx, b) => workTalk(ctx, b), 'All work situations') },
+  { id: 'role', icon: '🧑‍💼', title: 'English for my exact job', sub: 'Your job title with current topics', plan: true, go: (ctx, b) => path.openPlan(ctx, 'role', b) },
   { id: 'course', icon: '📚', title: 'Everyday English course', sub: 'Daily lessons from your level', en: true, plan: true, go: (ctx, b) => path.openPlan(ctx, 'course', b) },
   { id: 'level', icon: '📈', title: 'Beginner to professional', sub: 'Your level path and level-up test', go: (ctx, b) => levelView(ctx, b) },
   { id: 'listen', icon: '🎧', title: 'Daily listening', sub: 'One English video a day with its words', go: (ctx, b) => listenView(ctx, b) },
   { id: 'daily', plan: true, icon: '💬', title: 'Daily conversation', sub: 'Talk about your day with ease', go: plan('daily', (ctx, b) => topicsView(ctx, b), 'All everyday topics') },
-  { id: 'interview', icon: '💼', title: 'Job interview', sub: 'Your interview plan with JD and CV', plan: true, go: (ctx, b) => (path.planStatus(ctx, 'interview') ? path.openPlan(ctx, 'interview', b) : interviewHub(ctx, b)) },
+  { id: 'interview', icon: '🎯', title: 'Job interview', sub: 'Your job title or your JD and CV', plan: true, go: (ctx, b) => path.openPlan(ctx, 'interview', b) },
   { id: 'job', icon: '🧑‍💼', title: 'Questions for my job', sub: 'Endless practice questions and words for your work', go: (ctx, b) => fieldHub(ctx, b) },
   { id: 'business', plan: true, icon: '🤝', title: 'Business and sales', sub: 'From small talk to closing', go: plan('business', (ctx, b) => workTalk(ctx, b), 'All work situations') },
   { id: 'present', plan: true, icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', go: plan('present', (ctx, b) => trackView(ctx, track('present'), b), 'All presentation role plays') },
@@ -267,7 +268,7 @@ export function topicsView(ctx, backTo = () => hub(ctx), group = '') {
     <div class="list" style="margin-top:12px">${list.map((t, i) => `<button class="li" data-t="${i}"><span class="ic">${t.icon}</span><span class="grow"><b>${esc(t.title)}</b><span class="muted small">${esc(t.q)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
   $('bk').onclick = backTo;
   $('tod').onclick = () => ctx.talk({ topic: tod });
-  $('rnd').onclick = () => ctx.talk({ topic: randomTopic() });
+  $('rnd').onclick = () => randomView(ctx, () => topicsView(ctx, backTo, group), 'everyday');
   ctx.view.querySelectorAll('#grp button').forEach(b => (b.onclick = () => { topicsView(ctx, backTo, b.dataset.g); }));
   ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => ctx.talk({ topic: list[+b.dataset.t] })));
 }
@@ -609,7 +610,7 @@ export async function placement(ctx) {
   const B = ctx.DATA.placement, st = ctx.store;
   const answers = {};
   const mcq = (sec, title, intro, audio) => new Promise(res => {
-    view(ctx, `<p class="eyebrow">Level check  ${esc(title)}</p><h1>${esc(title)}</h1><p class="muted">${esc(intro)}</p>
+    view(ctx, `<p class="eyebrow">Level check<span class="sep"></span>${esc(title)}</p><h1>${esc(title)}</h1><p class="muted">${esc(intro)}</p>
       ${B[sec].map((it, i) => `<div class="card">${audio ? `<button class="btn small" data-a="${i}">▶ Play</button> ` : ''}<b>${i + 1}.</b> ${esc(it.q || `What does “${it.word}” mean?`)}
         ${it.options.map((o, k) => `<button class="opt" data-q="${it.id}" data-k="${k}">${esc(o)}</button>`).join('')}</div>`).join('')}
       <button class="btn primary" id="nx">Next</button>`);
@@ -715,7 +716,7 @@ async function ielts(ctx) {
   try {
     const r = await scoreIelts(ctx.api(), ctx.S().checkModel, all.map(a => a.text).join(' '), note);
     ctx.store.s.assessments.push({ at: new Date().toISOString(), kind: 'ielts', result: r }); ctx.store.save();
-    const name = { fluency_coherence: 'Fluency & coherence', lexical_resource: 'Vocabulary (lexical resource)', grammar_range_accuracy: 'Grammar range & accuracy' };
+    const name = { fluency_coherence: 'Fluency and coherence', lexical_resource: 'Vocabulary (lexical resource)', grammar_range_accuracy: 'Grammar range and accuracy' };
     view(ctx, `<h1>Estimated band: ${r.estimate ?? '—'}</h1><p class="muted">Likely range ${r.range ? r.range.join('–') : '—'} · Practice estimate only, not an official IELTS result. Not yet checked against human-rated answers, so treat it as rough.</p>
       ${Object.entries(r.criteria).map(([k2, c]) => `<div class="card"><div class="row"><b class="grow">${esc(name[k2])}</b><span class="stat" style="font-size:22px">${c.band ?? '—'}</span></div><p class="small">${esc(c.reason)}</p>${c.quotes.map(q => `<p class="small muted">“${esc(q)}”</p>`).join('')}</div>`).join('')}
       <div class="card"><b>Pronunciation</b><p class="small muted">${esc(r.pronunciation)}</p></div>
@@ -759,4 +760,40 @@ export function progressExtra(ctx, el) {
         .map(([k, n]) => `<tr><td>${n}</td>${days.map(d => { const v = avg(d, k); return `<td>${v == null ? '0' : v.toFixed(1)}</td>`; }).join('')}</tr>`).join('')}</table></div>`
       : '<p class="muted small" style="margin-bottom:0">Not recorded yet. Do the first benchmark in Practice.</p>'}</section>
     <section class="card">${H('Confidence')}${ratings.length ? `<div class="kvlist">${ratings.map(r => line(`${esc(r.at.slice(5, 10))} ${esc(r.moment)}`, `${r.confident} of 5`)).join('')}</div>` : '<p class="muted small" style="margin-bottom:0">You rate how confident you feel after each talk.</p>'}</section>`;
+}
+
+// Random topic: a topic that fits the learner (from their plans, work or everyday life), never one used lately
+const RANDOM_FROM = [['mine', 'From my plans'], ['work', 'Work'], ['everyday', 'Everyday'], ['any', 'Any topic']];
+export function randomPool(ctx, from) {
+  const st = ctx.store, withQ = t => t && t.title && (t.q || t.opener);
+  const fromRm = rm => rm.stages.flatMap(stg => rmap.stageTopics(st, rm, stg).filter(withQ).map(t => ({ icon: rm.icon || '💼', group: rm.title, title: t.title, q: t.q || t.opener })));
+  const work = () => [...fromRm(rmap.builtIn('pro')), ...TOPICS.filter(t => /work/i.test(t.group))];
+  const every = () => TOPICS.filter(t => !/work/i.test(t.group));
+  if (from === 'mine') { const p = path.myPlans(ctx).filter(x => x.rm).flatMap(x => fromRm(x.rm)); return p.length ? p : work(); }
+  if (from === 'work') return work();
+  if (from === 'everyday') return every();
+  return [...work(), ...every()];
+}
+export function pickRandom(pool, recent = [], not = '') {
+  const fresh = pool.filter(t => t.title !== not && !recent.includes(t.title));
+  const use = fresh.length ? fresh : pool.filter(t => t.title !== not);
+  return use[Math.floor(Math.random() * use.length)] || pool[0];
+}
+export function randomView(ctx, back, from) {
+  const st = ctx.store, s = st.s;
+  from = from || s.settings.randomFrom || (path.myPlans(ctx).some(x => x.rm) ? 'mine' : 'work');
+  let t = pickRandom(randomPool(ctx, from), s.recentTopics || []);
+  const draw = () => {
+    view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Random topic</h1><p class="lead">Ava picks a topic for you. Talk about it or ask for another one.</p>
+      <div class="chips wrap" id="rf">${RANDOM_FROM.map(([k, l]) => `<button data-k="${k}" class="${k === from ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <section class="card topiccard hero2card" style="margin-top:14px"><div class="eyebrow">${esc(t.group)}</div><h2 class="h2">${esc(t.title)}</h2>
+        <p class="muted">${esc(t.q)}</p>
+        <button class="btn primary big" id="rgo">Talk about this</button><button class="btn" id="rnext" style="margin-top:10px">Another topic</button></section>
+      <p class="muted small center">Ava will not repeat the topics you talked about lately.</p>`);
+    $('bk').onclick = back;
+    ctx.view.querySelectorAll('#rf [data-k]').forEach(b => (b.onclick = () => { from = b.dataset.k; s.settings.randomFrom = from; st.save(); t = pickRandom(randomPool(ctx, from), s.recentTopics || []); draw(); }));
+    $('rnext').onclick = () => { t = pickRandom(randomPool(ctx, from), s.recentTopics || [], t.title); draw(); };
+    $('rgo').onclick = () => { s.recentTopics = [t.title, ...(s.recentTopics || []).filter(x => x !== t.title)].slice(0, 12); st.save(); ctx.talk({ topic: { icon: t.icon, group: t.group, title: t.title, q: t.q } }); };
+  };
+  draw();
 }

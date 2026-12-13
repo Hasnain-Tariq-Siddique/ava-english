@@ -379,7 +379,7 @@ function home() {
     $('remno').onclick = () => { p.remAsked = true; store.save(); $('remcard')?.remove(); };
   }
   $('talkt').onclick = () => talk({ topic: tod });
-  $('rnd').onclick = () => talk({ topic: randomTopic(tod.title) });
+  $('rnd').onclick = () => more.randomView(ctx, back);
   $('free').onclick = () => go('talk');
   if (last) $('cont').onclick = () => talk({ resume: last });
   $('job').onclick = () => more.fieldHub(ctx, back);
