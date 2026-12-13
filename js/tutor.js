@@ -174,6 +174,7 @@ export class MockApi {
     for (const p of parts) { await new Promise(r => setTimeout(r, 120)); full += p; onDelta?.(p, full); }
     return full;
   }
+  async searchJson(messages) { return this.chatJson(messages); }   // the mock answers searches like any other question
   async chatJson(messages) {
     const user = messages[messages.length - 1].content;
     const sys = messages[0].content;
@@ -186,6 +187,12 @@ export class MockApi {
       stages: ['Introduce yourself for this job', 'Your payments platform project', 'Kubernetes in production', 'Incident response', 'AWS networking', 'Terraform at scale', 'Behaviour questions', 'Questions about your gaps', 'Why Northwind', 'Salary and mock interview'].map((x, i) => ({ title: x, goal: `Answer questions about ${x.toLowerCase()} with confidence.`, why: i === 2 ? 'The JD asks for Kubernetes and your CV only mentions Docker.' : 'The JD lists this as a key requirement.', gap: i === 2 || i === 3,
         know: ['A pod runs one or more containers.', 'A deployment keeps the right number of pods.', 'A service gives pods a stable address.'], topics: [1, 2, 3, 4].map(k => ({ title: `${x} ${k}`, q: `Question ${k}: tell me about ${x.toLowerCase()}.` })) })) };
     if (sys.includes('patient teacher')) return { parts: [{ idea: 'Pod', explain: 'A pod is the smallest thing Kubernetes runs. It wraps your container.', example: 'Your web app container runs inside one pod.' }, { idea: 'Deployment', explain: 'A deployment says how many pods you want and replaces broken ones.', example: 'You ask for 3 pods. One crashes and Kubernetes starts a new one.' }], say: 'I use deployments so Kubernetes keeps three healthy pods running at all times.', quiz: { q: 'What replaces a crashed pod?', a: 'The deployment starts a new pod.' } };
+    if (sys.includes('what is asked in job interviews') || sys.includes('most asked in job interviews')) return { trends: [
+      { title: 'AI security and LLM risks', why: 'Teams now ship AI features and must protect them.', q: 'How would you secure an application that uses a large language model?' },
+      { title: 'Zero trust access', why: 'Companies are replacing VPNs with zero trust.', q: 'Explain zero trust to a manager in simple words.' },
+      { title: 'Cloud cost and FinOps', why: 'Cloud bills are a top concern this year.', q: 'Tell me how you would cut cloud costs without risk.' },
+      { title: 'Supply chain attacks', why: 'Attacks through open source packages keep rising.', q: 'How do you check that the code you depend on is safe?' }],
+      sources: [{ title: 'Interview guide', url: 'https://example.com/guide' }], searched: true, found: [] };
     if (sys.includes('complete speaking preparation roadmap') && user.includes('Goal: Professional English')) { const f = (user.match(/<field>([^<]*)<\/field>/) || [, 'your job'])[1];
       return { intro: `Professional English for ${f}.`, stages: ['Introduce yourself and your role', 'Your daily work', 'Explain security risks simply', 'Incident response call', 'Security review with developers', 'Audit and compliance talk', 'Stand ups and updates', 'Clients and stakeholders', 'Interview for this role', 'A full workday'].map(title => ({ title, goal: `Talk clearly about ${title.toLowerCase()} as a ${f}.`, know: ['Use simple clear words', 'Give a real example'], topics: [1, 2, 3].map(k => ({ title: `${title} ${k}`, q: `Question ${k} about ${title.toLowerCase()} for a ${f}.` })) })) }; }
     if (sys.includes('recommend where to start')) return { start: 'B1', target: 'B2', weeks: 10, why: 'Your grammar is good but speaking is a little behind. Start at B1 to build fluency for interviews.', focus: ['Speaking without stopping', 'Interview answers with examples', 'Professional vocabulary'], steps: [{ action: 'interview', title: 'Job interview plan', why: 'Your main goal is a job.' }, { action: 'talk', title: 'Talk with Ava daily', why: 'You freeze when speaking.' }, { action: 'listen', title: 'Daily listening', why: 'Grow your work vocabulary.' }] };

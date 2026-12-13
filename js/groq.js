@@ -223,6 +223,26 @@ export class Groq {
     });
   }
 
+  // a JSON answer from a model that searches the web first (Groq's built-in browser search on the
+  // gpt-oss models). Throws when no searching model works for this key, so callers can fall back.
+  async searchJson(messages, { maxTokens = 3000, signal } = {}) {
+    const ids = this.ids || [];
+    const cands = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'].filter(m => !ids.length || ids.includes(m)).filter(m => !this.avoid().includes(m));
+    let last = new Error('Web search is not available for this key right now.');
+    for (const model of cands) {
+      try {
+        const r = await check(await this.fetch(`${BASE}/chat/completions`, { method: 'POST', headers: this.headers(), signal,
+          body: JSON.stringify({ model, messages, temperature: 0.2, max_completion_tokens: maxTokens, tools: [{ type: 'browser_search' }], tool_choice: 'required', reasoning_effort: 'low' }) }));
+        const j = await r.json(), msg = j.choices?.[0]?.message || {};
+        const out = extractJson(stripThink(msg.content || '{}'));
+        // the pages the search really opened, when the service lists them
+        const found = (msg.executed_tools || []).flatMap(t => t?.search_results?.results || []).map(x => ({ title: x.title, url: x.url }));
+        return { ...out, searched: true, found };
+      } catch (e) { if (e?.name === 'AbortError') throw e; last = e; }
+    }
+    throw last;
+  }
+
   async chatJson(messages, { temperature = 0.1, maxTokens = 700, signal, kind = 'check' } = {}) {
     return this.withModel(kind, async model => {
       const r = await this.post('/chat/completions', model, { messages, temperature, max_completion_tokens: maxTokens,

@@ -228,7 +228,28 @@ test('roadmaps: grading passes at the mark and teaches when it fails', async () 
 test('roadmaps: a job plan is made from the job title', async () => {
   const { MockApi } = await import('../js/tutor.js');
   const rm = await rmap.makeJobRoadmap(new MockApi(), { field: 'Nurse', goal: 'interview', exp: 'fresh', level: 'B1' });
-  assert.equal(rm.stages.length, 7); assert.match(rm.title, /Nurse/); assert.equal(rm.job.field, 'Nurse');
+  assert.equal(rm.stages.length, 8); assert.match(rm.title, /Nurse/); assert.equal(rm.job.field, 'Nurse');
+  // the trending step sits before the last step, with its source
+  const tr = rm.stages[rm.stages.length - 2];
+  assert.equal(tr.id, 'trend'); assert.ok(tr.topics.length >= 3 && tr.topics.every(t => t.trend && t.q));
+  assert.ok(tr.trend.searched && tr.trend.sources[0].url.startsWith('https://'));
+});
+
+test('trending topics: web search first, the AI as a marked fallback, unsafe links dropped', async () => {
+  const tr = await import('../js/trends.js');
+  const trends = [1, 2, 3, 4].map(k => ({ title: `Topic ${k}.`, why: 'w', q: `Question ${k}?` }));
+  const web = { searchJson: async () => ({ trends, sources: [{ title: 'A', url: 'https://a.com/x' }, { title: 'B', url: 'javascript:alert(1)' }, { url: 'http://plain.com' }], searched: true, found: [] }) };
+  const a = await tr.trendingTopics(web, { field: 'Cloud Security Engineer', now: new Date(2026, 11, 14) });
+  assert.ok(a.searched); assert.equal(a.when, 'December 2026'); assert.deepEqual(a.sources.map(s => s.url), ['https://a.com/x']);
+  assert.equal(a.topics[0].title, 'Topic 1');
+  const noSearch = { searchJson: async () => { throw new Error('no'); }, chatJson: async () => ({ trends, sources: [{ url: 'https://made.up' }] }) };
+  const b = await tr.trendingTopics(noSearch, { field: 'Nurse' });
+  assert.equal(b.searched, false); assert.equal(b.sources.length, 0);   // the AI alone never shows sources it may have made up
+  // refreshing keeps one trending step in place
+  const rm = { stages: [{ id: 's0' }, { id: 's1' }, { id: 's2' }] };
+  const r1 = tr.withTrends(rm, a), r2 = tr.withTrends(r1, b);
+  assert.deepEqual(r1.stages.map(s => s.id), ['s0', 's1', 'trend', 's2']); assert.equal(r2.stages.filter(s => s.id === 'trend').length, 1);
+  assert.ok(tr.trendOld({ stages: [{ id: 'trend', trend: { at: '2026-01-01' } }] }));
 });
 
 test('import: topics from pasted lines become a plan', () => {
@@ -475,4 +496,19 @@ test('one path: any job gets a professional English plan without a key; setup st
   const st2 = new Store(mem); st2.s = defaultState(); st2.s.rmActive = 'business';
   assert.deepEqual(path.currentPath(st2.s), { id: 'business', plan: 'business' });
   assert.equal(path.PATH_FOR_SITUATION.work, 'role');
+});
+
+test('groq search: browser search on gpt-oss, the next model when one fails, the pages it opened', async () => {
+  const { Groq } = await import('../js/groq.js');
+  const sent = [];
+  const fetchImpl = async (url, o) => {
+    const b = JSON.parse(o.body); sent.push(b);
+    if (b.model === 'openai/gpt-oss-120b') return new Response(JSON.stringify({ error: { message: 'model busy' } }), { status: 503 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"trends":[]}', executed_tools: [{ search_results: { results: [{ title: 'T', url: 'https://x.com' }] } }] } }] }), { status: 200 });
+  };
+  const g = new Groq('gsk_test', { fetchImpl });
+  const r = await g.searchJson([{ role: 'user', content: 'q' }]);
+  assert.ok(r.searched); assert.deepEqual(r.found, [{ title: 'T', url: 'https://x.com' }]);
+  assert.deepEqual(sent.map(b => b.model), ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+  assert.deepEqual(sent[1].tools, [{ type: 'browser_search' }]);
 });

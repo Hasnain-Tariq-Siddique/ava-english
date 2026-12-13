@@ -11,6 +11,7 @@ import { packPlan } from './rolepacks.js';
 import { appSummary } from './interview.js';
 import { today } from './store.js';
 import { rmPlanCard, bindRmPlanCard } from './rmplan.js';
+import { trendingTopics, withTrends, trendField, trendOld } from './trends.js';
 
 const $ = id => document.getElementById(id);
 export const PASS = 70;
@@ -60,7 +61,12 @@ export const BUILT_IN = [...Object.keys(STATIC), ...Object.keys(TRACKED)];
 
 // a job roadmap from the job title, goal and experience (made by the AI once, then kept on the phone)
 export function jobPlanId(field, goal, exp) { return `job2|${String(field).toLowerCase()}|${goal}|${exp}`; }
-export async function makeJobRoadmap(api, { field, goal = 'interview', exp = 'mid', level, lang = 'English', model }) {
+export async function makeJobRoadmap(api, opts) {
+  const rm = await buildJobRoadmap(api, opts);
+  if (!api || !['interview', 'role'].includes(rm.job?.goal)) return rm;
+  try { return withTrends(rm, await trendingTopics(api, { field: opts.field, goal: rm.job.goal, level: opts.level })); } catch { return rm; }   // trends are a bonus: the plan works without them
+}
+async function buildJobRoadmap(api, { field, goal = 'interview', exp = 'mid', level, lang = 'English', model }) {
   const g = GOALS.find(x => x.id === goal) || GOALS.find(x => x.id === 'interview'), x = EXPS.find(e => e.id === exp) || EXPS[1];
   const base = { id: jobPlanId(field, goal, exp), title: `${g.title} for ${field}`, icon: g.icon, job: { field, goal, exp } };
   const pack = packPlan(field, goal);
@@ -149,7 +155,7 @@ export function topicsRoadmap(name, topics) {
 function prog(st, rm) { const all = (st.s.rmProgress ||= {}); return (all[rm.id] ||= {}); }
 export function stageState(st, rm, i) {
   const p = prog(st, rm), s = rm.stages[i], me = p[s.id] || {};
-  const open = i === 0 || !!p[rm.stages[i - 1].id]?.passed || !!me.passed;
+  const open = i === 0 || s.id === 'trend' || !!p[rm.stages[i - 1].id]?.passed || !!me.passed;   // trending topics are open at any time
   return { ...me, open, talks: me.talks || 0 };
 }
 export function currentStage(st, rm) {
@@ -244,7 +250,7 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
       <div class="goalline"><div style="width:${(done / rm.stages.length) * 100}%"></div></div>
       <p class="muted small" style="margin:10px 0 0">Each step: learn then practise then pass the check. The next step opens when you pass.</p>
       ${cur < rm.stages.length ? `<button class="btn primary" id="go" style="margin-top:12px">${esc(nextStepLabel(st, rm))}</button>` : '<p class="good" style="margin:10px 0 0">You finished this plan. Keep practising any step.</p>'}</div>
-    ${rmPlanCard(st, rm)}
+    ${trendCard(rm)}${rmPlanCard(st, rm)}
     <div class="list rmsteps">${rm.stages.map((s, i) => { const x = stageState(st, rm, i);
       return `<button class="li ${x.open ? '' : 'locked'} ${i === cur ? 'sel' : ''}" data-i="${i}"><span class="ic stepn ${x.passed ? 'ok' : ''}">${x.passed ? '<span class="tickc">✓</span>' : x.open ? i + 1 : '🔒'}</span>
         <span class="grow"><b>${esc(s.title)}${s.gap ? ' <span class="pill gapp">Gap</span>' : ''}</b><span class="muted small">${esc(s.goal)}</span>${x.score != null ? `<span class="small">Check score ${x.score}</span>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div>
@@ -253,6 +259,17 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
   const again = () => roadmapView(ctx, rm, backTo, opts);
   $('bk').onclick = backTo;
   bindRmPlanCard(ctx, rm, again);
+  if ($('trendgo')) $('trendgo').onclick = async () => {
+    let api; try { api = ctx.api(); } catch (e) { return ctx.toast(e.message, 4000); }
+    const b = $('trendgo'); b.disabled = true; b.textContent = 'Searching what interviewers ask now…';
+    try {
+      const t = await trendingTopics(api, { field: trendField(rm), goal: rm.job?.goal || 'interview', level: st.level() });
+      const nrm = withTrends(rm, t), list = st.s.roadmaps || [], k = list.findIndex(r => r.id === rm.id);
+      if (k >= 0) list[k] = nrm; st.save();
+      ctx.toast(t.searched ? 'Trending topics found on the web' : 'Trending topics added from what Ava knows', 3500);
+      roadmapView(ctx, nrm, backTo, opts);
+    } catch (e) { ctx.toast(e.message, 4000); if ($('trendgo')) { b.disabled = false; b.textContent = 'Try again'; } }
+  };
   if ($('go')) $('go').onclick = () => stageView(ctx, rm, cur, again);
   if ($('free')) $('free').onclick = () => opts.free(again);
   if ($('del')) $('del').onclick = () => { if (!confirm('Remove this plan and its progress?')) return; st.s.roadmaps = (st.s.roadmaps || []).filter(r => r.id !== rm.id); delete (st.s.rmProgress || {})[rm.id]; st.save(); backTo(); };
@@ -263,6 +280,15 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
   }));
 }
 
+function trendCard(rm) {
+  if (!trendField(rm) || !rm.stages) return '';
+  const t = rm.stages.find(s => s.id === 'trend')?.trend;
+  return `<section class="card trendcard"><div class="row"><div class="grow"><div class="eyebrow">Trending now</div>
+    <b>${t ? `Updated ${esc(t.when)}` : 'What interviewers ask about right now'}</b>
+    <span class="muted small">${t ? (t.searched ? 'Found with a web search' : 'From what Ava knows. Not checked on the web') : 'New tools, practices and news in your field, found with a web search'}</span></div>
+    ${t ? `<span class="pill ${t.searched ? 'okp' : ''}">${t.searched ? 'Web' : 'AI'}</span>` : ''}</div>
+    ${!t || trendOld(rm) ? `<button class="btn ${t ? '' : 'primary'}" id="trendgo" style="margin-top:10px">${t ? 'Refresh trending topics' : 'Add trending topics'}</button>` : ''}</section>`;
+}
 export function stageView(ctx, rm, i, backTo) {
   const st = ctx.store, s = rm.stages[i], x = stageState(st, rm, i), ref = { id: rm.id, stage: s.id };
   if (st.s.rmActive !== rm.id) { st.s.rmActive = rm.id; st.save(); }   // the plan the learner works on shows on Home
@@ -274,6 +300,7 @@ export function stageView(ctx, rm, i, backTo) {
       ${part(1, 'Learn', 'Key ideas phrases and a model answer', x.learned ? 'done' : '', 'learn')}
       ${part(2, 'Practise', x.talks ? `${x.talks} talk${x.talks === 1 ? '' : 's'} done` : 'Talk with Ava on the topics below', x.talks ? 'done' : '', 'prac')}
       ${part(3, 'Check', x.passed ? `Passed with ${x.score}` : x.score != null ? `Last score ${x.score}. Pass mark ${PASS}` : `Answer one question. Pass mark ${PASS}`, x.passed ? 'done' : '', 'chk')}</div>
+    ${s.trend?.sources?.length ? `<details class="card small"><summary class="muted">Where these come from (${s.trend.sources.length})</summary>${s.trend.sources.map((x, k) => `<button class="li" data-src="${k}"><span class="grow"><b>${esc(x.title || new URL(x.url).hostname)}</b><span class="muted small">${esc(new URL(x.url).hostname)}</span></span><span class="chev">›</span></button>`).join('')}</details>` : ''}
     <div class="sect">Questions for this step <span class="muted small">${tops.length}</span></div><div class="list">${tops.map((t, k) => `<button class="li" data-t="${k}"><span class="ic">${esc(t.icon || '🎙')}</span><span class="grow"><b>${esc(t.title)}</b><span class="muted small clamp">${esc(t.q || t.opener || t.goal || '')}</span></span><span class="chev">›</span></button>`).join('')}</div>
     <button class="btn soft" id="more" style="margin-top:12px">More questions for this step</button>`);
   const again = () => stageView(ctx, rm, i, backTo);
@@ -293,6 +320,7 @@ export function stageView(ctx, rm, i, backTo) {
     checkView(ctx, rm, i, again);
   };
   ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => talkOn(tops[+b.dataset.t])));
+  ctx.view.querySelectorAll('[data-src]').forEach(b => (b.onclick = () => { const u = s.trend.sources[+b.dataset.src]?.url; if (u && u.startsWith('https://')) location.href = u; }));
 }
 
 async function learnView(ctx, rm, i, backTo) {
