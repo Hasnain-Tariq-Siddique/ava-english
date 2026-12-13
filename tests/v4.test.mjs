@@ -362,3 +362,18 @@ test('listening: words to listen for come from the video', async () => {
   const n = await S.videoWords(new MockApi(), { title: 'Work life balance', desc: 'tips', ch: 'UCHaHD477h-FeBbVh9Sh7syA' }, { level: 'B1' });
   assert.equal(n.words.length, 8); assert.ok(n.words[0].meaning && n.listen.length === 3 && n.talk);
 });
+
+test('level check: the start level comes from the test and the situation', async () => {
+  const lc = await import('../js/levelcheck.js');
+  const sit = { goal: 'job', when: 'now', use: 'read', problem: ['freeze', 'listen'], minutes: '30' };
+  const r = lc.ruleRecommend({ levels: { Grammar: 'B2', Vocabulary: 'B1', Listening: 'B1', Speaking: 'A2' }, overall: 'B1', sit });
+  assert.equal(r.start, 'A2');                 // speaking is weaker: start there
+  assert.equal(r.target, 'B2');                // a professional job needs B2
+  assert.equal(r.steps[0].action, 'jdcv');     // interview soon: prepare for the real job first
+  assert.ok(r.steps.some(s => s.action === 'listen') && r.weeks > 0);
+  // the AI cannot move the start more than one level from the test
+  const api = start => ({ chatJson: async () => ({ start, target: 'C1', weeks: 12, why: 'w', focus: ['a'], steps: [{ action: 'interview', title: 't', why: 'y' }, { action: 'nope', title: 'x' }, { action: 'listen', title: 'l' }] }) });
+  const a = await lc.aiRecommend(api('A1'), { levels: {}, overall: 'B2', sit });
+  assert.equal(a.start, 'B1'); assert.deepEqual(a.steps.map(s => s.action), ['interview', 'listen']);
+  assert.equal((await lc.aiRecommend(api('B2'), { levels: {}, overall: 'B2', sit })).start, 'B2');
+});

@@ -15,6 +15,7 @@ import * as offline from './offline.js';
 import * as easy from './easy.js';
 import * as levels from './levels.js';
 import * as listen from './listen.js';
+import { packPlan } from './rolepacks.js';
 import * as rmap from './roadmap.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
@@ -336,6 +337,7 @@ function home() {
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
     ${banners}
     ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) : ''}
+    ${en && !store.s.assessments.some(a => a.kind === 'placement') ? `<section class="card aicard" id="lccard"><div class="eyebrow">Start here</div><h2 class="h2">Find your level and where to start</h2><p class="muted small">Tell Ava your goal and take a 12 minute level check. Ava recommends your start level and your first steps.</p><button class="btn primary" id="lcgo">Start the level check</button></section>` : ''}
     ${hero}${quick}${en ? listen.homeCard(ctx) : ''}${course}${topic}
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🕘</span><span class="grow"><b>Continue ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>`;
@@ -366,11 +368,12 @@ function home() {
   $('free').onclick = () => go('talk');
   if (last) $('cont').onclick = () => talk({ resume: last });
   $('job').onclick = () => more.fieldHub(ctx, back);
+  if ($('lcgo')) $('lcgo').onclick = () => more.placement(ctx);
   if ($('listen')) $('listen').onclick = () => listen.listenView(ctx, back);
   $('rev').onclick = () => (due ? practice() : go('practice'));
   // live: numbers refresh every 30 s and when the app comes back to the front
   const tick = setInterval(() => { const el = document.getElementById('dash'); if (el) el.innerHTML = dashStats(); }, 30000);
-  const vis = () => document.visibilityState === 'visible' && currentTab === 'home' && go('home');
+  const vis = () => document.visibilityState === 'visible' && currentTab === 'home' && document.getElementById('dash') && go('home');   // only while Home itself is on screen (not a screen opened from Home, like the video)
   document.addEventListener('visibilitychange', vis);
   cleanup = () => { clearInterval(tick); document.removeEventListener('visibilitychange', vis); };
 }
@@ -378,8 +381,16 @@ function home() {
 // the learner's plan: the one opened last, or the one that fits the goal chosen at the start
 const GOAL_PLAN = { daily: 'daily', job: 'interview', office: 'business', speaking: 'present', study: 'exams', ielts: 'exams', abroad: 'travel' };
 function activePlan() {
-  const id = store.s.rmActive || (GOAL_PLAN[store.s.profile.goal] === 'interview' ? null : GOAL_PLAN[store.s.profile.goal]) || 'daily';
-  return rmap.findRoadmap(store, id) || rmap.builtIn('daily');
+  const s = store.s, pr = s.profile;
+  if (s.rmActive) { const r = rmap.findRoadmap(store, s.rmActive); if (r) return r; }
+  if (GOAL_PLAN[pr.goal] === 'interview') {   // a job seeker sees their interview plan first
+    const mine = (s.roadmaps || []).find(r => r.app) || (pr.field && rmap.findRoadmap(store, rmap.jobPlanId(pr.field, 'interview', pr.jobExp || 'mid')));
+    if (mine) return mine;
+    const pk = pr.field && packPlan(pr.field, 'interview');
+    if (pk) return { id: rmap.jobPlanId(pr.field, 'interview', pr.jobExp || 'mid'), title: `Job interview for ${pr.field}`, icon: '💼', job: { field: pr.field, goal: 'interview', exp: pr.jobExp || 'mid' }, ...pk };
+    return rmap.builtIn('daily');
+  }
+  return rmap.findRoadmap(store, GOAL_PLAN[pr.goal] || 'daily') || rmap.builtIn('daily');
 }
 // real numbers from this phone's own practice history
 function dashStats() {

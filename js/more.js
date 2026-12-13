@@ -1,7 +1,7 @@
 // Feature screens: daily plan, lessons, words, drills, role-plays, placement, IELTS, ratings, weekly report.
 import { escapeHtml as esc, fluency, normWords, repeatMatches, similarity } from './check.js';
 import { addDays, today } from './store.js';
-import { programDay, checkpointFor, nextCheckpoint, fieldScenarios, fieldPicker } from './program.js';
+import { programDay, checkpointFor, nextCheckpoint, fieldScenarios, fieldPicker, setLevel } from './program.js';
 import { MODES, checkAnswer, combineLevels, objectiveLevel, scoreIelts, speakingLevel } from './tutor.js';
 import { LANGS, langOf } from './langs.js';
 import { TOPICS, TOPIC_GROUPS, randomTopic, topicOfDay } from './topics.js';
@@ -10,6 +10,7 @@ import { careerView } from './career.js';
 import * as rmap from './roadmap.js';
 import { importApplication } from './interview.js';
 import { listenView } from './listen.js';
+import * as lc from './levelcheck.js';
 import { levelView } from './levels.js';
 import { isBeginner, opens } from './easy.js';
 
@@ -98,7 +99,7 @@ export function hub(ctx) {
       ${row('les', '📘', 'Lessons', `${lessonsDone} of ${lessonsAll} done`, 'Grammar bolne ke liye')}
       ${row('wd', '🔤', 'Words of the day', '8 new words to use when you talk', 'Aaj ke 8 naye lafz')}
       ${easy ? '' : row('hw', '📝', 'Daily homework', 'Small tasks for today')}
-      ${row('pl', '🎯', 'Find my level', st.s.assessments.some(a => a.kind === 'placement') ? `Your level is ${st.level()}` : 'Short speaking test', 'Apna level jaanein')}</div>
+      ${row('pl', '🎯', 'Level check', st.s.assessments.some(a => a.kind === 'placement') ? `Your level is ${st.level()}. Check again` : 'Find where to start')}</div>
     <div class="sect">Fluency drills</div><div class="list">
       ${drills.map(([k, d]) => row('dr_' + k, d.icon, d.title, d.sub)).join('')}
       ${opens(st, 'B1') ? row('bm', '📍', 'Benchmark', 'Check up recording every 2 weeks') : ''}</div>
@@ -214,7 +215,7 @@ function examsView(ctx, backTo) {
       ${li('ex_iw', '✍️', 'IELTS writing', 'Essay and letter')}
       ${li('ex_il', '🎧', 'IELTS listening', 'Four parts with answer key')}
       ${li('ex_viva', '🎓', 'University viva', 'Explain and defend your work')}
-      ${li('ex_pl', '🎯', 'Find my level', 'Short speaking test')}</div>`);
+      ${li('ex_pl', '🎯', 'Level check', 'Find where to start and what to do first')}</div>`);
   $('bk').onclick = backTo;
   const me = () => examsView(ctx, backTo);
   $('ex_ie').onclick = () => ielts(ctx);
@@ -588,10 +589,10 @@ export async function placement(ctx) {
   const B = ctx.DATA.placement, st = ctx.store;
   const answers = {};
   const mcq = (sec, title, intro, audio) => new Promise(res => {
-    view(ctx, `<p class="muted">Placement · ${esc(title)}</p><h1>${esc(title)}</h1><p class="muted">${esc(intro)}</p>
+    view(ctx, `<p class="eyebrow">Level check  ${esc(title)}</p><h1>${esc(title)}</h1><p class="muted">${esc(intro)}</p>
       ${B[sec].map((it, i) => `<div class="card">${audio ? `<button class="btn small" data-a="${i}">▶ Play</button> ` : ''}<b>${i + 1}.</b> ${esc(it.q || `What does “${it.word}” mean?`)}
         ${it.options.map((o, k) => `<button class="opt" data-q="${it.id}" data-k="${k}">${esc(o)}</button>`).join('')}</div>`).join('')}
-      <button class="btn primary" id="nx">Next →</button>`);
+      <button class="btn primary" id="nx">Next</button>`);
     back(ctx, '← Stop test');
     ctx.view.querySelectorAll('.opt').forEach(b => (b.onclick = () => {
       ctx.view.querySelectorAll(`.opt[data-q="${b.dataset.q}"]`).forEach(x => x.classList.toggle('on', x === b));
@@ -600,18 +601,20 @@ export async function placement(ctx) {
     if (audio) ctx.view.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => say(ctx, B[sec][+b.dataset.a].audio)));
     $('nx').onclick = res;
   });
-  view(ctx, `<h1>Placement test</h1><div class="card"><p>About 10 minutes: grammar, vocabulary, listening and 2 short speaking tasks.</p>
-    <p class="muted small">Skip a question if you don't know, a guess tells us less than a skip. One answer never decides your level. The result is an estimate, not an official certificate.</p></div>
-    <button class="btn primary" id="go">Start</button>`);
+  view(ctx, `<div class="eyebrow">Level check</div><h1>Find where to start</h1>
+    <div class="card"><p style="margin-top:0">About 12 minutes in two parts.</p><ul class="tick"><li>Your situation: 5 quick questions about your goal</li><li>The test: grammar, vocabulary, listening and 3 short speaking tasks</li></ul>
+    <p class="muted small" style="margin-bottom:0">Then Ava recommends your start level, your goal level and your first steps. Skip a question if you do not know. The result is an estimate, not an official certificate.</p></div>
+    <button class="btn primary big" id="go">Start the level check</button>`);
   back(ctx);
   await new Promise(r => ($('go').onclick = r));
+  const sit = await lc.situationView(ctx);
   await mcq('grammar', 'Grammar', 'Choose the correct word.');
   await mcq('vocab', 'Vocabulary', 'Choose the meaning.');
-  await mcq('listening', 'Listening', 'Press ▶ Play, listen, then choose.', true);
-  const speakItems = B.speaking.filter(s => ['s1', 's2'].includes(s.id));
+  await mcq('listening', 'Listening', 'Press Play, listen, then choose.', true);
+  const speakItems = B.speaking.filter(s => ['s1', 's2', 's4'].includes(s.id));   // s4 is a real work situation
   const samples = [];
   for (const s of speakItems) {
-    drillShell(ctx, 'Placement · speaking', 'Speak naturally. Pause for 2–3 seconds or press “I\'m done” when you finish.');
+    drillShell(ctx, 'Level check  Speaking', 'Speak naturally. Pause for 2 or 3 seconds or press I am done when you finish.');
     $('q').textContent = s.prompt;
     await sayThen(ctx, s.prompt);
     if (!$('q')) return;
@@ -631,12 +634,25 @@ export async function placement(ctx) {
       errPer100: samples.some(s => s.errPer100 != null) ? samples.filter(s => s.errPer100 != null).reduce((a, s) => a + s.errPer100, 0) / samples.filter(s => s.errPer100 != null).length : null }) : null };
   const c = combineLevels(Object.values(levels));
   if (!c) { view(ctx, '<h1>Not enough answers</h1><p class="muted">Please answer more questions to get an estimate.</p>'); return back(ctx); }
-  st.s.assessments.push({ at: new Date().toISOString(), kind: 'placement', result: { ...c, sections: levels } }); st.save();
-  const mid = L.indexOf(c.cefr);
-  view(ctx, `<h1>Your level: ${esc(c.cefr)}</h1><p class="muted">Likely range ${esc(c.low)}–${esc(c.high)} · Practice estimate, not an official result. Retake after 30 days.</p>
-    <div class="card">${Object.entries(levels).map(([k, v]) => `<div class="row"><span class="grow">${esc(k)}</span><b>${esc(v || '—')}</b> ${v && L.indexOf(v) > mid ? '<span class="pill ok">stronger</span>' : v && L.indexOf(v) < mid ? '<span class="pill warn">work on this</span>' : ''}</div>`).join('')}</div>
-    <p class="muted small">Your lessons and words now match this level.</p><button class="btn primary" id="h">Done</button>`);
-  $('h').onclick = () => ctx.go('home');
+  const measured = c.cefr, field = st.s.profile.field || '', sit2 = st.s.profile.situation || sit;
+  view(ctx, '<div class="eyebrow">Level check</div><h1>Making your plan</h1><div class="card center muted">Ava is looking at your answers and your situation…</div>');
+  let rec;
+  try { rec = await lc.aiRecommend(ctx.api(), { levels, overall: measured, sit: sit2, field, model: ctx.S().checkModel || ctx.S().chatModel }); }
+  catch { rec = lc.ruleRecommend({ levels, overall: measured, sit: sit2 }); }
+  let applied = false;
+  const apply = () => {
+    if (applied) return; applied = true;
+    setLevel(ctx, rec.start);
+    const p = st.s.profile, G = { job: 'job', work: 'office', business: 'office', study: 'study', abroad: 'abroad', daily: 'daily' };
+    p.goal = G[sit2.goal] || p.goal; p.goalMin = rec.minutes || p.goalMin; p.pace = rec.minutes >= 30 ? 'intensive' : rec.minutes >= 20 ? 'standard' : 'light';
+    if (sit2.goal === 'job') p.jobGoal = 'interview';
+    st.s.assessments.push({ at: new Date().toISOString(), kind: 'placement', result: { ...c, cefr: rec.start, measured, sections: levels, rec: { start: rec.start, target: rec.target, weeks: rec.weeks, steps: rec.steps.map(s => s.action) } } });
+    st.save();
+  };
+  const home = () => ctx.go('home');
+  const open = a => ({ course: home, talk: () => ctx.go('talk'), mistakes: () => ctx.go('practice'), level: () => levelView(ctx, home), listen: () => listenView(ctx, home),
+    interview: () => openJobPlan(ctx, home, 'interview'), jdcv: () => importApplication(ctx, home, rm => rmap.roadmapView(ctx, rm, home)), work: () => workTalk(ctx, home) }[a] || home)();
+  lc.recommendationView(ctx, { levels, measured, rec, onStart: apply, go: open });
 }
 
 // ---------------------------------------------------------------- IELTS speaking mock
