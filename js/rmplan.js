@@ -4,7 +4,7 @@
 import { escapeHtml as esc } from './check.js';
 import { today, addDays } from './store.js';
 import { daysView, niceDate } from './schedule.js';
-import { stageTopics, stageState, stageView } from './roadmap.js';
+import { stageTopics, stageState, stageView, roadmapView } from './roadmap.js';
 
 const VARIANTS = ['with harder questions', 'as a longer talk', 'in a new situation', 'with your own examples'];
 export const RM_TIMELINES = [[14, '2 weeks'], [30, '1 month'], [60, '2 months'], [90, '3 months']];
@@ -95,14 +95,18 @@ export function startRmDay(ctx, rm, back) {
   const t = nd.tasks.find(x => doneAt(ctx.store, rm, x) === null) || nd.tasks[0];
   stageView(ctx, rm, t.i, () => rmDaysView(ctx, rm, back));
 }
-export function rmDaysView(ctx, rm, back) {
-  const st = ctx.store, S = buildRmSchedule(st, rm), again = () => rmDaysView(ctx, rm, back);
+export function rmDaysView(ctx, rm, back, opts = {}) {
+  const st = ctx.store, S = buildRmSchedule(st, rm), again = () => rmDaysView(ctx, rm, back, opts);
   const P = rmPlanOf(st.s, rm), len = (RM_TIMELINES.find(t => t[0] === P.days) || [, P.days % 7 ? `${P.days} days` : `${P.days / 7} weeks`])[1];
   daysView(ctx, { eyebrow: `${rm.title}  ${len}`, title: 'Day by day plan', S, back,
     foot: 'A day is done when you finish its learn, practise and check steps.',
-    extra: `<div class="card"><div class="lbl2" style="margin-top:0">Change the timeline</div><div class="chips" id="rmtl2">${RM_TIMELINES.map(([d, l]) => `<button data-d="${d}" class="${d === P.days ? 'on' : ''}">${l}</button>`).join('')}</div>
+    extra: `<button class="li solo" id="rmsteps"><span class="ic">🗺</span><span class="grow"><b>All ${rm.stages.length} steps of this plan</b><span class="muted small">${opts.freeLabel ? esc(opts.freeLabel) + ' and more' : 'Open any step and practise it'}</span></span><span class="chev">›</span></button>
+      <div class="card"><div class="lbl2" style="margin-top:0">Change the timeline</div><div class="chips" id="rmtl2">${RM_TIMELINES.map(([d, l]) => `<button data-d="${d}" class="${d === P.days ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="muted small" style="margin-bottom:0">Your finished steps stay done. The plan starts again from today.</p></div>`,
-    bindExtra: v => v.querySelectorAll('#rmtl2 [data-d]').forEach(b => (b.onclick = () => { setRmPlan(st.s, rm, +b.dataset.d); st.save(); again(); })),
+    bindExtra: v => {
+      v.querySelector('#rmsteps').onclick = () => roadmapView(ctx, rm, again, opts);
+      v.querySelectorAll('#rmtl2 [data-d]').forEach(b => (b.onclick = () => { setRmPlan(st.s, rm, +b.dataset.d); st.save(); again(); }));
+    },
     onStart: () => startRmDay(ctx, rm, again),
     onShift: d => { P.start = d; st.save(); again(); } });
 }

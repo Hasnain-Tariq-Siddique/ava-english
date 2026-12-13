@@ -74,6 +74,11 @@ const P = {
   chevL: '<path d="m15 6-6 6 6 6"/>',
   shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+  library: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/>',
 };
 
 const E = {
@@ -86,7 +91,7 @@ const E = {
   '💰': 'wallet', '🎤': 'mic', '✈️': 'plane', '🏦': 'bank', '⚖️': 'scale', '🔒': 'lock', '⌨': 'keyboard', '☀️': 'sun', '🌙': 'moon',
   '🔗': 'link', '🎬': 'film', '🧑‍🏫': 'users', '➕': 'plus', '🛂': 'globe', '🧠': 'layers', '🌱': 'leaf', '🌿': 'leaf', '🌳': 'leaf',
   '🏔': 'mountain', '🚶': 'walk', '💻': 'laptop', '📈': 'trend', '🏪': 'store', '🍎': 'book', '⚙️': 'gear', '🧑‍💻': 'laptop',
-  '🏨': 'building', '🧑‍🎓': 'cap', '💪': 'star', '🏠': 'home', '🏡': 'home', '☁️': 'globe', '☕': 'coffee', '🛍': 'bag', '🗒': 'pen', '📦': 'box', '🎲': 'shuffle', '🕘': 'history',
+  '🏨': 'building', '🧑‍🎓': 'cap', '💪': 'star', '🏠': 'home', '🏡': 'home', '☁️': 'globe', '☕': 'coffee', '🛍': 'bag', '🗒': 'pen', '📦': 'box', '🎲': 'shuffle', '🕘': 'history', '🔔': 'bell', '🗑': 'trash', '📄': 'file', '📚': 'library', '📥': 'inbox',
 };
 
 export function svg(name, size = 22) {

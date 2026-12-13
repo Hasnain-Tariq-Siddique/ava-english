@@ -512,3 +512,23 @@ test('groq search: browser search on gpt-oss, the next model when one fails, the
   assert.deepEqual(sent.map(b => b.model), ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
   assert.deepEqual(sent[1].tools, [{ type: 'browser_search' }]);
 });
+
+test('every category plan: status on Practice, all plans listed with the main one first', async () => {
+  const path = await import('../js/path.js');
+  const rmap = await import('../js/roadmap.js');
+  const rp = await import('../js/rmplan.js');
+  const { defaultState, Store } = await import('../js/store.js');
+  const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+  const st = new Store(mem); st.s = defaultState();
+  const ctx = { store: st, DATA: {}, more: { DRILLS: {} } };
+  assert.equal(path.planStatus(ctx, 'business'), null);
+  assert.deepEqual(path.myPlans(ctx), []);
+  st.s.path = { id: 'business', plan: 'business' };
+  rp.setRmPlan(st.s, rmap.builtIn('business'), 30);
+  rp.setRmPlan(st.s, rmap.builtIn('travel'), 14);
+  const b = path.planStatus(ctx, 'business');
+  assert.equal(b.label, 'Day 1 of 30'); assert.equal(b.total, 30); assert.ok(b.topic);
+  const all = path.myPlans(ctx);
+  assert.deepEqual(all.map(p => [p.key, p.main]), [['business', true], ['travel', false]]);
+  assert.ok(path.PLAN_CATS.includes('health') && path.PLAN_CATS.includes('course'));
+});

@@ -336,19 +336,25 @@ function home() {
       <button class="li solo" id="sched" style="margin-top:10px"><span class="grow"><b>Day by day plan</b><span class="muted small">${pday ? `Day ${pday.i} of ${plan.total}.` : `${plan.total} days.`} ${plan.done} done${plan.missed ? `. ${plan.missed} missed` : ''}</span></span><span class="chev">›</span></button></section>`;
   const topic = `<section class="card topicmini"><div class="eyebrow">Topic of the day</div><div class="row"><div class="grow"><b>${esc(tod.title)}</b><span class="muted small">${esc(tod.q)}</span></div>
       <button class="btn small primary" id="talkt">Talk</button></div></section>`;
+  const mine = en ? path.myPlans(ctx).filter(x => !x.main) : [];
+  const others = !mine.length ? '' : `<div class="sect">Your other plans</div><div class="list">${mine.map((x, k) => { const d = x.R.days.find(y => y.next);
+    return `<button class="li" data-other="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small clamp3">${d ? `Day ${d.i} of ${x.R.total}. ${esc(d.topic)}` : 'Every day is done'}</span>${x.R.missed ? `<span class="badt small">${x.R.missed} missed</span>` : ''}<span class="goalline thin"><span style="width:${Math.round((x.R.done / x.R.total) * 100)}%"></span></span></span><span class="chev">›</span></button>`; }).join('')}</div>`;
   const banners = `${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card remask" id="remcard"><div class="row"><span class="qi">🔔</span><b class="grow">Remind me to practise every day</b></div><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}`;
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((p.name || 'A').trim()[0].toUpperCase())}</div>
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
     ${banners}
-    ${sc && path.currentPath(store.s)?.id === 'daily' ? program.planDoneCard(ctx) + program.candoCard(ctx) : ''}
-    ${en ? path.homeCard(ctx) : hero}${quick}${en ? listen.homeCard(ctx) : ''}${topic}
-    ${last ? `<button class="li solo cont" id="cont"><span class="ic">🕘</span><span class="grow"><b>Continue ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
-    <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>`;
+    ${sc && path.currentPath(store.s)?.id === 'daily' ? program.planDoneCard(ctx) : ''}
+    ${en ? path.homeCard(ctx) : hero}${others}${quick}
+    <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>
+    <div class="sect">More for today</div>${en ? listen.homeCard(ctx) : ''}${topic}
+    ${sc && path.currentPath(store.s)?.id === 'daily' ? program.candoCard(ctx) : ''}
+    ${last ? `<button class="li solo cont" id="cont"><span class="ic">🕘</span><span class="grow"><b>Continue ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}`;
   bindUpdate($view);
   const $ = id => document.getElementById(id);
   if (en) path.bindHomeCard(ctx);
+  $view.querySelectorAll('[data-other]').forEach(b => (b.onclick = () => path.openMine(ctx, mine[+b.dataset.other], () => go('home'))));
   if (sc && $('go')) {
     program.bindSession(ctx, $view, sc);
     if ($('sched')) $('sched').onclick = () => sched.scheduleView(ctx, { back: () => go('home') });

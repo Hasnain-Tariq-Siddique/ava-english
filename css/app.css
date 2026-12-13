@@ -514,7 +514,7 @@ ul.tick li::before { content: ''; position: absolute; left: 4px; top: 12px; widt
 .thumb .play { position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; font-size: 26px; padding-left: 4px; }
 .vidmeta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .vidcard .h2 { margin: 10px 18px 6px; line-height: 1.3; }
-.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wrow { appearance: none; display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 0; color: var(--fg); font: inherit; cursor: pointer; }
 .wrow:first-child { border-top: 0; padding-top: 0; }
 .wrow .grow { display: flex; flex-direction: column; gap: 2px; }
@@ -576,3 +576,25 @@ ul.tick li::before { content: ''; position: absolute; left: 4px; top: 12px; widt
 .pstep { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--brand, #1f5fcf); color: #fff; }
 .prow.done .pstep, .pstep.ok { background: #1e8e5a; }
 .prow.done b { color: var(--muted, #667); }
+
+/* ---------- build 29: plans on Practice and Home, calmer text spacing everywhere ---------- */
+.li .grow { flex: 1; min-width: 0; gap: 4px; }
+.li b { line-height: 1.35; }
+.li .muted.small, .li .small { line-height: 1.45; }
+.li { padding: 14px 16px; }
+.li .goalline.thin { margin-top: 6px; }
+.mainp { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 750; vertical-align: 2px; }
+.tlp { font-size: 12.5px; color: var(--accent); font-weight: 650; margin-top: 2px; }
+.badt.small { font-weight: 650; }
+p, .lead, .muted { line-height: 1.55; }
+.lead { margin: 4px 0 18px; }
+h1 { margin: 8px 0 10px; }
+h2, .h2 { margin-bottom: 10px; }
+.card > p:last-child { margin-bottom: 0; }
+.card .eyebrow + .h2, .card .eyebrow + h2 { margin-top: 6px; }
+.sect { margin: 30px 4px 12px; line-height: 1.3; }
+.qa { gap: 8px; } .qa b { line-height: 1.3; } .qa span.muted { line-height: 1.45; }
+.schnext { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.schitems { display: flex; flex-wrap: wrap; gap: 6px; }
+.btnrow { gap: 10px; }
+.prow { padding: 12px 0; gap: 12px; }

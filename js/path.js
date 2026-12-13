@@ -81,16 +81,17 @@ function askRole(ctx, path, back, done) {
 }
 
 // make (or reuse) the plan for a path, then the timeline, then the day by day plan
-export async function makePlan(ctx, id, { back = () => ctx.go('home'), days, weeks, direct } = {}) {
+export async function makePlan(ctx, id, { back = () => ctx.go('home'), days, weeks, direct, main = true } = {}) {
   const st = ctx.store, s = st.s, path = pathOf(id) || pathOf('daily');
-  if (path.field && !s.profile.field) return askRole(ctx, path, back, () => makePlan(ctx, id, { back, days, weeks, direct }));
-  setGoal(ctx, path.goal);
+  if (path.field && !s.profile.field) return askRole(ctx, path, back, () => makePlan(ctx, id, { back, days, weeks, direct, main }));
+  if (main) setGoal(ctx, path.goal);
+  const after = main ? () => ctx.go('home') : back;
   if (id === 'daily') {
     s.path = { id, plan: null, at: new Date().toISOString() }; s.rmActive = null;
     if (weeks) startPlan(s, weeks); st.save();
     return weeks ? scheduleView(ctx, { back: () => ctx.go('home') }) : timelineView(ctx, null, back);
   }
-  if (id === 'interview' && !direct && !days && !weeks) return interviewStart(ctx, back);
+  if (id === 'interview' && !direct && !days && !weeks) return interviewStart(ctx, back, main);
   let rm;
   if (path.field) {
     const goal = id === 'role' ? 'role' : 'interview', exp = s.profile.jobExp || 'mid', pid = rmap.jobPlanId(s.profile.field, goal, exp);
@@ -103,51 +104,52 @@ export async function makePlan(ctx, id, { back = () => ctx.go('home'), days, wee
       } catch (e) {
         if (!ctx.view.querySelector('#mk')) return;
         ctx.view.querySelector('#mk').innerHTML = `<p>${esc(e.message)}</p><div class="btnrow"><button class="btn" id="again">Try again</button><button class="btn" id="other">Choose another goal</button></div>`;
-        ctx.view.querySelector('#again').onclick = () => makePlan(ctx, id, { back, days, weeks, direct });
+        ctx.view.querySelector('#again').onclick = () => makePlan(ctx, id, { back, days, weeks, direct, main });
         ctx.view.querySelector('#other').onclick = () => choosePath(ctx, back);
         return;
       }
       rmap.saveRoadmap(st, rm);
     }
   } else rm = rmap.builtIn(id);
-  usePlan(ctx, id, rm);
-  if (days || weeks) { setRmPlan(s, rm, days || weeks * 7); st.save(); return rmDaysView(ctx, rm, () => ctx.go('home')); }
-  if (rmPlanOf(s, rm)) return rmDaysView(ctx, rm, () => ctx.go('home'));
-  timelineView(ctx, rm, back);
+  if (main || !currentPath(s)) usePlan(ctx, id, rm);
+  if (days || weeks) { setRmPlan(s, rm, days || weeks * 7); st.save(); return rmDaysView(ctx, rm, after); }
+  if (rmPlanOf(s, rm)) return rmDaysView(ctx, rm, after);
+  timelineView(ctx, rm, back, { done: after });
 }
 function usePlan(ctx, id, rm) { const s = ctx.store.s; s.path = { id, plan: rm.id, at: new Date().toISOString() }; s.rmActive = rm.id; ctx.store.save(); }
 
 // interview: a real application (JD and CV) or the job title
-function interviewStart(ctx, back) {
+function interviewStart(ctx, back, main = true) {
   const st = ctx.store, apps = (st.s.roadmaps || []).filter(r => r.app);
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Get a job</div><h1>How do you want to prepare?</h1>
     <div class="list">
       <button class="li" id="jd"><span class="ic">📄</span><span class="grow"><b>For a job I applied for</b><span class="muted small">Import the job description and your CV. Ava finds what the interview tests and your gaps</span></span><span class="chev">›</span></button>
       <button class="li" id="title"><span class="ic">💼</span><span class="grow"><b>For my job title</b><span class="muted small">${esc(st.s.profile.field || 'Your role')}: a full interview plan</span></span><span class="chev">›</span></button>
       ${apps.map((r, i) => `<button class="li" data-a="${i}"><span class="ic">📄</span><span class="grow"><b>${esc(r.title)}</b><span class="muted small">Use this application</span></span><span class="chev">›</span></button>`).join('')}</div>`);
-  const again = () => interviewStart(ctx, back);
+  const again = () => interviewStart(ctx, back, main), after = main ? () => ctx.go('home') : back;
+  const use = rm => { if (main || !currentPath(st.s)) usePlan(ctx, 'interview', rm); };
   ctx.view.querySelector('#bk').onclick = back;
-  ctx.view.querySelector('#jd').onclick = () => importApplication(ctx, again, rm => { usePlan(ctx, 'interview', rm); timelineView(ctx, rm, again); });
-  ctx.view.querySelector('#title').onclick = () => makePlan(ctx, 'interview', { back: again, direct: true });
-  ctx.view.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => { const rm = apps[+b.dataset.a]; usePlan(ctx, 'interview', rm); rmPlanOf(st.s, rm) ? rmDaysView(ctx, rm, () => ctx.go('home')) : timelineView(ctx, rm, again); }));
+  ctx.view.querySelector('#jd').onclick = () => importApplication(ctx, again, rm => { use(rm); timelineView(ctx, rm, again, { done: after }); });
+  ctx.view.querySelector('#title').onclick = () => makePlan(ctx, 'interview', { back: again, direct: true, main });
+  ctx.view.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => { const rm = apps[+b.dataset.a]; use(rm); rmPlanOf(st.s, rm) ? rmDaysView(ctx, rm, after) : timelineView(ctx, rm, again, { done: after }); }));
 }
 
 const WEEKS = [[4, '1 month'], [8, '2 months'], [12, '3 months'], [16, '4 months']];
-export function timelineView(ctx, rm, back) {
+export function timelineView(ctx, rm, back, { done = () => ctx.go('home'), opts: extra = {} } = {}) {
   const opts = rm ? RM_TIMELINES : WEEKS.map(([w, l]) => [w * 7, l]);
   let days = rm ? Math.min(90, Math.max(14, rm.stages.length * 4)) : 56;
   days = opts.reduce((b, t) => (Math.abs(t[0] - days) < Math.abs(b[0] - days) ? t : b))[0];
-  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Step 3 of 3</div><h1>Choose your timeline</h1>
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${rm ? esc(rm.title) : 'Everyday English course'}</div><h1>Choose your timeline</h1>
     <p class="lead">${rm ? `${esc(rm.title)}: ${rm.stages.length} steps.` : 'Everyday English daily course.'} Ava gives every day its own topic and shows what you finished and what you missed.</p>
     <div class="list">${opts.map(([d, l]) => `<button class="li ${d === days ? 'sel' : ''}" data-d="${d}"><span class="ic">📅</span><span class="grow"><b>${l}</b><span class="muted small">${d} days${rm ? (n => `, about ${n} day${n === 1 ? '' : 's'} a step`)(Math.max(1, Math.round(d / rm.stages.length))) : ''}</span></span></button>`).join('')}</div>
-    <button class="btn primary big" id="ok" style="margin-top:16px">Make my day by day plan</button>`);
+    <button class="btn primary big" id="ok" style="margin-top:16px">Start today</button>`);
   const q = s => ctx.view.querySelector(s);
   q('#bk').onclick = back;
   ctx.view.querySelectorAll('[data-d]').forEach(b => (b.onclick = () => { days = +b.dataset.d; ctx.view.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('sel', x === b)); }));
   q('#ok').onclick = () => {
     const s = ctx.store.s;
-    if (rm) { setRmPlan(s, rm, days); ctx.store.save(); return rmDaysView(ctx, rm, () => ctx.go('home')); }
-    startPlan(s, days / 7); ctx.store.save(); scheduleView(ctx, { back: () => ctx.go('home') });
+    if (rm) { setRmPlan(s, rm, days); ctx.store.save(); return rmDaysView(ctx, rm, done, extra); }
+    startPlan(s, days / 7); ctx.store.save(); scheduleView(ctx, { back: done });
   };
 }
 
@@ -194,4 +196,59 @@ export function bindHomeCard(ctx) {
     if (S.rm) return startRmDay(ctx, S.rm, home);
     const t = todaySession(ctx); (t.steps.find(x => !x.done) || t.steps[0]).go();
   };
+}
+
+// ---------------------------------------------------------------- every category has its own plan
+// course = the Everyday English daily course; the other ids are roadmaps (role and interview need the job)
+export const PLAN_CATS = ['role', 'interview', 'business', 'present', 'course', 'daily', 'social', 'travel', 'health', 'exams'];
+function catRm(st, cat) {
+  const s = st.s, p = s.profile;
+  if (cat === 'role') return p.field ? (s.roadmaps || []).find(r => r.id === rmap.jobPlanId(p.field, 'role', p.jobExp || 'mid')) || null : null;
+  if (cat === 'interview') {
+    const all = (s.roadmaps || []).filter(r => r.app || r.job?.goal === 'interview');
+    return all.find(r => rmPlanOf(s, r)) || all[0] || null;
+  }
+  return rmap.builtIn(cat);
+}
+export function planStatus(ctx, cat) {
+  const st = ctx.store, s = st.s;
+  let R = null;
+  if (cat === 'course') R = s.profile.planStart ? buildSchedule({ ...ctx.DATA, drills: ctx.more?.DRILLS }, s) : null;
+  else { const rm = catRm(st, cat); R = rm && rmPlanOf(s, rm) ? buildRmSchedule(st, rm) : null; }
+  if (!R) return null;
+  const d = R.days.find(x => x.next);
+  return { label: d ? `Day ${d.i} of ${R.total}` : 'Finished', missed: R.missed, done: R.done, total: R.total, topic: d?.topic || '' };
+}
+export function openPlan(ctx, cat, back, opts = {}) {
+  const st = ctx.store, s = st.s;
+  if (cat === 'course') {
+    if (s.profile.planStart) return scheduleView(ctx, { back });
+    if (!currentPath(s)) { s.path = { id: 'daily', plan: null, at: new Date().toISOString() }; s.rmActive = null; ctx.store.save(); }
+    return timelineView(ctx, null, back, { done: back });
+  }
+  if (cat === 'role' || cat === 'interview') {
+    const rm = catRm(st, cat);
+    if (rm && rmPlanOf(s, rm)) return rmDaysView(ctx, rm, back, opts);
+    return makePlan(ctx, cat, { back, main: !currentPath(s) });
+  }
+  const rm = rmap.builtIn(cat);
+  if (rmPlanOf(s, rm)) return rmDaysView(ctx, rm, back, opts);
+  if (!currentPath(s) && pathOf(cat) && cat !== 'daily') usePlan(ctx, cat, rm);
+  timelineView(ctx, rm, back, { done: back, opts });
+}
+// all plans the learner follows, the main one first
+export function myPlans(ctx) {
+  const st = ctx.store, s = st.s, main = setupState(st), out = [];
+  if (s.profile.planStart) { const R = buildSchedule({ ...ctx.DATA, drills: ctx.more?.DRILLS }, s); out.push({ key: 'course', title: 'Everyday English course', icon: '📚', R, main: main.path?.id === 'daily' }); }
+  const seen = new Set();
+  for (const id of Object.keys(s.rmPlans || {})) {
+    const rm = rmap.findRoadmap(st, id); if (!rm || seen.has(id)) continue; seen.add(id);
+    out.push({ key: id, rm, title: rm.title, icon: rm.icon || '🗺', R: buildRmSchedule(st, rm), main: main.rm?.id === id });
+  }
+  return out.sort((a, b) => b.main - a.main);
+}
+export function openMine(ctx, p, back) { return p.rm ? rmDaysView(ctx, p.rm, back) : scheduleView(ctx, { back }); }
+export function startMine(ctx, p, back) {
+  if (p.rm) return startRmDay(ctx, p.rm, back);
+  const t = todaySession(ctx); (t.steps.find(x => !x.done) || t.steps[0]).go();
 }

@@ -90,12 +90,19 @@ export function hub(ctx) {
   const drills = Object.entries(DRILLS).filter(([, d]) => opens(st, d.min || 'A1'));
   const locked = [...Object.values(DRILLS).filter(d => !opens(st, d.min || 'A1')).map(d => d.title), ...(opens(st, 'B1') ? [] : ['Benchmark', 'IELTS'])];
   const cats = CATEGORIES.filter(c => en || !c.en);
-  view(ctx, `<h1>Practice</h1><p class="lead">What do you want to practise${en ? '' : ` in ${esc(L.name)}`}?</p>
-    ${en ? (() => { const S = path.setupState(st), P = S.path && path.pathOf(S.path.id);
-      return `<section class="card aicard"><div class="eyebrow">Your path</div><h2 class="h2">${P ? esc(S.rm ? S.rm.title : P.title) : 'Choose your goal'}</h2>
-        <p class="muted small">${P ? 'Your main plan. Everything below is extra practice.' : 'Pick what you need English for and Ava makes your day by day plan.'}</p>
-        <div class="btnrow">${P ? '<button class="btn primary" id="mypath">Open my plan</button>' : ''}<button class="btn" id="chpath">${P ? 'Change goal' : 'Choose my goal'}</button></div></section>`; })() : ''}
-    ${GROUPS.map(([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(Boolean); return cs.length ? `<div class="sect">${g}</div><div class="quick cats">${cs.map(c => qa('cat_' + c.id, c.icon, c.id === 'job' && f ? `Questions for ${f}` : c.id === 'role' && f ? `English for ${f}` : c.title, c.sub)).join('')}</div>` : ''; }).join('')}
+  const name = c => (c.id === 'job' && f ? `Questions for ${f}` : c.id === 'role' && f ? `English for ${f}` : c.title);
+  const bar = R => `<span class="goalline thin"><span style="width:${Math.round((R.done / R.total) * 100)}%"></span></span>`;
+  const mine = en ? path.myPlans(ctx) : [];
+  const planRow = (p, k) => { const d = p.R.days.find(x => x.next);
+    return `<button class="li planrow" data-mine="${k}"><span class="ic">${p.icon}</span><span class="grow"><b>${esc(p.title)}${p.main ? '<span class="mainp">Main</span>' : ''}</b>
+      <span class="muted small clamp3">${d ? `Day ${d.i} of ${p.R.total}. Today: ${esc(d.topic)}` : 'Every day is done'}</span>${p.R.missed ? `<span class="badt small">${p.R.missed} missed</span>` : ''}${bar(p.R)}</span><span class="chev">›</span></button>`; };
+  const catRow = c => { const P = en && c.plan ? path.planStatus(ctx, c.id) : null;
+    return `<button class="li" id="cat_${c.id}"><span class="ic">${c.icon}</span><span class="grow"><b>${esc(name(c))}</b><span class="muted small">${P ? `${P.label}. ${P.done} days done` : esc(c.sub)}</span>${c.plan && !P ? `<span class="tlp">${c.id === 'course' ? '1 to 4 months' : '2 weeks to 3 months'}. Day by day</span>` : ''}</span><span class="chev">›</span></button>`; };
+  view(ctx, `<h1>Practice</h1><p class="lead">Pick a plan and follow it day by day. Or practise anything freely.</p>
+    ${mine.length ? `<div class="sect">My plans</div><div class="list">${mine.map(planRow).join('')}</div>` : en ? `<section class="card aicard"><div class="eyebrow">Start here</div><h2 class="h2">Choose a plan below</h2>
+      <p class="muted small">Tap any plan, choose your timeline and start today. Every day has its own topic. Ava shows what you finished and what you missed.</p>
+      <button class="btn primary" id="chpath">Help me choose</button></section>` : ''}
+    ${GROUPS.map(([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(Boolean); return cs.length ? `<div class="sect">${g}</div><div class="list">${cs.map(catRow).join('')}</div>` : ''; }).join('')}
     ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right then make your own</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Speak</div><div class="list">
       ${row('rp', '🎭', 'Role plays', 'Ready or make your own')}
@@ -120,7 +127,7 @@ export function hub(ctx) {
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   for (const c of cats) on('cat_' + c.id, () => c.go(ctx, () => hub(ctx)));
   if ($('chpath')) $('chpath').onclick = () => path.choosePath(ctx, () => hub(ctx));
-  if ($('mypath')) $('mypath').onclick = () => { const S = path.setupState(st); S.rm ? (S.done ? rmDaysView(ctx, S.rm, () => hub(ctx)) : path.timelineView(ctx, S.rm, () => hub(ctx))) : scheduleView(ctx, { back: () => hub(ctx) }); };
+  ctx.view.querySelectorAll('[data-mine]').forEach(b => (b.onclick = () => path.openMine(ctx, mine[+b.dataset.mine], () => hub(ctx))));
   on('due', () => ctx.practiceCards());
   on('rp', () => roleplays(ctx));
   on('md', () => talkStart(ctx, true));
@@ -141,23 +148,23 @@ export function hub(ctx) {
 }
 
 // what people come to practise: each category opens a step by step plan, with free practice one tap away
-const plan = (id, free, freeLabel) => (ctx, back) => rmap.roadmapView(ctx, rmap.builtIn(id), back, { free: again => free(ctx, again), freeLabel });
-const GROUPS = [['For your work', ['role', 'interview', 'job', 'business', 'present']], ['Everyday life', ['course', 'daily', 'social', 'travel', 'health']],
-  ['Grow your level', ['level', 'listen', 'exams']], ['Your own', ['mine', 'any']]];
+const plan = (id, free, freeLabel) => (ctx, back) => path.openPlan(ctx, id, back, { free: again => free(ctx, again), freeLabel });
+const GROUPS = [['Plans for your work', ['role', 'interview', 'business', 'present']], ['Plans for everyday life', ['course', 'daily', 'social', 'travel', 'health']],
+  ['Plans for study', ['exams']], ['Practise freely', ['job', 'level', 'listen', 'mine', 'any']]];
 export const CATEGORIES = [
-  { id: 'role', icon: '🧑‍💼', title: 'English for my job', sub: 'Any job or domain. A full AI plan', go: (ctx, b) => openJobPlan(ctx, b, 'role') },
-  { id: 'course', icon: '📚', title: 'Everyday English course', sub: 'Daily lessons from your level', en: true, go: (ctx, b) => scheduleView(ctx, { back: b }) },
+  { id: 'role', icon: '🧑‍💼', title: 'English for my job', sub: 'Any job or domain. A full AI plan', plan: true, go: (ctx, b) => path.openPlan(ctx, 'role', b) },
+  { id: 'course', icon: '📚', title: 'Everyday English course', sub: 'Daily lessons from your level', en: true, plan: true, go: (ctx, b) => path.openPlan(ctx, 'course', b) },
   { id: 'level', icon: '📈', title: 'Beginner to professional', sub: 'Your level path and level-up test', go: (ctx, b) => levelView(ctx, b) },
   { id: 'listen', icon: '🎧', title: 'Daily listening', sub: 'One English video a day with its words', go: (ctx, b) => listenView(ctx, b) },
-  { id: 'daily', icon: '💬', title: 'Daily conversation', sub: 'Six steps to talk with ease', go: plan('daily', (ctx, b) => topicsView(ctx, b), 'All everyday topics') },
-  { id: 'interview', icon: '💼', title: 'Job interview', sub: 'A full plan for your job', go: (ctx, b) => interviewHub(ctx, b) },
+  { id: 'daily', plan: true, icon: '💬', title: 'Daily conversation', sub: 'Talk about your day with ease', go: plan('daily', (ctx, b) => topicsView(ctx, b), 'All everyday topics') },
+  { id: 'interview', icon: '💼', title: 'Job interview', sub: 'Your interview plan with JD and CV', plan: true, go: (ctx, b) => (path.planStatus(ctx, 'interview') ? path.openPlan(ctx, 'interview', b) : interviewHub(ctx, b)) },
   { id: 'job', icon: '🧑‍💼', title: 'Questions for my job', sub: 'Endless practice questions and words for your work', go: (ctx, b) => fieldHub(ctx, b) },
-  { id: 'business', icon: '🤝', title: 'Business and sales', sub: 'From small talk to closing', go: plan('business', (ctx, b) => workTalk(ctx, b), 'All work situations') },
-  { id: 'present', icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', go: plan('present', (ctx, b) => trackView(ctx, track('present'), b), 'All presentation role plays') },
-  { id: 'exams', icon: '🎓', title: 'Exams and study', sub: 'IELTS and university viva', en: true, go: plan('exams', (ctx, b) => examsView(ctx, b), 'Full IELTS tests and level test') },
-  { id: 'travel', icon: '✈️', title: 'Travel and abroad', sub: 'Airport hotel and new country', go: plan('travel', (ctx, b) => travelView(ctx, b), 'All travel topics') },
-  { id: 'social', icon: '🎉', title: 'Friends and social life', sub: 'Small talk and making friends', go: plan('social', (ctx, b) => trackView(ctx, track('social'), b), 'All social role plays') },
-  { id: 'health', icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic bank and shops', go: plan('health', (ctx, b) => trackView(ctx, track('needs'), b), 'All daily situations') },
+  { id: 'business', plan: true, icon: '🤝', title: 'Business and sales', sub: 'From small talk to closing', go: plan('business', (ctx, b) => workTalk(ctx, b), 'All work situations') },
+  { id: 'present', plan: true, icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', go: plan('present', (ctx, b) => trackView(ctx, track('present'), b), 'All presentation role plays') },
+  { id: 'exams', plan: true, icon: '🎓', title: 'Exams and study', sub: 'IELTS and university viva', en: true, go: plan('exams', (ctx, b) => examsView(ctx, b), 'Full IELTS tests and level test') },
+  { id: 'travel', plan: true, icon: '✈️', title: 'Travel and abroad', sub: 'Airport hotel and new country', go: plan('travel', (ctx, b) => travelView(ctx, b), 'All travel topics') },
+  { id: 'social', plan: true, icon: '🎉', title: 'Friends and social life', sub: 'Small talk and making friends', go: plan('social', (ctx, b) => trackView(ctx, track('social'), b), 'All social role plays') },
+  { id: 'health', plan: true, icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic bank and shops', go: plan('health', (ctx, b) => trackView(ctx, track('needs'), b), 'All daily situations') },
   { id: 'mine', icon: '📥', title: 'My own topics', sub: 'Import your topics as a plan', go: (ctx, b) => myPlans(ctx, b) },
   { id: 'any', icon: '🎯', title: 'Any situation', sub: 'You describe it', go: (ctx, b) => anything(ctx, b) },
 ];
