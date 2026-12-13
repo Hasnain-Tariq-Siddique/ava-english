@@ -989,7 +989,7 @@ function settings() {
       <button class="btn" id="remtest">🔔 Send a test reminder</button></div>` : ''}
     <div class="sect">Security</div>
     <div class="card form"><label class="switch" style="margin-top:0"><span class="grow">App lock with PIN<small>${s.lock?.hash ? 'Ava asks for your PIN when it opens' : 'Anyone with your phone can open Ava'}</small></span><input type="checkbox" id="lockon" ${s.lock?.hash ? 'checked' : ''}><i></i></label>
-      ${s.lock?.hash ? `${isNative ? `<label class="switch"><span class="grow">Private screen<small>No screenshots and hidden in recent apps</small></span><input type="checkbox" id="privon" ${s.lock.private !== false ? 'checked' : ''}><i></i></label>` : ''}<div class="btnrow"><button class="btn" id="chpin">Change PIN</button><button class="btn" id="locknow">Lock now</button></div>` : ''}
+      ${s.lock?.hash ? `${isNative ? `<label class="switch"><span class="grow">Private screen<small>No screenshots and hidden in recent apps</small></span><input type="checkbox" id="privon" ${s.lock.private !== false ? 'checked' : ''}><i></i></label>` : ''}<div id="bioslot"></div><div class="btnrow"><button class="btn" id="chpin">Change PIN</button><button class="btn" id="locknow">Lock now</button></div>` : ''}
       <p class="muted small" style="margin-bottom:0">${s.keySealed ? 'Your key is encrypted on this phone.' : 'Add your key below. It is encrypted on this phone.'} Nothing you say or write is stored anywhere except this phone and the AI service you chose.</p></div>
     <div class="sect">Smart coach key</div>
     <div class="card form"><div class="row"><b class="grow">Groq connection</b>${s.models?.chat ? '<span class="pill okp">Connected</span>' : '<span class="pill badp">Not checked</span>'}</div>
@@ -1066,6 +1066,17 @@ function settings() {
   if ($('privon')) $('privon').onchange = () => { s.lock.private = $('privon').checked; store.save(); secure.setPrivate(s.lock.private); saved(); };
   if ($('chpin')) $('chpin').onclick = () => askPin('Enter your current PIN', () => setPinFlow(() => toast('PIN changed')));
   if ($('locknow')) $('locknow').onclick = () => secure.lockNow(store);
+  if ($('bioslot') && isNative) secure.bioStatus().then(b => {
+    if (!$('bioslot')) return;
+    if (!b.available && !s.lock.bio) { if (b.hardware) $('bioslot').innerHTML = '<p class="muted small">Add a fingerprint in your phone settings to unlock Ava with it.</p>'; return; }
+    $('bioslot').innerHTML = `<label class="switch"><span class="grow">Unlock with fingerprint<small>Your PIN still works as a backup</small></span><input type="checkbox" id="bioon" ${s.lock.bio ? 'checked' : ''}><i></i></label>`;
+    $('bioon').onchange = async () => {
+      if ($('bioon').checked) {   // prove the finger works before turning it on
+        if (await secure.bioUnlock('Turn on fingerprint unlock')) { s.lock.bio = true; store.save(); toast('Fingerprint unlock is on'); }
+        else { $('bioon').checked = false; toast('Fingerprint not confirmed', 3000); }
+      } else { s.lock.bio = false; store.save(); toast('Fingerprint unlock is off'); }
+    };
+  });
   $('savekey').onclick = async () => {
     const k = $('key').value.trim();
     if (!secure.looksLikeKey(k)) return toast('Paste a full key that starts with gsk_', 4000);
@@ -1116,8 +1127,7 @@ function setPinFlow(done, cancel) {
         first = pin; document.querySelector('.lockscr #lt').textContent = 'Enter it again'; return 'Type the same PIN to confirm';
       }
       if (pin !== first) { first = ''; document.querySelector('.lockscr #lt').textContent = 'Choose a PIN'; return 'The PINs did not match. Start again.'; }
-      const priv = S().lock?.private;
-      S().lock = await secure.makeLock(pin); if (priv === false) S().lock.private = false;
+      const old = S().lock; S().lock = await secure.makeLock(pin); if (old?.private === false) S().lock.private = false; if (old?.bio) S().lock.bio = true;
       store.save(); secure.setPrivate(S().lock.private); toast('App lock is on'); setTimeout(() => done?.(), 0); return true;
     } });
 }

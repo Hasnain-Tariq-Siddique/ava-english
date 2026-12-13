@@ -7,6 +7,11 @@ import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.view.WindowManager;
 
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -24,7 +29,8 @@ import javax.crypto.spec.GCMParameterSpec;
 /**
  * Keeps the learner's AI key encrypted with a key that lives in the Android Keystore
  * (hardware backed on most phones; it can never be read out of the phone), and turns the
- * private screen on or off (no screenshots, blank preview in recent apps).
+ * private screen on or off (no screenshots, blank preview in recent apps), and unlocks the
+ * app with the phone's fingerprint (or face) through the system prompt.
  */
 @CapacitorPlugin(name = "AvaSecure")
 public class AvaSecurePlugin extends Plugin {
@@ -96,6 +102,59 @@ public class AvaSecurePlugin extends Plugin {
             if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
             call.resolve();
+        });
+    }
+
+    private static final int BIO = BiometricManager.Authenticators.BIOMETRIC_WEAK;
+
+    @PluginMethod
+    public void bioStatus(PluginCall call) {
+        int r = BiometricManager.from(getContext()).canAuthenticate(BIO);
+        JSObject o = new JSObject();
+        o.put("available", r == BiometricManager.BIOMETRIC_SUCCESS);
+        o.put("enrolled", r != BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED);
+        o.put("hardware", r != BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE && r != BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE);
+        call.resolve(o);
+    }
+
+    @PluginMethod
+    public void bioUnlock(PluginCall call) {
+        String title = call.getString("title", "Unlock Ava");
+        FragmentActivity act = getActivity();
+        act.runOnUiThread(() -> {
+            try {
+                BiometricPrompt prompt = new BiometricPrompt(act, ContextCompat.getMainExecutor(getContext()), new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        JSObject o = new JSObject();
+                        o.put("ok", true);
+                        call.resolve(o);
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int code, CharSequence msg) {
+                        JSObject o = new JSObject();
+                        o.put("ok", false);
+                        o.put("code", code);
+                        o.put("message", String.valueOf(msg));
+                        call.resolve(o);
+                    }
+                    // a single failed finger is not final: the system prompt lets the user try again
+                });
+                BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(title)
+                    .setSubtitle("Use your fingerprint")
+                    .setNegativeButtonText("Use PIN")
+                    .setAllowedAuthenticators(BIO)
+                    .setConfirmationRequired(false)
+                    .build();
+                prompt.authenticate(info);
+            } catch (Exception e) {
+                JSObject o = new JSObject();
+                o.put("ok", false);
+                o.put("message", "Fingerprint is not available");
+                call.resolve(o);
+            }
         });
     }
 }

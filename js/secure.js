@@ -85,6 +85,10 @@ export async function checkPin(lock, pin, now = Date.now()) {
   return { ok: false, wait: lock.until - now, left: Math.max(0, 5 - lock.fails) };
 }
 
+// fingerprint (or face): only on the phone; the PIN always stays as the backup way in
+export async function bioStatus() { try { return (await native()?.bioStatus()) || { available: false }; } catch { return { available: false }; } }
+export async function bioUnlock(title = 'Unlock Ava') { try { return (await native()?.bioUnlock({ title }))?.ok === true; } catch { return false; } }
+
 export async function setPrivate(on) { try { await native()?.setPrivate({ on: !!on }); } catch {} }
 
 // ---------------------------------------------------------------- lock screen
@@ -123,9 +127,14 @@ export function lockNow(store) {
   if (!L?.hash || shown) return Promise.resolve();
   shown = true;
   return new Promise(done => {
-    pinScreen({ title: 'Ava is locked', sub: 'Enter your PIN',
-      extra: '<button class="btn ghost" id="forgot">Forgot PIN</button>',
-      onExtra: el => (el.querySelector('#forgot').onclick = () => forgot(store)),
+    const finish = el => { L.fails = 0; L.until = 0; store.save(); el.remove(); shown = false; done(); };
+    const bio = async el => { if (await bioUnlock()) finish(el); };
+    pinScreen({ title: 'Ava is locked', sub: L.bio ? 'Use your fingerprint or enter your PIN' : 'Enter your PIN',
+      extra: `${L.bio ? '<button class="btn primary" id="usebio">Use fingerprint</button>' : ''}<button class="btn ghost" id="forgot">Forgot PIN</button>`,
+      onExtra: el => {
+        el.querySelector('#forgot').onclick = () => forgot(store);
+        if (L.bio) { el.querySelector('#usebio').onclick = () => bio(el); setTimeout(() => bio(el), 300); }   // the fingerprint prompt opens by itself
+      },
       onPin: async pin => {
         const r = await checkPin(L, pin); store.save();
         if (r.ok) { shown = false; done(); return true; }
