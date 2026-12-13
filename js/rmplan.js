@@ -87,9 +87,9 @@ export function bindRmPlanCard(ctx, rm, again) {
   v.querySelectorAll('#rmtl [data-d]').forEach(b => (b.onclick = () => { days = +b.dataset.d; v.querySelectorAll('#rmtl [data-d]').forEach(x => x.classList.toggle('on', x === b)); }));
   if (q('#rmmake')) q('#rmmake').onclick = () => { setRmPlan(ctx.store.s, rm, days); ctx.store.save(); rmDaysView(ctx, rm, again); };
   if (q('#rmopen')) q('#rmopen').onclick = () => rmDaysView(ctx, rm, again);
-  if (q('#rmstart')) q('#rmstart').onclick = () => startDay(ctx, rm, again);
+  if (q('#rmstart')) q('#rmstart').onclick = () => startRmDay(ctx, rm, again);
 }
-function startDay(ctx, rm, back) {
+export function startRmDay(ctx, rm, back) {
   const S = buildRmSchedule(ctx.store, rm), nd = S?.days.find(d => d.next);
   if (!nd) return back();
   const t = nd.tasks.find(x => doneAt(ctx.store, rm, x) === null) || nd.tasks[0];
@@ -97,12 +97,12 @@ function startDay(ctx, rm, back) {
 }
 export function rmDaysView(ctx, rm, back) {
   const st = ctx.store, S = buildRmSchedule(st, rm), again = () => rmDaysView(ctx, rm, back);
-  const P = rmPlanOf(st.s, rm), len = (RM_TIMELINES.find(t => t[0] === P.days) || [, `${P.days} days`])[1];
+  const P = rmPlanOf(st.s, rm), len = (RM_TIMELINES.find(t => t[0] === P.days) || [, P.days % 7 ? `${P.days} days` : `${P.days / 7} weeks`])[1];
   daysView(ctx, { eyebrow: `${rm.title}  ${len}`, title: 'Day by day plan', S, back,
     foot: 'A day is done when you finish its learn, practise and check steps.',
     extra: `<div class="card"><div class="lbl2" style="margin-top:0">Change the timeline</div><div class="chips" id="rmtl2">${RM_TIMELINES.map(([d, l]) => `<button data-d="${d}" class="${d === P.days ? 'on' : ''}">${l}</button>`).join('')}</div>
       <p class="muted small" style="margin-bottom:0">Your finished steps stay done. The plan starts again from today.</p></div>`,
     bindExtra: v => v.querySelectorAll('#rmtl2 [data-d]').forEach(b => (b.onclick = () => { setRmPlan(st.s, rm, +b.dataset.d); st.save(); again(); })),
-    onStart: () => startDay(ctx, rm, again),
+    onStart: () => startRmDay(ctx, rm, again),
     onShift: d => { P.start = d; st.save(); again(); } });
 }

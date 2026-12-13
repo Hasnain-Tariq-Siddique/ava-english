@@ -20,6 +20,7 @@ import * as rmap from './roadmap.js';
 import * as secure from './secure.js';
 import * as sched from './schedule.js';
 import * as rmplan from './rmplan.js';
+import * as path from './path.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
 
@@ -233,17 +234,14 @@ function onboarding(step = 0) {
     $view.querySelectorAll('#fl button').forEach(b => (b.onclick = () => { $('fd').value = b.dataset.v; $view.querySelectorAll('#fl button').forEach(x => x.classList.toggle('on', x === b)); }));
     $('n').onclick = () => { program.setGoal(ctx, aim); program.setField(ctx, $('fd').value); onboarding(4); };
   } else if (step === 4) {
-    let pace = p.pace || 'standard', len = p.planWeeks ?? 12;
-    $view.innerHTML = `${dots(4)}${backBtn()}<h1>Make your own plan</h1><p class="lead">Slow or fast, you decide. Change it any time; your progress stays.</p>
+    let pace = p.pace || 'standard';
+    $view.innerHTML = `${dots(4)}${backBtn()}<h1>Your daily time</h1><p class="lead">Slow or fast, you decide. Change it any time; your progress stays.</p>
       <label>Time each day</label><div class="list" id="pc">${Object.entries(program.PACES).map(([k, x]) => `<button class="li ${pace === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span></button>`).join('')}</div>
-      <label>Plan length</label><div class="chips" id="ln">${program.LENGTHS.map(x => `<button data-v="${x.w}" class="${len === x.w ? 'on' : ''}">${x.w ? '📅' : '♾'} ${esc(x.title)}</button>`).join('')}</div>
-      <p class="muted small">It's a target, not a wall, when you reach it you can keep going.</p>
+      <p class="muted small">Next, on Home, you choose your goal and a timeline. Ava then makes a plan for every day.</p>
       <div class="foot"><button class="btn primary big" id="n">Continue</button></div>`;
     bindBack(3);
     $view.querySelectorAll('#pc [data-v]').forEach(b => (b.onclick = () => { pace = b.dataset.v; $view.querySelectorAll('#pc [data-v]').forEach(x => x.classList.toggle('sel', x === b)); }));
-    $view.querySelectorAll('#ln button').forEach(b => (b.onclick = () => { len = +b.dataset.v; $view.querySelectorAll('#ln button').forEach(x => x.classList.toggle('on', x === b)); }));
-    $('n').onclick = () => { program.setPace(ctx, pace); sched.startPlan(store.s, len); store.save();
-      sched.scheduleView(ctx, { back: () => onboarding(4), next: () => onboarding(MOCK || S().apiKey ? 6 : 5), nextLabel: 'Looks good. Continue' }); };
+    $('n').onclick = () => { program.setPace(ctx, pace); store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
   } else if (step === 5) {
     $view.innerHTML = `${dots(5)}${backBtn()}<h1>One-time setup</h1>
       <p class="lead">Ava's smart replies run on Groq, a free service. Make a free key once. It takes about 2 minutes and needs no card.</p>
@@ -344,14 +342,14 @@ function home() {
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
       <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
     ${banners}
-    ${sc ? program.planDoneCard(ctx) + program.candoCard(ctx) : ''}
-    ${en && !store.s.assessments.some(a => a.kind === 'placement') ? `<section class="card aicard" id="lccard"><div class="eyebrow">Start here</div><h2 class="h2">Find your level and where to start</h2><p class="muted small">Tell Ava your goal and take a 12 minute level check. Ava recommends your start level and your first steps.</p><button class="btn primary" id="lcgo">Start the level check</button></section>` : ''}
-    ${hero}${quick}${en ? listen.homeCard(ctx) : ''}${course}${topic}
+    ${sc && path.currentPath(store.s)?.id === 'daily' ? program.planDoneCard(ctx) + program.candoCard(ctx) : ''}
+    ${en ? path.homeCard(ctx) : hero}${quick}${en ? listen.homeCard(ctx) : ''}${topic}
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🕘</span><span class="grow"><b>Continue ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>`;
   bindUpdate($view);
   const $ = id => document.getElementById(id);
-  if (sc) {
+  if (en) path.bindHomeCard(ctx);
+  if (sc && $('go')) {
     program.bindSession(ctx, $view, sc);
     if ($('sched')) $('sched').onclick = () => sched.scheduleView(ctx, { back: () => go('home') });
     program.bindCando(ctx, $view, () => go('home'));
@@ -360,8 +358,10 @@ function home() {
   $('lang').onclick = () => langs.langPicker(ctx, () => { syncVoiceLang(); go('home'); });
   if ($('addkey')) $('addkey').onclick = () => onboarding(5);
   const back = () => go('home');
-  $('plango').onclick = () => (cur < n ? rmap.stageView(ctx, rm, cur, () => rmap.roadmapView(ctx, rm, back)) : go('practice'));
-  $('plans').onclick = () => go('practice');
+  if ($('plango')) $('plango').onclick = () => (cur < n ? rmap.stageView(ctx, rm, cur, () => rmap.roadmapView(ctx, rm, back)) : go('practice'));
+  if ($('plans')) $('plans').onclick = () => go('practice');
+  if ($('cando')) program.bindCando(ctx, $view, () => go('home'));
+  if ($('plandone')) program.bindPlanDone(ctx, $view, () => go('home'));
   if ($('remcard')) {
     $('remyes').onclick = async () => {
       p.remAsked = true; S().reminder = true; S().reminderTime = S().reminderTime || '20:00'; store.save();

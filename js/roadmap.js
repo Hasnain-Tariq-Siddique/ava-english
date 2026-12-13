@@ -61,12 +61,14 @@ export const BUILT_IN = [...Object.keys(STATIC), ...Object.keys(TRACKED)];
 // a job roadmap from the job title, goal and experience (made by the AI once, then kept on the phone)
 export function jobPlanId(field, goal, exp) { return `job2|${String(field).toLowerCase()}|${goal}|${exp}`; }
 export async function makeJobRoadmap(api, { field, goal = 'interview', exp = 'mid', level, lang = 'English', model }) {
-  const g = GOALS.find(x => x.id === goal) || GOALS[0], x = EXPS.find(e => e.id === exp) || EXPS[1];
+  const g = GOALS.find(x => x.id === goal) || GOALS.find(x => x.id === 'interview'), x = EXPS.find(e => e.id === exp) || EXPS[1];
   const base = { id: jobPlanId(field, goal, exp), title: `${g.title} for ${field}`, icon: g.icon, job: { field, goal, exp } };
   const pack = packPlan(field, goal);
   if (pack) return { ...base, ...pack };          // a full built-in plan: works at once, even without a key
-  if (!api) throw new Error('This needs your free key. Add it in Me.');
-  const shape = goal === 'interview'
+  if (!api) { if (goal === 'role') return { ...base, ...roleFallback(field) }; throw new Error('This needs your free key. Add it in Me.'); }
+  const shape = goal === 'role'
+    ? 'Make 10 to 12 steps in this order and make every step specific to this exact job and its real daily work: introduce yourself and your role; explain what your team does and your daily work; the key words of this field explained simply to non experts; then 4 to 6 steps for the most important real work situations of this exact job (for example for a cloud security engineer: an incident call, explaining a security risk to a manager, a security review with developers, an audit or compliance talk); stand ups meetings and status updates; clients or stakeholders and difficult conversations; then an interview for this role; end with a full realistic workday practice.'
+    : goal === 'interview'
     ? 'Use this order and adapt every step to the job: introduce yourself; your experience projects and results; then 4 to 6 separate knowledge steps, each covering one real area of knowledge or skill this job is tested on in interviews, with real technical or role questions; behaviour questions with the STAR method; difficult situations and problem solving; salary and your questions with a full mock interview.'
     : 'Go from the easiest and most common situations of this goal to the hardest ones, ending with a full realistic practice.';
   const j = await api.chatJson([
@@ -83,6 +85,23 @@ export async function makeJobRoadmap(api, { field, goal = 'interview', exp = 'mi
 }
 
 // more questions for one step, as many as the learner wants (kept on the phone)
+// Professional English for any job without a key: the same structure with the job's name in every question
+export function roleFallback(field) {
+  const f = field;
+  const S = (title, goal, qs) => ({ title, goal, topics: qs.map(([t, q]) => ({ title: t, q })) });
+  const stages = [
+    S('Introduce yourself and your role', `Say who you are and what you do as a ${f} in one clear minute.`, [['Who you are', `Introduce yourself as a ${f}. What do you do and where?`], ['Your path', `How did you become a ${f}?`], ['What you like', `What do you enjoy most about working as a ${f}?`]]),
+    S('Your daily work', `Describe a normal working day as a ${f}.`, [['A normal day', `Walk me through a normal working day for you as a ${f}.`], ['Your tools', 'Which tools or systems do you use every day, and what for?'], ['Your team', 'Who do you work with, and how do you work together?']]),
+    S('Explain your field simply', `Explain the main ideas of ${f} work to someone who is not an expert.`, [['The main idea', `Explain to a friend what a ${f} actually does.`], ['A key word', 'Choose one important word or idea from your field and explain it simply with an example.'], ['Why it matters', 'Why does your work matter to the company and its customers?']]),
+    S('Stand ups and updates', 'Give a short clear update: done, doing next, blockers.', [['Daily stand up', 'Give your stand up update: what you did yesterday, what you do today, any blockers.'], ['Weekly update', 'Tell your manager what you finished this week and what is next.'], ['A delay', 'A task is late. Explain why and when it will be done.']]),
+    S('Problems and incidents', 'Report a problem, its impact and the next steps calmly.', [['Something broke', `Something important went wrong in your work as a ${f}. Report what happened.`], ['Impact and fix', 'Explain who is affected, how serious it is, and what you are doing to fix it.'], ['After the problem', 'Explain what caused the problem and how to stop it happening again.']]),
+    S('Meetings and ideas', 'Share an idea, agree and disagree politely in a meeting.', [['Share an idea', 'In a team meeting, suggest a better way to do part of your work.'], ['Disagree politely', 'A colleague suggests a plan you think is risky. Disagree politely and give a reason.'], ['Ask good questions', 'In a meeting about a new project, ask three useful questions.']]),
+    S('Clients and stakeholders', 'Talk clearly with clients, managers and other teams.', [['Explain to a manager', 'Explain a technical choice to a manager who cares about time and cost.'], ['An unhappy client', 'A client is unhappy with your work. Listen, calm them and agree next steps.'], ['Say no politely', 'Someone asks for something you cannot do this week. Say no and offer another option.']]),
+    S('Interview for this role', `Answer common interview questions for a ${f} job with real examples.`, [['Tell me about yourself', `Tell me about yourself and why you want this ${f} role.`], ['A hard project', 'Tell me about a difficult project or problem and how you solved it.'], ['Your strengths', `What makes you a strong ${f}? Give an example.`]]),
+    S('A full workday', `Handle a full realistic workday as a ${f} in English.`, [['Morning', 'Start your day: greet the team, give your update and plan your day.'], ['Midday', 'A problem comes up. Ask for help and explain it clearly.'], ['End of day', 'Write a short spoken summary of your day for your manager.']]),
+  ];
+  return { intro: `Professional English for ${f}: from introducing your role to a full workday, step by step.`, stages: stages.map((s, i) => ({ id: 's' + i, ...s })) };
+}
 export function stageTopics(st, rm, stage) { return [...stage.topics, ...((st.s.rmExtra || {})[rm.id + '|' + stage.id] || [])]; }
 export async function moreTopics(api, st, rm, stage, { level, lang = 'English', model } = {}) {
   const have = stageTopics(st, rm, stage);

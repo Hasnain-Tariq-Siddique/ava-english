@@ -10,6 +10,9 @@ const $ = id => document.getElementById(id);
 const BATCH = 20, MAX_KEYS = 8, MAX_ITEMS = 1000;
 
 export const GOALS = [
+  { id: 'role', icon: '🧑‍💼', title: 'Professional English',
+    focus: 'the whole job in English: introducing yourself and your role, explaining your work and technical ideas simply, stand ups and updates, problems and incidents, meetings, clients or stakeholders, disagreeing politely, and interviews for this role',
+    role: (f, x) => `a colleague, manager or client who works with the learner as a ${f} (${x}). Talk about real work in this job, use its real words, and ask the learner to explain things clearly.` },
   { id: 'interview', icon: '💼', title: 'Job interview',
     focus: 'interview questions for this role: about yourself, experience, technical and role skills, situations and behaviour, salary, questions to the employer',
     role: (f, x) => `an experienced interviewer hiring for a ${f} role (${x}). Ask realistic interview questions one at a time, react to the answers, ask for real examples, numbers and reasons like a real interviewer.` },
@@ -31,7 +34,7 @@ export const EXPS = [
   { id: 'mid', title: 'Some experience', text: 'a person with a few years of experience' },
   { id: 'senior', title: 'Senior', text: 'a senior and experienced person' },
 ];
-const goalOf = id => GOALS.find(g => g.id === id) || GOALS[0];
+const goalOf = id => GOALS.find(g => g.id === id) || GOALS.find(g => g.id === 'interview');
 const expOf = id => EXPS.find(e => e.id === id) || EXPS[1];
 
 export function cacheKey(field, goal, exp, lang) { return [field.toLowerCase(), goal, exp, lang].join('|'); }

@@ -568,3 +568,11 @@ ul.tick li::before { content: ''; position: absolute; left: 4px; top: 12px; widt
 .schitems { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
 .schitems span { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--soft, #eef2fa); color: var(--muted, #556); }
 .schday .grow > b { font-size: 15px; line-height: 1.35; font-weight: 650; }
+
+/* your path in 3 steps */
+.prow { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line, #e3e7f0); }
+.prow:first-of-type { border-top: 0; }
+.prow .grow { display: flex; flex-direction: column; gap: 2px; }
+.pstep { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--brand, #1f5fcf); color: #fff; }
+.prow.done .pstep, .pstep.ok { background: #1e8e5a; }
+.prow.done b { color: var(--muted, #667); }

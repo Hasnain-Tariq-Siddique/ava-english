@@ -12,6 +12,8 @@ import { importApplication } from './interview.js';
 import { listenView } from './listen.js';
 import * as lc from './levelcheck.js';
 import { startPlan, scheduleView } from './schedule.js';
+import * as path from './path.js';
+import { rmDaysView } from './rmplan.js';
 import { levelView } from './levels.js';
 import { isBeginner, opens } from './easy.js';
 
@@ -89,7 +91,11 @@ export function hub(ctx) {
   const locked = [...Object.values(DRILLS).filter(d => !opens(st, d.min || 'A1')).map(d => d.title), ...(opens(st, 'B1') ? [] : ['Benchmark', 'IELTS'])];
   const cats = CATEGORIES.filter(c => en || !c.en);
   view(ctx, `<h1>Practice</h1><p class="lead">What do you want to practise${en ? '' : ` in ${esc(L.name)}`}?</p>
-    <div class="quick cats">${cats.map(c => qa('cat_' + c.id, c.icon, c.id === 'job' && f ? f : c.title, c.sub)).join('')}</div>
+    ${en ? (() => { const S = path.setupState(st), P = S.path && path.pathOf(S.path.id);
+      return `<section class="card aicard"><div class="eyebrow">Your path</div><h2 class="h2">${P ? esc(S.rm ? S.rm.title : P.title) : 'Choose your goal'}</h2>
+        <p class="muted small">${P ? 'Your main plan. Everything below is extra practice.' : 'Pick what you need English for and Ava makes your day by day plan.'}</p>
+        <div class="btnrow">${P ? '<button class="btn primary" id="mypath">Open my plan</button>' : ''}<button class="btn" id="chpath">${P ? 'Change goal' : 'Choose my goal'}</button></div></section>`; })() : ''}
+    ${GROUPS.map(([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(Boolean); return cs.length ? `<div class="sect">${g}</div><div class="quick cats">${cs.map(c => qa('cat_' + c.id, c.icon, c.id === 'job' && f ? `Questions for ${f}` : c.id === 'role' && f ? `English for ${f}` : c.title, c.sub)).join('')}</div>` : ''; }).join('')}
     ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right then make your own</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Speak</div><div class="list">
       ${row('rp', '🎭', 'Role plays', 'Ready or make your own')}
@@ -113,6 +119,8 @@ export function hub(ctx) {
     : `<div class="card note"><b>Lessons and IELTS are in English only.</b><p class="muted small">In ${esc(L.name)} you can talk and play roles and get instant corrections.</p></div>`}`);
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   for (const c of cats) on('cat_' + c.id, () => c.go(ctx, () => hub(ctx)));
+  if ($('chpath')) $('chpath').onclick = () => path.choosePath(ctx, () => hub(ctx));
+  if ($('mypath')) $('mypath').onclick = () => { const S = path.setupState(st); S.rm ? (S.done ? rmDaysView(ctx, S.rm, () => hub(ctx)) : path.timelineView(ctx, S.rm, () => hub(ctx))) : scheduleView(ctx, { back: () => hub(ctx) }); };
   on('due', () => ctx.practiceCards());
   on('rp', () => roleplays(ctx));
   on('md', () => talkStart(ctx, true));
@@ -134,12 +142,16 @@ export function hub(ctx) {
 
 // what people come to practise: each category opens a step by step plan, with free practice one tap away
 const plan = (id, free, freeLabel) => (ctx, back) => rmap.roadmapView(ctx, rmap.builtIn(id), back, { free: again => free(ctx, again), freeLabel });
+const GROUPS = [['For your work', ['role', 'interview', 'job', 'business', 'present']], ['Everyday life', ['course', 'daily', 'social', 'travel', 'health']],
+  ['Grow your level', ['level', 'listen', 'exams']], ['Your own', ['mine', 'any']]];
 export const CATEGORIES = [
+  { id: 'role', icon: '🧑‍💼', title: 'English for my job', sub: 'Any job or domain. A full AI plan', go: (ctx, b) => openJobPlan(ctx, b, 'role') },
+  { id: 'course', icon: '📚', title: 'Everyday English course', sub: 'Daily lessons from your level', en: true, go: (ctx, b) => scheduleView(ctx, { back: b }) },
   { id: 'level', icon: '📈', title: 'Beginner to professional', sub: 'Your level path and level-up test', go: (ctx, b) => levelView(ctx, b) },
   { id: 'listen', icon: '🎧', title: 'Daily listening', sub: 'One English video a day with its words', go: (ctx, b) => listenView(ctx, b) },
   { id: 'daily', icon: '💬', title: 'Daily conversation', sub: 'Six steps to talk with ease', go: plan('daily', (ctx, b) => topicsView(ctx, b), 'All everyday topics') },
   { id: 'interview', icon: '💼', title: 'Job interview', sub: 'A full plan for your job', go: (ctx, b) => interviewHub(ctx, b) },
-  { id: 'job', icon: '🧑‍💼', title: 'My job', sub: 'Plans and endless topics for your work', go: (ctx, b) => fieldHub(ctx, b) },
+  { id: 'job', icon: '🧑‍💼', title: 'Questions for my job', sub: 'Endless practice questions and words for your work', go: (ctx, b) => fieldHub(ctx, b) },
   { id: 'business', icon: '🤝', title: 'Business and sales', sub: 'From small talk to closing', go: plan('business', (ctx, b) => workTalk(ctx, b), 'All work situations') },
   { id: 'present', icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', go: plan('present', (ctx, b) => trackView(ctx, track('present'), b), 'All presentation role plays') },
   { id: 'exams', icon: '🎓', title: 'Exams and study', sub: 'IELTS and university viva', en: true, go: plan('exams', (ctx, b) => examsView(ctx, b), 'Full IELTS tests and level test') },
@@ -654,7 +666,7 @@ export async function placement(ctx) {
   const home = () => ctx.go('home');
   const open = a => ({ course: home, talk: () => ctx.go('talk'), mistakes: () => ctx.go('practice'), level: () => levelView(ctx, home), listen: () => listenView(ctx, home),
     interview: () => openJobPlan(ctx, home, 'interview'), jdcv: () => importApplication(ctx, home, rm => rmap.roadmapView(ctx, rm, home)), work: () => workTalk(ctx, home) }[a] || home)();
-  lc.recommendationView(ctx, { levels, measured, rec, onStart: apply, go: open, showPlan: () => scheduleView(ctx, { next: () => open(rec.steps[0].action), nextLabel: `Begin with ${rec.steps[0].title}` }) });
+  lc.recommendationView(ctx, { levels, measured, rec, onStart: apply, go: open, showPlan: () => path.makePlan(ctx, path.PATH_FOR_SITUATION[sit2.goal] || 'daily', { weeks: st.s.profile.planWeeks || 8, back: home }) });
 }
 
 // ---------------------------------------------------------------- IELTS speaking mock

@@ -454,3 +454,25 @@ test('every roadmap gets a day by day plan: steps spread over the timeline, done
   assert.equal(S.days[6].status, 'today'); assert.ok(S.missed >= 5);
   assert.ok(rp.rmPlanCard(st, rm).includes('Day 2'));
 });
+
+test('one path: any job gets a professional English plan without a key; setup steps and today', async () => {
+  const rmap = await import('../js/roadmap.js');
+  const rm = await rmap.makeJobRoadmap(null, { field: 'Cloud Security Engineer', goal: 'role', exp: 'mid', level: 'B1' });
+  assert.ok(rm.stages.length >= 8 && rm.title.includes('Cloud Security Engineer'));
+  assert.ok(rm.stages.every(s => s.topics.length >= 3));
+  assert.ok(JSON.stringify(rm).includes('as a Cloud Security Engineer'));
+  await assert.rejects(rmap.makeJobRoadmap(null, { field: 'Florist', goal: 'interview' }), /key/);   // interview plans for new fields still need the AI
+  const path = await import('../js/path.js');
+  const { defaultState, Store } = await import('../js/store.js');
+  const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+  const st = new Store(mem); st.s = defaultState();
+  let S = path.setupState(st); assert.ok(!S.level && !S.goal && !S.plan && !S.done);
+  rmap.saveRoadmap(st, rm); st.s.path = { id: 'role', plan: rm.id };
+  S = path.setupState(st); assert.ok(S.goal && !S.plan && S.rm.id === rm.id);
+  const rp = await import('../js/rmplan.js'); rp.setRmPlan(st.s, rm, 30);
+  assert.ok(path.setupState(st).done);
+  // older learners: the path comes from the plan they used
+  const st2 = new Store(mem); st2.s = defaultState(); st2.s.rmActive = 'business';
+  assert.deepEqual(path.currentPath(st2.s), { id: 'business', plan: 'business' });
+  assert.equal(path.PATH_FOR_SITUATION.work, 'role');
+});
