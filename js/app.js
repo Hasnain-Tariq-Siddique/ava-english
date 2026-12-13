@@ -18,6 +18,7 @@ import * as listen from './listen.js';
 import { packPlan } from './rolepacks.js';
 import * as rmap from './roadmap.js';
 import * as secure from './secure.js';
+import * as sched from './schedule.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
 
@@ -240,7 +241,8 @@ function onboarding(step = 0) {
     bindBack(3);
     $view.querySelectorAll('#pc [data-v]').forEach(b => (b.onclick = () => { pace = b.dataset.v; $view.querySelectorAll('#pc [data-v]').forEach(x => x.classList.toggle('sel', x === b)); }));
     $view.querySelectorAll('#ln button').forEach(b => (b.onclick = () => { len = +b.dataset.v; $view.querySelectorAll('#ln button').forEach(x => x.classList.toggle('on', x === b)); }));
-    $('n').onclick = () => { program.setPace(ctx, pace); p.planWeeks = len; store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
+    $('n').onclick = () => { program.setPace(ctx, pace); sched.startPlan(store.s, len); store.save();
+      sched.scheduleView(ctx, { back: () => onboarding(4), next: () => onboarding(MOCK || S().apiKey ? 6 : 5), nextLabel: 'Looks good. Continue' }); };
   } else if (step === 5) {
     $view.innerHTML = `${dots(5)}${backBtn()}<h1>One-time setup</h1>
       <p class="lead">Ava's smart replies run on Groq, a free service. Make a free key once. It takes about 2 minutes and needs no card.</p>
@@ -324,13 +326,15 @@ function home() {
   const qb = (id, icon, label) => `<button class="qbtn" id="${id}"><span class="qi">${icon}</span><span>${label}</span></button>`;
   const quick = `<div class="qrow">${qb('free', '🎙', 'Talk now')}${qb('rnd', '🎲', 'Random topic')}${qb('rev', '🔁', due ? `Mistakes ${due}` : 'Mistakes')}${qb('job', '💼', 'My job')}</div>`;
   // 3 the daily course (English): compact, steps on demand
+  const plan = sc ? sched.buildSchedule({ ...ctx.DATA, drills: more.DRILLS }, store.s) : null, pday = plan?.days.find(d => d.next);
   const course = !sc ? '' : `<section class="card course">
       <div class="row"><div class="grow"><div class="eyebrow">Daily course</div><b>Week ${sc.t.week.week} day ${((sc.t.n - 1) % 7) + 1}: ${esc(sc.t.week.title)}</b>
         <span class="muted small">${sc.t.complete ? 'Done for today' : `Next: ${esc(sc.next.title)}`}</span></div>
         <div class="ring-s" style="--p:${Math.round((sc.t.done / sc.t.steps.length) * 100)}"><span>${sc.t.done} of ${sc.t.steps.length}</span></div></div>
       <button class="btn soft" id="go">${sc.t.complete ? 'Free talk with Ava' : sc.t.done ? 'Continue the course' : 'Start the course'}</button>
       <details class="steps-d"><summary class="muted small">Today's steps</summary><div class="steps">${sc.t.steps.map((x, i) => `<button class="step ${x.done ? 'done' : ''}" data-step="${i}"><span class="sic">${x.done ? '<span class="tickc">✓</span>' : x.icon}</span><span class="grow"><b>${esc(x.title)}</b></span><span class="min">${x.min} min</span></button>`).join('')}</div></details>
-      ${sc.t.complete ? `<button class="btn ghost" id="nextday">Start day ${sc.t.n + 1} now</button>` : ''}</section>`;
+      ${sc.t.complete ? `<button class="btn ghost" id="nextday">Start day ${sc.t.n + 1} now</button>` : ''}
+      <button class="li solo" id="sched" style="margin-top:10px"><span class="grow"><b>Day by day plan</b><span class="muted small">${pday ? `Day ${pday.i} of ${plan.total}.` : `${plan.total} days.`} ${plan.done} done${plan.missed ? `. ${plan.missed} missed` : ''}</span></span><span class="chev">›</span></button></section>`;
   const topic = `<section class="card topicmini"><div class="eyebrow">Topic of the day</div><div class="row"><div class="grow"><b>${esc(tod.title)}</b><span class="muted small">${esc(tod.q)}</span></div>
       <button class="btn small primary" id="talkt">Talk</button></div></section>`;
   const banners = `${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card remask" id="remcard"><div class="row"><span class="qi">🔔</span><b class="grow">Remind me to practise every day</b></div><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}`;
@@ -348,6 +352,7 @@ function home() {
   const $ = id => document.getElementById(id);
   if (sc) {
     program.bindSession(ctx, $view, sc);
+    if ($('sched')) $('sched').onclick = () => sched.scheduleView(ctx, { back: () => go('home') });
     program.bindCando(ctx, $view, () => go('home'));
     program.bindPlanDone(ctx, $view, () => go('home'));
   }
@@ -453,7 +458,7 @@ async function talk(opts = {}) {
   const scen = opts.scenario || rec?.sc || null;
   let topic = opts.topic || rec?.topic || null;
   const mode = opts.mode || rec?.mode || S().mode || 'partner';
-  const fixMode = S().fixMode || 'speak';
+  const fixMode = S().fixMode || 'repeat';   // repeat: say each correction right 3 times before the next question
   $view.innerHTML = `<div class="call" id="callv">
     <div class="topbar"><button class="chip" id="chip" aria-label="What this talk is about"></button><span class="grow"></span>
       <span class="calltime" id="ct">00:00</span>
@@ -475,6 +480,7 @@ async function talk(opts = {}) {
   const $ = id => document.getElementById(id);
   const feed = $('feed'), orb = $('orb'), st = $('st'), hint = $('hint'), capAva = $('capAva'), capMe = $('capMe'), capFix = $('capFix'), sheet = $('sheet');
   let state = 'idle', paused = false, abort = null, alive = true, showLog = false, memoryDone = false;
+  let drill = null;   // a correction being practised: { target, req, ok, tries, reply, ava }
   const session = {
     id: rec?.id || 's' + Date.now().toString(36), startedAt: rec?.at || new Date().toISOString(), t0: Date.now(),
     speakS: rec ? (rec.speakS ?? (+rec.minutes || 0) * 60) : 0, answers: rec?.answers || 0, mistakes: rec?.mistakes || 0,
@@ -585,7 +591,52 @@ async function talk(opts = {}) {
     if (!voice.busy || !voice.synth) listen();
   }
 
+  // ---- repeat the correction: right 3 times, then Ava asks her next question
+  const NEED = 3;
+  const drillCard = msg => {
+    const c = card(`<div class="eyebrow">Say it right ${NEED} times</div><div class="big" style="margin:6px 0">${esc(drill.target)}</div>
+      <div class="reps">${Array.from({ length: NEED }, (_, i) => `<i class="${i < drill.ok ? 'on' : ''}"></i>`).join('')}<span class="muted small">${drill.ok} of ${NEED}</span></div>
+      ${msg ? `<p class="small" style="margin:8px 0 0">${msg}</p>` : ''}
+      <div class="btnrow" style="margin-top:10px"><button class="btn" id="dhear">Hear it</button><button class="btn ghost" id="dskip">Skip this one</button></div>`);
+    c.querySelector('.x').onclick = () => { sheet.hidden = true; };
+    c.querySelector('#dhear').onclick = () => { voice.stop(); mic?.mute(); setState('speaking'); voice.say(drill.target); };
+    c.querySelector('#dskip').onclick = () => finishDrill(false);
+  };
+  const avaSays = t => { const d = bubble('ava', t); d.classList.add('coach'); setState('speaking'); voice.say(t); };
+  function startDrill(m, ava) {
+    drill = { target: stripFillers(m.corrected || m.correct), req: fixWords(m.original, m.correct), ok: 0, tries: 0, ava, reply: null, queued: [] };
+    session.drills = (session.drills || 0) + 1;
+    drillCard('');
+    avaSays(en ? `Let us fix that. Say it like this: ${drill.target}` : drill.target);
+  }
+  function finishDrill(done) {
+    const d = drill; drill = null; sheet.hidden = true; capFix.hidden = true;
+    if (done) feat.addXp(ctx, 5, 'answer');
+    voice.stop();
+    if (done) { const t = en ? 'Perfect. You said it right three times.' : 'OK'; bubble('ava', t).classList.add('coach'); voice.say(t); }
+    // now Ava's reply, held back during the practice
+    if (d.ava && d.reply != null) { feed.appendChild(d.ava); setAva(d.ava, d.reply); scroll(); d.queued.forEach(sayAva); setState('speaking'); }
+    else listen();
+  }
+  function drillAnswer(text) {
+    sheet.hidden = true;
+    bubble('me', text); session.lines.push({ who: 'me', text });
+    const r = repeatMatches(drill.target, text, drill.req);
+    if (r.ok) {
+      drill.ok++;
+      if (drill.ok >= NEED) return finishDrill(true);
+      drillCard('<span class="good">Correct.</span> Say it again.');
+      avaSays(en ? (drill.ok === 1 ? 'Good. Say it again.' : 'Great. One more time.') : drill.target);
+    } else {
+      drill.tries++;
+      const need = drill.req.filter(w => !normWords(text).includes(w));
+      drillCard(`<span class="bad">Not yet.</span> ${need.length ? `Say <b>${esc(need.join(' '))}</b>. ` : ''}I heard: ${esc(text)}`);
+      avaSays(en ? `Almost. Listen and try again. ${drill.target}` : drill.target);
+    }
+  }
+
   async function respond(text, speechMs, words) {
+    if (drill) return drillAnswer(text);
     setState('thinking');
     sheet.hidden = true;
     const me = bubble('me', text);
@@ -616,17 +667,20 @@ async function talk(opts = {}) {
       me.after(fx); scroll();
       capFix.innerHTML = `<span class="fixlbl">Say it like this</span><b>${esc(best)}</b><span class="why">${why}</span>`; capFix.dataset.say = best; capFix.hidden = false;
       if (!fixSpoken && fixMode === 'speak') { fixSpoken = true; voice.say(en ? `Better: ${best}` : best, true); }
-    }).catch(() => {});
+      return r;
+    }).catch(() => null);
     // 2) the reply, streamed and spoken sentence by sentence
     const ava = bubble('ava', '');
-    let buf = '', queued = [], released = false;
-    const release = () => { if (released) return; released = true; fixSpoken = true; queued.forEach(sayAva); queued = []; };
-    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, 1000))]).then(release);
+    let buf = '', queued = [], released = false, held = null, shown = '';
+    const release = () => { if (released) return; released = true; fixSpoken = true; setAva(ava, shown); queued.forEach(sayAva); queued = []; };
+    // repeat mode waits a little longer for the check, so a mistake is practised before the next question
+    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, fixMode === 'repeat' ? 6000 : 1000))])
+      .then(r => { if (fixMode === 'repeat' && r?.mistakes?.length && alive) held = r.mistakes[0]; else release(); });
     voice.onStart = () => alive && setState('speaking');
     try {
       const full = await a.chatStream(msgs, { temperature: 0.8, maxTokens: 400, signal: abort.signal,
         onDelta: (d, all) => {
-          setAva(ava, all); scroll(); buf += d;
+          shown = all; if (released) setAva(ava, all); scroll(); buf += d;
           const [done, rest] = splitSentences(buf); buf = rest;
           for (const s of done) released ? sayAva(s) : queued.push(s);
         } });
@@ -640,12 +694,16 @@ async function talk(opts = {}) {
         cleanup?.(); cleanup = null; return offline.offlineTalk(ctx, { topic });
       }
       if (e.name !== 'AbortError') {
-        setAva(ava, 'Sorry, I could not answer that. Please say it again.');
+        shown = 'Sorry, I could not answer that. Please say it again.'; setAva(ava, shown);
         fail(e, () => respond(text, 0, null));
       }
     }
     await gate;
     persist();   // saved after every answer
+    if (held && !released) {   // practise the correction first; Ava's reply waits
+      ava.remove(); startDrill(held, ava); drill.reply = shown; drill.queued = queued; return;
+    }
+    if (!released) release();
     if (!voice.busy) listen();
     else if (S().headphones && mic) setTimeout(() => alive && mic.listen(), 300);  // voice barge-in only with headphones
   }
@@ -657,7 +715,7 @@ async function talk(opts = {}) {
     if (voice.busy) voice.stop();
     setState('thinking', 'Writing down…', '');
     try {
-      const t = await api().transcribe(r.audio, { ...sttOpts, prompt: (speakable(lastQuestion()).slice(-220) + (en ? ' ' + STT_PROMPT : '')).trim() || undefined });   // Ava's question helps it hear the answer
+      const t = await api().transcribe(r.audio, { ...sttOpts, prompt: drill ? (en ? STT_PROMPT : undefined) : (speakable(lastQuestion()).slice(-220) + (en ? ' ' + STT_PROMPT : '')).trim() || undefined });   // Ava's question helps it hear the answer
       if (!t.text || t.noSpeech || normWords(t.text).length === 0) { hint.textContent = ''; toast('I didn\'t catch that, say it again'); return listen(); }
       await respond(t.text, r.speechMs, t.words);
     } catch (e) { fail(e); listen(); }
@@ -944,6 +1002,7 @@ function progress() {
     <div id="more"></div>`;
   document.getElementById('lvopen')?.addEventListener('click', () => levels.levelView(ctx, () => go('progress')));
   document.getElementById('roadmap')?.addEventListener('click', () => program.roadmap(ctx, () => go('progress')));
+  document.getElementById('schedp')?.addEventListener('click', () => sched.scheduleView(ctx, { back: () => go('progress') }));
   more.progressExtra(ctx, document.getElementById('more'));
   const extra = document.getElementById('more');
   extra.insertAdjacentHTML('beforeend', feat.badgesCard(ctx) + feat.historyCard(ctx));
@@ -982,7 +1041,7 @@ function settings() {
     <div class="sect">Coaching</div>
     <div class="card form"><label>Look</label>${seg('theme', s.theme || 'light', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Phone']])}
       <label>Beginner help</label>${seg('ezm', s.showAll ? 'off' : 'on', [['on', 'On', 'Fewer choices'], ['off', 'Off', 'Show everything']])}
-      <label>Corrections while talking</label>${seg('fixm', s.fixMode || 'speak', [['speak', 'Say and show', 'Ava says it'], ['show', 'Show only', 'No voice']])}</div>
+      <label>Corrections while talking</label>${seg('fixm', s.fixMode || 'repeat', [['repeat', 'Repeat 3 times', 'Practise each fix'], ['speak', 'Say and show', 'Ava says it'], ['show', 'Show only', 'No voice']])}</div>
     ${isNative ? `<div class="sect">Daily reminder</div><div class="card form">
       <label class="switch" style="margin-top:0"><span class="grow">Remind me to practise<small>One notification a day</small></span><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}><i></i></label>
       <label for="remt">Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}">
@@ -1027,7 +1086,7 @@ function settings() {
     $('sgoal').onclick = () => P.goalPicker(ctx, () => go('settings'));
     $('sfield').onclick = () => P.fieldPicker(ctx, () => go('settings'));
     $('space').onclick = () => P.pacePicker(ctx, () => go('settings'));
-    $('slen').onclick = () => P.lengthPicker(ctx, () => go('settings'));
+    $('slen').onclick = () => P.lengthPicker(ctx, () => go('settings'), () => sched.scheduleView(ctx, { back: () => go('settings') }));
     $('sroad').onclick = () => P.roadmap(ctx, () => go('settings'));
   }
   $view.querySelectorAll('#theme button').forEach(b => (b.onclick = () => {

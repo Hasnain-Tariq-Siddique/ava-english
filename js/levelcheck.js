@@ -91,16 +91,22 @@ export function situationView(ctx) {
   });
 }
 
-export function recommendationView(ctx, { levels, measured, rec, onStart, go }) {
+export const TIMELINES = [[4, '1 month'], [8, '2 months'], [12, '3 months'], [16, '4 months']];
+export const nearestTimeline = w => TIMELINES.reduce((b, t) => (Math.abs(t[0] - w) < Math.abs(b[0] - w) ? t : b))[0];
+export function recommendationView(ctx, { levels, measured, rec, onStart, go, showPlan }) {
+  let weeks = nearestTimeline(rec.weeks || 12);
   view(ctx, `<div class="eyebrow">Level check  Your result</div>
     <div class="row"><span class="lvbig">${rec.start}</span><div class="grow"><h1 style="margin:0">Start at ${rec.start}</h1><p class="muted small" style="margin:2px 0 0">Your test showed ${measured}. Goal level ${rec.target}</p></div></div>
     <section class="card hero2card"><div class="eyebrow">${rec.ai ? 'Ava recommends' : 'Recommended for you'}</div><p style="margin:6px 0 10px">${esc(rec.why)}</p>
       <div class="tiles3"><div><b>${rec.target}</b><span>Goal level</span></div><div><b>${rec.weeks}</b><span>Weeks about</span></div><div><b>${rec.minutes}</b><span>Minutes a day</span></div></div></section>
     <div class="card"><div class="lbl2" style="margin-top:0">Your test</div><div class="kvlist">${Object.entries(levels).map(([k, v]) => `<div class="kvrow"><span class="grow">${esc(k)}</span><b>${esc(v || 'Not tested')}</b></div>`).join('')}</div>
       ${rec.focus.length ? `<div class="lbl2">Work on first</div><ul class="tick">${rec.focus.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</div>
+    <div class="sect">Choose your timeline</div><p class="muted small" style="margin-top:-4px">Ava suggests about ${rec.weeks} weeks. Pick what fits your life. You get a plan for every day of it.</p>
+    <div class="chips" id="tl">${TIMELINES.map(([w, l]) => `<button data-w="${w}" class="${w === weeks ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="sect">Your first steps</div><div class="list">${rec.steps.map((s, i) => `<button class="li" data-s="${i}"><span class="ic stepn">${i + 1}</span><span class="grow"><b>${esc(s.title)}</b>${s.why ? `<span class="muted small">${esc(s.why)}</span>` : ''}</span><span class="chev">›</span></button>`).join('')}</div>
-    <button class="btn primary big" id="start" style="margin-top:16px">Start at ${rec.start} with step 1</button>
+    <button class="btn primary big" id="start" style="margin-top:16px">Start at ${rec.start} and see my plan</button>
     <p class="muted small center">A practice estimate, not an official certificate. You can change your level any time in Me.</p>`);
-  $('start').onclick = () => { onStart(); go(rec.steps[0].action); };
-  ctx.view.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => { onStart(); go(rec.steps[+b.dataset.s].action); }));
+  ctx.view.querySelectorAll('#tl [data-w]').forEach(b => (b.onclick = () => { weeks = +b.dataset.w; ctx.view.querySelectorAll('#tl [data-w]').forEach(x => x.classList.toggle('on', x === b)); }));
+  $('start').onclick = () => { onStart(weeks); showPlan ? showPlan() : go(rec.steps[0].action); };
+  ctx.view.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => { onStart(weeks); go(rec.steps[+b.dataset.s].action); }));
 }

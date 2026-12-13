@@ -541,3 +541,30 @@ ul.tick li::before { content: ''; position: absolute; left: 4px; top: 12px; widt
 .lockscr > .btn { margin-top: 14px; max-width: 340px; width: 100%; }
 .shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+/* day by day plan */
+.schbar { height: 8px; border-radius: 8px; background: var(--line, #e3e7f0); overflow: hidden; margin-top: 12px; }
+.schbar i { display: block; height: 100%; background: var(--brand, #1f5fcf); border-radius: 8px; }
+.badt { color: #c0392b; }
+.schnext { margin: 14px 0 10px; display: flex; flex-direction: column; gap: 2px; }
+.schweek { padding: 0; overflow: hidden; }
+.schweek > summary { display: flex; align-items: center; gap: 8px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.schweek > summary::-webkit-details-marker { display: none; }
+.schday { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line, #e3e7f0); }
+.schday .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.schdate { width: 64px; flex: none; display: flex; flex-direction: column; font-size: 13px; }
+.schdate span { color: var(--muted, #667); font-size: 12px; }
+.schday.done .schdate b, .schday.late .schdate b { color: #1e8e5a; }
+.schday.missed { background: #fff4f2; }
+.schday.isnext { box-shadow: inset 4px 0 0 var(--brand, #1f5fcf); }
+.schday .pill { flex: none; }
+[data-theme="dark"] .schday.missed { background: #3a2422; }
+
+/* repeat the correction */
+.reps { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.reps i { width: 22px; height: 8px; border-radius: 6px; background: var(--line, #e3e7f0); }
+.reps i.on { background: #1e8e5a; }
+.msg.coach { border: 1px dashed var(--brand, #1f5fcf); }
+.schitems { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.schitems span { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--soft, #eef2fa); color: var(--muted, #556); }
+.schday .grow > b { font-size: 15px; line-height: 1.35; font-weight: 650; }

@@ -37,7 +37,7 @@ export const PACES = {
 };
 
 export const LENGTHS = [
-  { w: 4, title: '1 month' }, { w: 8, title: '2 months' }, { w: 12, title: '3 months' },
+  { w: 4, title: '1 month' }, { w: 8, title: '2 months' }, { w: 12, title: '3 months' }, { w: 16, title: '4 months' },
   { w: 24, title: '6 months' }, { w: 0, title: 'No limit' },
 ];
 export function lengthTitle(w) { return (LENGTHS.find(x => x.w === w) || { title: `${w} weeks` }).title; }
@@ -349,11 +349,11 @@ export function levelPicker(ctx, onDone) {
     items: Object.entries(LEVELS).map(([k, x]) => [k, x.icon, x.title, x.sub]), cur: ctx.store.s.profile.startLevel || 'B1',
     onPick: k => { setLevel(ctx, k); ctx.toast(`Level set: ${LEVELS[k].title}`); onDone(); } });
 }
-export function lengthPicker(ctx, onDone) {
+export function lengthPicker(ctx, onDone, onPicked = onDone) {
   const pr = ctx.store.s.profile;
   picker(ctx, { title: 'How long is your plan?', sub: 'Pick a target. You can always add more.', back: onDone,
     items: LENGTHS.map(x => [String(x.w), x.w ? '📅' : '♾', x.title, x.w ? `${x.w} weeks of daily sessions` : 'Keep going as long as you like']),
-    cur: String(pr.planWeeks ?? 12), onPick: k => { pr.planWeeks = +k; pr.planAck = 0; ctx.store.save(); onDone(); } });
+    cur: String(pr.planWeeks ?? 12), onPick: k => { pr.planWeeks = +k; pr.planAck = 0; pr.planStart = today(); pr.planStartN = programDay(ctx.store.s); ctx.store.save(); onPicked(); } });   // a new timeline starts today
 }
 export function fieldPicker(ctx, onDone) {
   const cur = ctx.store.s.profile.field || '';
@@ -383,7 +383,7 @@ export function journeyCard(ctx) {
       <div class="muted small">${pi.total ? `${Math.min(pi.doneWeeks, pi.total)} of ${pi.total} weeks done` : `${pi.doneWeeks} weeks done · no limit`} · ${Math.max(0, prog(s).completed - (pi.start - 1) * 7)} sessions done</div></div>
       ${pi.total ? `<span class="pill">${Math.min(100, Math.round((pi.doneWeeks / pi.total) * 100))}%</span>` : '<span class="pill">♾</span>'}</div>
     <div class="weeks">${cells.map(i => `<span class="${i < k ? 'on' : i === k ? 'cur' : ''}">${i}</span>`).join('')}</div>
-    <button class="btn" id="roadmap">🗺 See the full roadmap</button></section>`;
+    <div class="btnrow"><button class="btn primary" id="schedp">Day by day plan</button><button class="btn" id="roadmap">Full roadmap</button></div></section>`;
 }
 
 export function roadmap(ctx, back) {

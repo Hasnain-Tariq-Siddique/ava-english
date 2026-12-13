@@ -399,3 +399,25 @@ test('security: PIN hash, wrong PIN waits, easy PINs refused, key never saved in
   assert.equal(st.s.profile.name, 'img src=x onerror=alert(1)Sam'); assert.ok(!('bad key' in st.s.profile) && !('n' in st.s.profile));
   assert.ok(st.s.settings.lock?.hash === L.hash);                     // a backup cannot remove the lock
 });
+
+test('day by day plan: every day has a date and a topic; done, late, missed and today are marked', async () => {
+  const { defaultState, today, addDays } = await import('../js/store.js');
+  const sched = await import('../js/schedule.js');
+  const fs = await import('node:fs');
+  const D = { program: JSON.parse(fs.readFileSync(new URL('../data/program.json', import.meta.url))), topics: [], scenarios: [] };
+  const s = defaultState(), t = today();
+  sched.startPlan(s, 8, addDays(t, -5));
+  assert.equal(s.profile.planStartN, 1);
+  s.program = { start: addDays(t, -5), completed: 2, days: { [addDays(t, -5)]: { n: 1, complete: true }, [addDays(t, -3)]: { n: 2, complete: true } }, cando: {} };
+  const S = sched.buildSchedule(D, s, t);
+  assert.equal(S.total, 56); assert.equal(S.days.length, 56);
+  assert.deepEqual(S.days.slice(0, 7).map(d => d.status), ['done', 'late', 'missed', 'missed', 'missed', 'today', 'upcoming']);
+  assert.equal(S.done, 2); assert.equal(S.missed, 3); assert.equal(S.left, 51);
+  assert.ok(S.days.every(d => d.topic && d.date && d.items.length));
+  assert.ok(S.days[2].next);                                        // the first missed day is the next session
+  const talks = S.days.slice(0, 7).filter(d => !d.topic.startsWith('Role play')).map(d => d.topic);
+  assert.equal(new Set(talks).size, talks.length);   // a different topic each day
+  for (const [w, n] of [[4, 28], [12, 84], [16, 112]]) { sched.startPlan(s, w, t); assert.equal(sched.buildSchedule(D, s, t).total, n); }
+  const lc = await import('../js/levelcheck.js');
+  assert.equal(lc.nearestTimeline(10), 8); assert.equal(lc.nearestTimeline(30), 16);
+});

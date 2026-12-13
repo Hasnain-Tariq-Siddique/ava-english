@@ -11,6 +11,7 @@ import * as rmap from './roadmap.js';
 import { importApplication } from './interview.js';
 import { listenView } from './listen.js';
 import * as lc from './levelcheck.js';
+import { startPlan, scheduleView } from './schedule.js';
 import { levelView } from './levels.js';
 import { isBeginner, opens } from './easy.js';
 
@@ -640,19 +641,20 @@ export async function placement(ctx) {
   try { rec = await lc.aiRecommend(ctx.api(), { levels, overall: measured, sit: sit2, field, model: ctx.S().checkModel || ctx.S().chatModel }); }
   catch { rec = lc.ruleRecommend({ levels, overall: measured, sit: sit2 }); }
   let applied = false;
-  const apply = () => {
+  const apply = weeks => {
     if (applied) return; applied = true;
     setLevel(ctx, rec.start);
     const p = st.s.profile, G = { job: 'job', work: 'office', business: 'office', study: 'study', abroad: 'abroad', daily: 'daily' };
     p.goal = G[sit2.goal] || p.goal; p.goalMin = rec.minutes || p.goalMin; p.pace = rec.minutes >= 30 ? 'intensive' : rec.minutes >= 20 ? 'standard' : 'light';
     if (sit2.goal === 'job') p.jobGoal = 'interview';
     st.s.assessments.push({ at: new Date().toISOString(), kind: 'placement', result: { ...c, cefr: rec.start, measured, sections: levels, rec: { start: rec.start, target: rec.target, weeks: rec.weeks, steps: rec.steps.map(s => s.action) } } });
+    startPlan(st.s, weeks || 12);
     st.save();
   };
   const home = () => ctx.go('home');
   const open = a => ({ course: home, talk: () => ctx.go('talk'), mistakes: () => ctx.go('practice'), level: () => levelView(ctx, home), listen: () => listenView(ctx, home),
     interview: () => openJobPlan(ctx, home, 'interview'), jdcv: () => importApplication(ctx, home, rm => rmap.roadmapView(ctx, rm, home)), work: () => workTalk(ctx, home) }[a] || home)();
-  lc.recommendationView(ctx, { levels, measured, rec, onStart: apply, go: open });
+  lc.recommendationView(ctx, { levels, measured, rec, onStart: apply, go: open, showPlan: () => scheduleView(ctx, { next: () => open(rec.steps[0].action), nextLabel: `Begin with ${rec.steps[0].title}` }) });
 }
 
 // ---------------------------------------------------------------- IELTS speaking mock
