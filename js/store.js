@@ -14,6 +14,9 @@ export function addDays(iso, n) {
   return today(d);
 }
 
+const PLAN_FIELDS = { path: 'obj', roadmaps: 'arr', rmProgress: 'obj', rmPlans: 'obj', rmLessons: 'obj', rmExtra: 'obj', rmActive: 'str',
+  recentTopics: 'arr', listen: 'obj', career: 'obj', phrases: 'obj', fieldWords: 'obj', appDraft: 'obj' };
+
 export const defaultState = () => ({
   version: 1,
   profile: { name: '', goalMin: 30, createdAt: today() },
@@ -184,6 +187,11 @@ export class Store {
     for (const [k, v] of Object.entries(d)) {
       if (!(k in j)) continue;
       if (Array.isArray(v) ? Array.isArray(j[k]) : obj(v) ? obj(j[k]) : typeof j[k] === typeof v) clean[k] = j[k];
+    }
+    // plans, their progress and the phrase deck are added on first use, so they are not in the default state
+    for (const [k, t] of Object.entries(PLAN_FIELDS)) {
+      const v = j[k];
+      if (t === 'obj' ? obj(v) : t === 'arr' ? Array.isArray(v) : typeof v === 'string' && v.length < 200) clean[k] = v;
     }
     const set = obj(j.settings) ? j.settings : {};
     const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1500, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'light',

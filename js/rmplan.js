@@ -5,6 +5,7 @@ import { escapeHtml as esc } from './check.js';
 import { today, addDays } from './store.js';
 import { daysView, niceDate } from './schedule.js';
 import { stageTopics, stageState, stageView, roadmapView } from './roadmap.js';
+import { warmUp } from './phrases.js';
 
 const VARIANTS = ['with harder questions', 'as a longer talk', 'in a new situation', 'with your own examples'];
 export const RM_TIMELINES = [[7, '1 week'], [14, '2 weeks'], [30, '1 month'], [60, '2 months'], [90, '3 months'], [180, '6 months']];
@@ -119,7 +120,7 @@ export function startRmDay(ctx, rm, back) {
   const S = buildRmSchedule(ctx.store, rm), nd = S?.days.find(d => d.next);
   if (!nd) return back();
   const t = nd.tasks.find(x => doneAt(ctx.store, rm, x) === null) || nd.tasks[0];
-  stageView(ctx, rm, t.i, () => rmDaysView(ctx, rm, back));
+  warmUp(ctx, () => stageView(ctx, rm, t.i, () => rmDaysView(ctx, rm, back)));   // phrases from earlier days first
 }
 // the whole roadmap at a glance: every step with its days, done, now or next
 export function phases(st, rm, S) {

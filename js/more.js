@@ -16,6 +16,7 @@ import * as path from './path.js';
 import { rmDaysView } from './rmplan.js';
 import { levelView } from './levels.js';
 import { isBeginner, opens } from './easy.js';
+import { duePhrases, reviewPhrases, phraseStats } from './phrases.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -64,6 +65,7 @@ export function todayPlan(ctx) {
       topic && { id: 'lesson', label: `Lesson: ${topic.title}`, done: st.s.lessons[topic.id]?.at?.slice(0, 10) === today(), go: () => lesson(ctx, topic) },
       { id: 'words', label: '8 new words', done: words.length > 0 && words.every(w => (st.s.vocab[w.id]?.used || 0) > 0), go: () => wordsView(ctx) },
       ...drills.map(d => ({ id: d, label: DRILLS[d].title, done: drillDoneToday(ctx, DRILLS[d].kind), go: () => DRILLS[d].run(ctx) })),
+      duePhrases(st.s).length && { id: 'phrases', label: `${duePhrases(st.s, today(), 8).length} phrases to say again`, done: false, go: () => reviewPhrases(ctx, () => ctx.go('home')) },
       st.dueMistakes().length && { id: 'review', label: `${st.dueMistakes().length} corrections to practise${day % 3 === 0 ? ' (revision day)' : ''}`, done: false, go: () => ctx.practiceCards() },
       benchNeeded && { id: 'bench', label: `Day ${benchDue} benchmark recording`, done: false, go: () => benchmark(ctx) },
     ].filter(Boolean) };
@@ -85,7 +87,7 @@ const li = (id, icon, title, sub, attr = 'id') => `<button class="li" ${attr}="$
 
 export function hub(ctx) {
   ctx.setCleanup(null); ctx.setTab('practice');
-  const st = ctx.store, due = st.dueMistakes().length, code = langOf(st.s), en = code === 'en', L = LANGS[code];
+  const st = ctx.store, due = st.dueMistakes().length, dueP = duePhrases(st.s, today(), 8).length, code = langOf(st.s), en = code === 'en', L = LANGS[code];
   const f = st.s.profile.field, easy = isBeginner(st);
   const convs = (st.s.sessions || []).filter(x => x.answers > 0).length;
   const qa = (id, icon, title, sub) => `<button class="qa" id="${id}"><span class="qi">${icon}</span><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></button>`;
@@ -108,6 +110,7 @@ export function hub(ctx) {
       <button class="btn primary" id="chpath">Help me choose</button></section>` : ''}
     ${GROUPS.map(([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(Boolean); return cs.length ? `<div class="sect">${g}</div><div class="list">${cs.map(catRow).join('')}</div>` : ''; }).join('')}
     ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right then make your own</span></span><span class="chev">›</span></button>` : ''}
+    ${dueP ? `<button class="li hero2" id="duep" style="margin-top:8px"><span class="ic">🗣</span><span class="grow"><b>${dueP} phrase${dueP === 1 ? '' : 's'} to say again</b><span class="muted small">From your lessons. ${phraseStats(st.s).learned} of ${phraseStats(st.s).all} learned for good</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Speak</div><div class="list">
       ${row('rp', '🎭', 'Role plays', 'Ready or make your own')}
       ${easy ? '' : row('md', '🧑‍🏫', 'Talk styles', 'Choose how Ava teaches')}
@@ -133,6 +136,7 @@ export function hub(ctx) {
   if ($('chpath')) $('chpath').onclick = () => path.choosePath(ctx, () => hub(ctx));
   ctx.view.querySelectorAll('[data-mine]').forEach(b => (b.onclick = () => path.openMine(ctx, mine[+b.dataset.mine], () => hub(ctx))));
   on('due', () => ctx.practiceCards());
+  on('duep', () => reviewPhrases(ctx, () => ctx.go('practice')));
   on('rp', () => roleplays(ctx));
   on('md', () => talkStart(ctx, true));
   on('hist', () => ctx.feat.conversations(ctx, () => hub(ctx)));

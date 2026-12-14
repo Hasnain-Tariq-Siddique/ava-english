@@ -167,7 +167,7 @@ export function combineLevels(levels) {
 // ---- mock client: only for testing the app without a key (open the app with ?mock=1) ----
 export class MockApi {
   async testKey() { return ['mock']; }
-  async transcribe() { return { text: 'Yesterday I go to office and meet my manager.', words: [], ms: 300 }; }
+  async transcribe() { return { text: globalThis.__mockSay || 'Yesterday I go to office and meet my manager.', words: [], ms: 300 }; }
   async chatStream(_m, { onDelta } = {}) {
     const parts = ['Oh, that sounds ', 'busy! ', 'What did you ', 'talk about with ', 'your manager?'];
     let full = '';
