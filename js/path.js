@@ -91,8 +91,9 @@ export async function makePlan(ctx, id, { back = () => ctx.go('home'), days, wee
   const after = main ? () => ctx.go('home') : back;
   if (id === 'daily') {
     s.path = { id, plan: null, at: new Date().toISOString() }; s.rmActive = null;
-    if (weeks) startPlan(s, weeks); st.save();
-    return weeks ? scheduleView(ctx, { back: () => ctx.go('home') }) : timelineView(ctx, null, back);
+    const wk = weeks || (days ? Math.max(1, Math.round(days / 7)) : 0);
+    if (wk) startPlan(s, wk); st.save();
+    return wk ? scheduleView(ctx, { back: () => ctx.go('home') }) : timelineView(ctx, null, back);
   }
   if (id === 'interview' && !direct && !days && !weeks) return interviewStart(ctx, back, main);
   let rm;
@@ -166,7 +167,7 @@ export function homeCard(ctx) {
     const nextBtn = !S.level && !placed ? ['lvl', 'Start the level check'] : !S.goal ? ['goal', 'Choose your goal'] : ['plan', 'Make my day by day plan'];
     return `<section class="card hero2card" id="pathcard"><div class="eyebrow">Start here</div><h2 class="h2">Your path in 3 steps</h2>
       ${row(1, S.level || placed, 'Find your level', placed || S.level ? `Your level is ${lv}` : '12 minute level check. Ava says where to start')}
-      ${row(2, S.goal, 'Choose your goal', S.goal ? pathOf(S.path.id).title + (S.rm ? `: ${S.rm.title}` : '') : 'Any job or domain, interviews, business and more')}
+      ${row(2, S.goal, 'Choose your goal', S.goal ? (S.rm && S.rm.title !== pathOf(S.path.id)?.title ? `${pathOf(S.path.id)?.title || ''}: ${S.rm.title}` : pathOf(S.path.id)?.title || S.rm?.title || '') : 'Any job or domain, interviews, business and more')}
       ${row(3, S.plan, 'Your day by day plan', 'Pick a timeline. Every day gets its own topic')}
       <button class="btn primary big" id="pathgo" data-n="${nextBtn[0]}" style="margin-top:12px">${nextBtn[1]}</button>
       ${!S.level && !placed ? '<button class="linkbtn" id="pathskip" style="margin-top:8px">Skip the test and choose my goal</button>' : ''}</section>`;
@@ -260,9 +261,10 @@ export function startMine(ctx, p, back) {
 // then Ava builds the plan with the topics asked now (web search) and shows the roadmap
 const JOB_EXAMPLES = ['Cloud Security Engineer', 'Software Developer', 'Data Analyst', 'Nurse', 'Accountant', 'Sales Manager', 'Teacher', 'Customer Support', 'Project Manager', 'Graphic Designer'];
 let JD = null;   // the setup being filled in
-export function jobSetup(ctx, { goal = 'role', back = () => ctx.go('home'), main = true } = {}) {
+export function jobSetup(ctx, { goal = 'role', back = () => ctx.go('home'), main = true, days } = {}) {
   const st = ctx.store, s = st.s, pr = s.profile;
-  if (!JD || JD.goal !== goal && !JD.keep) JD = { goal, field: pr.field || '', exp: pr.jobExp || 'mid', app: null, days: 90 };
+  if (!JD || JD.goal !== goal && !JD.keep) JD = { goal, field: pr.field || '', exp: pr.jobExp || 'mid', app: null, days: days || 90 };
+  else if (days) JD.days = days;
   JD.keep = false;
   const D = JD, apps = (s.roadmaps || []).filter(r => r.app), app = D.app && apps.find(r => r.id === D.app);
   const hasKey = !!ctx.S().apiKey || /[?&]mock=1/.test(location.search);

@@ -1,4 +1,4 @@
-import { escapeHtml as esc, fixWords, fluency, normWords, repeatMatches, safeTag, stripFillers } from './check.js';
+import { escapeHtml as esc, drillTarget, fixWords, fluency, normWords, repeatMatches, safeTag, stripFillers } from './check.js';
 import { Groq } from './groq.js';
 import { Mic } from './mic.js';
 import { Store, addDays, today } from './store.js';
@@ -604,17 +604,18 @@ async function talk(opts = {}) {
     const c = card(`<div class="eyebrow">Say it right ${NEED} times</div><div class="big" style="margin:6px 0">${esc(drill.target)}</div>
       <div class="reps">${Array.from({ length: NEED }, (_, i) => `<i class="${i < drill.ok ? 'on' : ''}"></i>`).join('')}<span class="muted small">${drill.ok} of ${NEED}</span></div>
       ${msg ? `<p class="small" style="margin:8px 0 0">${msg}</p>` : ''}
-      <div class="btnrow" style="margin-top:10px"><button class="btn" id="dhear">Hear it</button><button class="btn ghost" id="dskip">Skip this one</button></div>`);
-    c.querySelector('.x').onclick = () => { sheet.hidden = true; };
+      <div class="btnrow" style="margin-top:10px"><button class="btn" id="dhear">Hear it</button>${drill.tries >= 3 ? '<button class="btn ghost" id="dskip">Skip this one</button>' : ''}</div>
+      <p class="muted small" style="margin:8px 0 0">${drill.tries >= 3 ? 'Too hard right now? You can skip it. It stays in your mistakes to practise later.' : 'Ava asks the next question after you say it right 3 times.'}</p>`);
+    c.querySelector('.x').hidden = true;   // the practice cannot be closed: say it right or skip after 3 tries
     c.querySelector('#dhear').onclick = () => { voice.stop(); mic?.mute(); setState('speaking'); voice.say(drill.target); };
-    c.querySelector('#dskip').onclick = () => finishDrill(false);
+    if (c.querySelector('#dskip')) c.querySelector('#dskip').onclick = () => finishDrill(false);
   };
   const avaSays = t => { const d = bubble('ava', t); d.classList.add('coach'); setState('speaking'); voice.say(t); };
   function startDrill(m, ava) {
-    drill = { target: stripFillers(m.corrected || m.correct), req: fixWords(m.original, m.correct), ok: 0, tries: 0, ava, reply: null, queued: [] };
+    drill = { target: drillTarget(m), original: m.original, correct: m.correct, req: fixWords(m.original, m.correct), ok: 0, tries: 0, ava, reply: null, queued: [] };
     session.drills = (session.drills || 0) + 1;
     drillCard('');
-    avaSays(en ? `Let us fix that. Say it like this: ${drill.target}` : drill.target);
+    avaSays(en ? `Small fix. Say ${m.correct}, not ${m.original}. Now say the full sentence: ${drill.target}` : drill.target);
   }
   function finishDrill(done) {
     const d = drill; drill = null; sheet.hidden = true; capFix.hidden = true;
@@ -628,7 +629,7 @@ async function talk(opts = {}) {
   function drillAnswer(text) {
     sheet.hidden = true;
     bubble('me', text); session.lines.push({ who: 'me', text });
-    const r = repeatMatches(drill.target, text, drill.req);
+    const r = repeatMatches(drill.target, text, drill.req, 0.75, drill.original, drill.correct);
     if (r.ok) {
       drill.ok++;
       if (drill.ok >= NEED) return finishDrill(true);
@@ -637,8 +638,8 @@ async function talk(opts = {}) {
     } else {
       drill.tries++;
       const need = drill.req.filter(w => !normWords(text).includes(w));
-      drillCard(`<span class="bad">Not yet.</span> ${need.length ? `Say <b>${esc(need.join(' '))}</b>. ` : ''}I heard: ${esc(text)}`);
-      avaSays(en ? `Almost. Listen and try again. ${drill.target}` : drill.target);
+      drillCard(`<span class="bad">Not yet.</span> ${r.oldAgain ? `You said <b>${esc(drill.original)}</b> again. Say <b>${esc(drill.correct)}</b>. ` : need.length ? `Say <b>${esc(need.join(' '))}</b>. ` : ''}I heard: ${esc(text)}`);
+      avaSays(en ? (r.oldAgain ? `Not ${drill.original}. Say ${drill.correct}. Try again: ${drill.target}` : `Almost. Listen and try again. ${drill.target}`) : drill.target);
     }
   }
 
@@ -681,7 +682,7 @@ async function talk(opts = {}) {
     let buf = '', queued = [], released = false, held = null, shown = '';
     const release = () => { if (released) return; released = true; fixSpoken = true; setAva(ava, shown); queued.forEach(sayAva); queued = []; };
     // repeat mode waits a little longer for the check, so a mistake is practised before the next question
-    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, fixMode === 'repeat' ? 6000 : 1000))])
+    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, fixMode === 'repeat' ? 20000 : 1000))])
       .then(r => { if (fixMode === 'repeat' && r?.mistakes?.length && alive) held = r.mistakes[0]; else release(); });
     voice.onStart = () => alive && setState('speaking');
     try {
@@ -705,6 +706,7 @@ async function talk(opts = {}) {
         fail(e, () => respond(text, 0, null));
       }
     }
+    if (!released) setState('thinking', 'Checking your sentence…', '');
     await gate;
     persist();   // saved after every answer
     if (held && !released) {   // practise the correction first; Ava's reply waits
@@ -730,7 +732,7 @@ async function talk(opts = {}) {
 
   // Help: example answers for Ava's last question
   $('help').onclick = async () => {
-    if (state === 'thinking') return;
+    if (state === 'thinking' || inDrill()) return;
     voice.stop(); mic?.mute(); setState('thinking', 'Finding ideas…', '');
     try {
       const h = await feat.hints(ctx, lastQuestion(), level(), L.name);
@@ -769,8 +771,10 @@ async function talk(opts = {}) {
   };
 
   // a new random topic, any time
+  // during a correction practice the other buttons bring the practice back instead of leaving it half done
+  const inDrill = () => { if (!drill) return false; drillCard('Say the sentence right first. Then Ava goes on.'); voice.stop(); mic?.mute(); setState('speaking'); voice.say(drill.target); return true; };
   if ($('newt')) $('newt').onclick = () => {
-    if (state === 'thinking') return;
+    if (state === 'thinking' || inDrill()) return;
     voice.stop(); abort?.abort(); mic?.mute();
     topic = randomTopic(topic?.title); session.topic = topic; setChip();
     if (en) {
@@ -949,7 +953,7 @@ async function quickFire() {
   const ask = () => {
     if (!alive) return;
     if (i >= qs.length) return finish();
-    $('n').textContent = `${i + 1} / ${qs.length}`; $('q').textContent = qs[i]; $('t').textContent = '0.0'; $('t').style.color = ''; $('s').textContent = '';
+    $('n').textContent = `${i + 1} of ${qs.length}`; $('q').textContent = qs[i]; $('t').textContent = '0.0'; $('t').style.color = ''; $('s').textContent = '';
     voice.stop(); voice.say(qs[i]);
     voice.onIdle = () => {
       if (!alive) return;
@@ -1202,6 +1206,19 @@ function askPin(title, ok, cancel) {
     onPin: async pin => { const r = await secure.checkPin(S().lock, pin); store.save(); if (r.ok) { setTimeout(ok, 0); return true; } return r.wait ? 'Wrong PIN. Please wait and try again.' : 'Wrong PIN'; } });
 }
 
+// a bug in one button never leaves the learner stuck without a word: a calm message, and the details kept for Me
+let lastErrAt = 0;
+function onAppError(err) {
+  const msg = String(err?.message || err || '');
+  if (!msg || /AbortError|aborted|ResizeObserver|Script error/i.test(`${err?.name} ${msg}`)) return;
+  try { const L = (store.s.errLog ||= []); L.push({ at: new Date().toISOString(), msg: msg.slice(0, 200), where: String(err?.stack || '').split('\n')[1]?.trim().slice(0, 160) || '' }); store.s.errLog = L.slice(-20); store.save(); } catch {}
+  if (Date.now() - lastErrAt < 8000) return;
+  lastErrAt = Date.now();
+  toast('Something went wrong. Please try again. If it keeps happening, go back to Home.', 4500);
+}
+window.addEventListener('error', e => onAppError(e.error || e.message));
+window.addEventListener('unhandledrejection', e => onAppError(e.reason));
+
 async function boot() {
   watchIcons(document.body);
   if (!S().ui3) { S().theme = 'light'; S().ui3 = true; store.save(); }   // v3 design: light by default
@@ -1212,7 +1229,9 @@ async function boot() {
     const names = ['grammar_rules', 'quickfire', 'topics', 'words', 'chunks', 'shadowing', 'benchmark', 'placement',
       'scenarios', 'ielts', 'pronunciation', 'stories', 'ielts2', 'program', 'videos'];
     const j = Object.fromEntries(names.map((n, i) => [n, i]));
-    const all = await Promise.all(names.map(load));
+    // one missing file never takes all the lessons away
+    const all = (await Promise.allSettled(names.map(load))).map(r => (r.status === 'fulfilled' ? r.value : {}));
+    if (all.some(x => !Object.keys(x).length)) toast('Some lessons could not load. Restart the app to try again.', 4000);
     RULES = all[j.grammar_rules]; QUICK = all[j.quickfire].questions;
     Object.assign(ctx.DATA, { RULES, topics: all[j.topics], words: all[j.words].words, chunks: all[j.chunks].chunks, shadowing: all[j.shadowing].sentences,
       benchmark: all[j.benchmark], placement: all[j.placement], scenarios: all[j.scenarios].scenarios, ielts: all[j.ielts], pronunciation: all[j.pronunciation].sets,

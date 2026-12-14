@@ -130,8 +130,10 @@ export function iconize(root) {
   for (const n of hit) {
     const p = n.parentElement;
     if (!p || p.closest('script,style,textarea,input,[dir=rtl],.keep')) continue;
-    n.nodeValue = plain(n.nodeValue.replace(EMOJI, '')).replace(/ {2,}/g, ' ');
-    if (n === p.firstChild) n.nodeValue = n.nodeValue.replace(/^ /, '');
+    let v = plain(n.nodeValue.replace(EMOJI, '')).replace(/ {2,}/g, ' ');
+    if (n === p.firstChild) v = v.replace(/^ /, '');
+    // write only a real change: writing the same text fires the observer again and would loop for ever (froze on "Q&A")
+    if (v !== n.nodeValue) n.nodeValue = v;
   }
 }
 
@@ -143,7 +145,7 @@ export function plain(t) {
   return String(t)
     .replace(/(\d)\s*[–—]\s*(\d)/g, '$1 to $2').replace(/\s*[—–|]\s*/g, GAP).replace(/\s*·\s*/g, GAP)
     .replace(/\s*→\s*/g, ' to ').replace(/[←✎✓✔✗›‹▾▴•]/g, '').replace(/\.{3}|…/g, '')
-    .replace(/\s&\s/g, ' and ').replace(/[“”"]/g, '').replace(/[‘’]/g, "'")
+    .replace(/\s*&\s*/g, ' and ').replace(/[“”"]/g, '').replace(/[‘’]/g, "'")
     .replace(new RegExp(`^${GAP}+|${GAP}+$`, 'g'), '').replace(new RegExp(`${GAP}{2,}`, 'g'), GAP);
 }
 

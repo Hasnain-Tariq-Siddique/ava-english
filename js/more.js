@@ -30,8 +30,12 @@ function say(ctx, text) { ctx.voice.stop(); ctx.voice.rate = ctx.S().rate; ctx.v
 function sayThen(ctx, text) {
   return new Promise(res => {
     if (!ctx.voice.synth) return res();
+    let done = false;
+    const end = () => { if (done) return; done = true; if (ctx.voice.onIdle === end) ctx.voice.onIdle = null; res(); };
     say(ctx, text);
-    ctx.voice.onIdle = () => { ctx.voice.onIdle = null; res(); };
+    ctx.voice.onIdle = end;
+    // a phone voice that never says it finished never blocks the test or the drill
+    setTimeout(end, 5000 + String(text).split(/\s+/).length * 600);
   });
 }
 function drillDoneToday(ctx, kind) { return ctx.store.s.drills.some(d => d.kind === kind && d.at.slice(0, 10) === today()); }
@@ -503,7 +507,7 @@ export const DRILLS = {
 };
 
 function drillShell(ctx, title, hint) {
-  view(ctx, `<p class="muted">${esc(title)}</p><div class="card center"><div class="muted small" id="n"></div><div class="big" id="q" style="font-size:20px"></div>
+  view(ctx, `<p class="eyebrow">${esc(title).split("  ").join('<span class="sep"></span>')}</p><div class="card center"><div class="muted small" id="n"></div><div class="big" id="q" style="font-size:20px"></div>
     <div class="timer" id="t"></div><div class="state" id="s"></div><div id="r" class="small" style="text-align:left"></div></div>
     <button class="btn" id="done" hidden>I'm done</button><p class="muted small">${esc(hint)}</p>`);
   back(ctx, '← Stop', () => { ctx.stopListening?.(); hub(ctx); });
@@ -516,7 +520,7 @@ async function chunksDrill(ctx) {
   let ok = 0;
   for (let i = 0; i < items.length; i++) {
     const c = items[i];
-    $('n').textContent = `${i + 1} / ${items.length} · ${c.category.replace(/_/g, ' ')}`; $('q').textContent = c.text; $('r').textContent = '';
+    $('n').textContent = `${i + 1} of ${items.length}. ${c.category.replace(/_/g, " ")}`; $('q').textContent = c.text; $('r').textContent = '';
     await sayThen(ctx, c.text);
     if (!$('q')) return;
     for (let tries = 0; tries < 2; tries++) {
@@ -562,7 +566,7 @@ async function shadowing(ctx) {
   drillShell(ctx, '🔁 Shadowing', phones ? 'Headphones on: speak along with Ava.' : 'Listen, then repeat immediately with the same rhythm. (Turn on headphones mode in Settings to speak along.) Scores are approximate, no accent scoring.');
   const scores = [];
   for (let i = 0; i < items.length; i++) {
-    $('n').textContent = `${i + 1} / ${items.length}`; $('q').textContent = items[i]; $('r').textContent = '';
+    $('n').textContent = `${i + 1} of ${items.length}`; $('q').textContent = items[i]; $('r').textContent = '';
     let r;
     if (phones) { say(ctx, items[i]); r = await ctx.listenOnce({ status: $('s'), maxS: 20 }); }
     else { await sayThen(ctx, items[i]); r = await ctx.listenOnce({ status: $('s'), maxS: 20 }); }
@@ -585,7 +589,7 @@ export async function benchmark(ctx) {
   if (!prompts.length) { ctx.toast(`Day ${cp} benchmark already recorded. Next: day ${nextCheckpoint(day)}`, 3500); return ctx.go('progress'); }
   drillShell(ctx, `📍 Day ${cp} benchmark`, 'Same 3 questions on day 1 and every 14 days, so you can hear real progress.');
   for (const [i, p] of prompts.entries()) {
-    $('n').textContent = `${i + 1} / ${prompts.length}`; $('q').textContent = p.prompt; $('r').textContent = '';
+    $('n').textContent = `${i + 1} of ${prompts.length}`; $('q').textContent = p.prompt; $('r').textContent = '';
     await sayThen(ctx, p.prompt);
     if (!$('q')) return;
     $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
@@ -661,20 +665,21 @@ export async function placement(ctx) {
   try { rec = await lc.aiRecommend(ctx.api(), { levels, overall: measured, sit: sit2, field, model: ctx.S().checkModel || ctx.S().chatModel }); }
   catch { rec = lc.ruleRecommend({ levels, overall: measured, sit: sit2 }); }
   let applied = false;
-  const apply = weeks => {
+  const pathId = path.PATH_FOR_SITUATION[sit2.goal] || 'daily';
+  const apply = days => {
     if (applied) return; applied = true;
     setLevel(ctx, rec.start);
     const p = st.s.profile, G = { job: 'job', work: 'office', business: 'office', study: 'study', abroad: 'abroad', daily: 'daily' };
     p.goal = G[sit2.goal] || p.goal; p.goalMin = rec.minutes || p.goalMin; p.pace = rec.minutes >= 30 ? 'intensive' : rec.minutes >= 20 ? 'standard' : 'light';
     if (sit2.goal === 'job') p.jobGoal = 'interview';
     st.s.assessments.push({ at: new Date().toISOString(), kind: 'placement', result: { ...c, cefr: rec.start, measured, sections: levels, rec: { start: rec.start, target: rec.target, weeks: rec.weeks, steps: rec.steps.map(s => s.action) } } });
-    startPlan(st.s, weeks || 12);
+    if (pathId === 'daily') startPlan(st.s, Math.max(1, Math.round((days || 84) / 7)));   // only the everyday learner gets the daily course
     st.save();
   };
   const home = () => ctx.go('home');
   const open = a => ({ course: home, talk: () => ctx.go('talk'), mistakes: () => ctx.go('practice'), level: () => levelView(ctx, home), listen: () => listenView(ctx, home),
-    interview: () => openJobPlan(ctx, home, 'interview'), jdcv: () => importApplication(ctx, home, rm => rmap.roadmapView(ctx, rm, home)), work: () => workTalk(ctx, home) }[a] || home)();
-  lc.recommendationView(ctx, { levels, measured, rec, onStart: apply, go: open, showPlan: () => path.makePlan(ctx, path.PATH_FOR_SITUATION[sit2.goal] || 'daily', { weeks: st.s.profile.planWeeks || 8, back: home }) });
+    interview: () => path.openPlan(ctx, 'interview', home), jdcv: () => path.jobSetup(ctx, { goal: 'interview', back: home }), work: () => workTalk(ctx, home) }[a] || home)();
+  lc.recommendationView(ctx, { levels, measured, rec, onStart: apply, go: open, showPlan: days => (path.pathOf(pathId)?.field ? path.jobSetup(ctx, { goal: pathId, back: home, days }) : path.makePlan(ctx, pathId, { days, back: home })) });
 }
 
 // ---------------------------------------------------------------- IELTS speaking mock

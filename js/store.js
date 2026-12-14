@@ -48,6 +48,9 @@ export class Store {
     try { s = JSON.parse(storage.getItem(KEY) || 'null'); } catch { s = null; }
     this.s = s && s.version === 1 ? { ...defaultState(), ...s, settings: { ...defaultState().settings, ...s.settings } }
       : defaultState();
+    // older builds saved 'speak' as the default: repeating each correction 3 times is the default now
+    const st = this.s.settings;
+    if (!st.fixV2) { if (st.fixMode !== 'show') st.fixMode = 'repeat'; st.fixV2 = true; }
   }
   // a key kept in the vault is never written here in plain text
   save() { const s = this.s.settings.keySealed ? { ...this.s, settings: { ...this.s.settings, apiKey: '' } } : this.s; this.storage.setItem(KEY, JSON.stringify(s)); }
@@ -184,7 +187,7 @@ export class Store {
     }
     const set = obj(j.settings) ? j.settings : {};
     const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1500, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'light',
-      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: set.fixMode === 'show' ? 'show' : 'speak', reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
+      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: ['repeat', 'speak', 'show'].includes(set.fixMode) ? set.fixMode : 'repeat', fixV2: true, reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
     // profile: plain values only, short strings, no HTML
     const prof = {};
     for (const [k, v] of Object.entries(j.profile).slice(0, 80)) {

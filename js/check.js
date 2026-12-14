@@ -50,12 +50,29 @@ export function similarity(a, b) {
   return (2 * dp[x.length][y.length]) / (x.length + y.length);
 }
 
-export function repeatMatches(target, said, required = [], threshold = 0.8) {
+export function repeatMatches(target, said, required = [], threshold = 0.8, original = '', correct = '') {
   const ratio = similarity(target, said);
-  const s = new Set(normWords(said));
+  const s = new Set(normWords(said)), line = ` ${normWords(said).join(' ')} `;
   const hasFix = required.every(w => s.has(w));
   const missing = normWords(target).filter(w => !s.has(w));
-  return { ok: ratio >= threshold && hasFix, ratio, missing };
+  // the old mistake said again is never right (also when the fix only removes a word, like "I am agree" to "I agree")
+  const o = normWords(original).join(' '), c = normWords(correct).join(' ');
+  const oldAgain = !!o && o !== c && line.includes(` ${o} `) && !(c && c.includes(o) && line.includes(` ${c} `));
+  const fixSaid = !c || line.includes(` ${c} `) || hasFix && required.length > 0;
+  return { ok: ratio >= threshold && hasFix && fixSaid && !oldAgain, ratio, missing, oldAgain };
+}
+// what to repeat: the one corrected sentence that holds the fix, not the whole answer
+export function drillTarget(m) {
+  const full = String(m.corrected || '').trim(), fix = normWords(m.correct).join(' ');
+  const parts = full.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
+  const hit = parts.find(p => ` ${normWords(p).join(' ')} `.includes(` ${fix} `));
+  let t = hit || (full && normWords(full).length <= 18 ? full : '') || m.correct;
+  const w = t.split(/\s+/);
+  if (w.length > 22) {   // a very long sentence: keep the words around the fix
+    const nw = normWords(t), fw = normWords(m.correct), at = Math.max(0, nw.findIndex((x, i) => fw.every((y, k) => nw[i + k] === y)));
+    t = w.slice(Math.max(0, at - 6), at + fw.length + 8).join(' ');
+  }
+  return stripFillers(t);
 }
 
 export function stripFillers(s) {

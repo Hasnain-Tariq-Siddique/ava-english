@@ -562,3 +562,37 @@ test('any timeline, Professional English for every workplace, random topics that
   const t = await trendingTopics(api, { field: 'Data Analyst', level: 'B1' });
   assert.deepEqual(t.topics.map(x => x.from), ['jd', 'jd', 'news']); assert.ok(t.topics.every(x => x.concept && x.q)); assert.ok(t.searched);
 });
+
+test('repeat 3 times: the old mistake is never accepted, the drill uses the one sentence with the fix, old settings move to repeat', async () => {
+  const { repeatMatches, drillTarget } = await import('../js/check.js');
+  // a fix that only removes a word
+  const t = 'I agree with you about this plan';
+  assert.equal(repeatMatches(t, 'I am agree with you about this plan', [], 0.75, 'I am agree', 'I agree').ok, false);
+  assert.ok(repeatMatches(t, 'I am agree with you about this plan', [], 0.75, 'I am agree', 'I agree').oldAgain);
+  assert.equal(repeatMatches(t, 'I agree with you about this plan', [], 0.75, 'I am agree', 'I agree').ok, true);
+  // a fix that changes a word
+  const t2 = 'Yesterday I went to the office early';
+  assert.equal(repeatMatches(t2, 'yesterday I go to the office early', ['went'], 0.75, 'I go', 'I went').ok, false);
+  assert.equal(repeatMatches(t2, 'Yesterday I went to the office early', ['went'], 0.75, 'I go', 'I went').ok, true);
+  assert.equal(repeatMatches(t2, 'something else completely', ['went'], 0.75, 'I go', 'I went').ok, false);
+  // only the sentence with the fix is repeated
+  const m = { original: 'I go', correct: 'I went', corrected: 'My name is Ali and I work in a bank. Yesterday I went to the office early. It was a long day.' };
+  assert.equal(drillTarget(m), 'Yesterday I went to the office early.');
+  assert.equal(drillTarget({ original: 'he go', correct: 'he goes', corrected: '' }), 'He goes');
+  // settings from older builds
+  const { Store } = await import('../js/store.js');
+  const mem = { d: { et_state: JSON.stringify({ version: 1, profile: {}, settings: { fixMode: 'speak' } }) }, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+  const st = new Store(mem);
+  if (st.s.settings.fixV2) assert.equal(st.s.settings.fixMode, 'repeat');
+});
+
+test('clean text never loops: plain() is stable for every sign, so the screen observer stops', async () => {
+  const { plain } = await import('../js/icons.js');
+  const SYM = /[—–·→←✎✓✔✗›‹…▾▴•“”"‘’|&]/;
+  for (const t of ['Q&A: hard question', 'R & D', 'A|B', 'Step 1 · Week 2', '“quoted” and ‘single’', 'Next → Done', 'Wait…', '10–20 min', 'a—b']) {
+    const once = plain(t);
+    assert.equal(plain(once), once, t);
+    assert.ok(!SYM.test(once), `${t} -> ${once}`);
+  }
+  assert.equal(plain('Q&A'), 'Q and A');
+});

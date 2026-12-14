@@ -246,7 +246,7 @@ async function runSet(ctx, set, back) {
   for (let i = 0; i < set.items.length; i++) {
     const it = set.items[i];
     if (!$('q')) return;
-    $('n').textContent = `${i + 1} / ${set.items.length}`; $('q').textContent = it.say; $('r').textContent = '';
+    $('n').textContent = `${i + 1} of ${set.items.length}`; $('q').textContent = it.say; $('r').textContent = '';
     $('hear').onclick = () => { ctx.voice.stop(); ctx.voice.say(it.say); };
     await new Promise(res => { ctx.voice.stop(); ctx.voice.say(it.say); ctx.voice.onIdle = () => { ctx.voice.onIdle = null; res(); }; if (!ctx.voice.synth) res(); });
     if (!$('q')) return;

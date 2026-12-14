@@ -99,10 +99,25 @@ export function* parseSse(chunk, state) {
   }
 }
 
+// a request on a weak mobile line can hang for minutes: give up after a while so the app never stays on "Thinking"
+export const TIMEOUT_MS = 60000;
+export function withTimeout(fetchImpl, ms = TIMEOUT_MS) {
+  return async (url, opts = {}) => {
+    const ctl = new AbortController(), outer = opts.signal;
+    let timedOut = false;
+    const t = setTimeout(() => { timedOut = true; ctl.abort(); }, ms);
+    const pass = () => ctl.abort();
+    if (outer) { if (outer.aborted) ctl.abort(); else outer.addEventListener('abort', pass, { once: true }); }
+    try { return await fetchImpl(url, { ...opts, signal: ctl.signal }); }
+    catch (e) { if (timedOut) throw new TypeError('No answer from the network. Check your internet and try again.'); throw e; }
+    finally { clearTimeout(t); }   // the outer signal stays linked: a streamed answer can still be stopped while it is read
+  };
+}
+
 export class Groq {
   // models: { chat, check, stt } chosen for this key; onModels(models) persists a change.
   constructor(key, { fetchImpl = globalThis.fetch.bind(globalThis), models = {}, onModels = null } = {}) {
-    this.key = key; this.fetch = fetchImpl; this.models = { ...models }; this.onModels = onModels;
+    this.key = key; this.fetch = withTimeout(fetchImpl); this.models = { ...models }; this.onModels = onModels;
     this.bad = new Set();
     this.ids = null;              // models this key can use
     this.limited = new Map();     // model → time its free limit resets
