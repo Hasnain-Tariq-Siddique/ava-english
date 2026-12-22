@@ -78,7 +78,7 @@ export function sayDrill(ctx, { eyebrow = 'Say it', title, intro = '', items, me
         const counted = !recall || !shown && !tries;   // a review counts only when said from memory the first time
         box.innerHTML = `<div class="card passcard"><b>${counted && recall ? 'Well remembered' : 'Well said'}</b>${hidden ? `<p class="sayt small">${esc(p.text)}</p>` : ''}<p class="muted small">You said: ${esc(said)}</p></div>`;
         res.push({ ...p, ok: counted }); ctx.feat?.addXp?.(ctx, counted ? 3 : 1, 'say');
-        setTimeout(() => { if (ctx.view.contains(box)) next(); }, hidden ? 1800 : 1100);
+        setTimeout(() => { if (ctx.view.contains(box)) next(); }, hidden ? 2000 : 1500);
         return;
       }
       tries++;

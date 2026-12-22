@@ -60,7 +60,7 @@ export function buildSchedule(D, s, now = today()) {
   return { days, total, start: st.date, end: addDays(st.date, total - 1), done: c('done') + c('late'), missed: c('missed'), left: c('today') + c('upcoming'), next };
 }
 
-const chips = items => `<span class="schitems">${items.map(x => `<span>${esc(x)}</span>`).join('')}</span>`;
+const chips = (items, done = []) => `<span class="schitems">${items.map((x, k) => `<span class="${done[k] ? 'idone' : ''}">${esc(x)}</span>`).join('')}</span>`;
 const LABEL = { done: 'Done', late: 'Done late', missed: 'Missed', today: 'Today', upcoming: '' };
 const PILL = { done: 'okp', late: 'okp', missed: 'badp', today: '', upcoming: '' };
 
@@ -74,15 +74,15 @@ export function daysView(ctx, { eyebrow, title, S, back, next, nextLabel, onStar
     <h1>${esc(title)}</h1><p class="muted" style="margin-top:-4px">${esc(niceDate(S.start))} to ${esc(niceDate(S.end))}. ${S.total} days, one topic each day.</p>
     <section class="card hero2card"><div class="tiles3"><div><b>${S.done}</b><span>Days done</span></div><div><b class="${S.missed ? 'badt' : ''}">${S.missed}</b><span>Missed</span></div><div><b>${S.left}</b><span>Days left</span></div></div>
       <div class="schbar"><i style="width:${pct}%"></i></div>
-      ${nd ? `<div class="schnext"><div class="eyebrow">Next<span class="sep"></span>Day ${nd.i}</div><b>${esc(nd.topic)}</b>${chips(nd.items)}</div>
-        <button class="btn primary" id="startday">${nd.status === 'missed' ? `Catch up: start day ${nd.i}` : `Start day ${nd.i}`}</button>` : '<p><b>Every day is done. Great work.</b></p>'}
+      ${nd ? `<div class="schnext"><div class="eyebrow">Next<span class="sep"></span>Day ${nd.i}</div><b>${esc(nd.topic)}</b>${chips(nd.items, nd.itemDone)}</div>
+        <button class="btn primary" id="startday">${nd.status === 'missed' ? `Catch up: start day ${nd.i}` : (nd.itemDone?.some(Boolean) ? `Continue day ${nd.i}` : `Start day ${nd.i}`)}</button>` : '<p><b>Every day is done. Great work.</b></p>'}
       ${S.missed ? `<p class="muted small" style="margin-bottom:0">You missed ${S.missed} day${S.missed > 1 ? 's' : ''}. Do one extra day to catch up, or move the rest of the plan to start today.</p><button class="btn" id="shift">Move my plan to today</button>` : ''}</section>
     ${extra}
     ${next ? `<button class="btn primary big" id="nextbtn" style="margin:4px 0 14px">${esc(nextLabel || 'Continue')}</button>` : ''}
     ${weeks.map(w => `<details class="card schweek" ${w.k === curWeek ? 'open' : ''}><summary><span class="grow schwh"><span class="schwk">Week ${w.k}</span><b>${esc(w.title)}</b></span>
         <span class="pill">${w.days.filter(d => d.status === 'done' || d.status === 'late').length} of ${w.days.length}</span></summary>
       ${w.days.map(d => `<div class="schday ${d.status}${d.next ? ' isnext' : ''}"><div class="schdate"><b>Day ${d.i}</b><span>${esc(niceDate(d.date))}</span></div>
-        <div class="grow"><b>${esc(d.topic)}</b>${chips(d.items)}</div>
+        <div class="grow"><b>${esc(d.topic)}</b>${chips(d.items, d.status === 'done' || d.status === 'late' ? d.items.map(() => true) : d.itemDone)}</div>
         ${LABEL[d.status] ? `<span class="pill ${PILL[d.status]}">${LABEL[d.status]}</span>` : ''}</div>`).join('')}</details>`).join('')}
     <p class="muted small">${esc(foot || 'A day is done when you finish all its steps.')}</p>`;
   const $ = id => ctx.view.querySelector('#' + id);

@@ -180,8 +180,8 @@ export function homeCard(ctx) {
     <h2 class="h2">${esc(title)}</h2>
     <p class="muted small" style="margin:2px 0 8px">${d ? `Day ${d.i} of ${R.total}` : 'Every day done'}${R.done ? `. ${R.done} ${R.done === 1 ? 'day' : 'days'} done` : ''}${R.missed ? `. ${R.missed} missed` : ''}</p>
     <div class="schbar"><i style="width:${Math.round((R.done / R.total) * 100)}%"></i></div>
-    ${d ? `<div class="schnext"><b>${esc(d.topic)}</b><span class="schitems">${d.items.map(x => `<span>${esc(x)}</span>`).join('')}</span></div>
-      <button class="btn primary big" id="todaygo">${d.status === 'missed' ? `Catch up: day ${d.i}` : `Start day ${d.i}`}</button>` : '<p class="good">You finished this plan. Choose a new goal or a longer timeline.</p>'}
+    ${d ? `<div class="schnext"><b>${esc(d.topic)}</b><span class="schitems">${d.items.map((x, k) => `<span class="${d.itemDone?.[k] ? 'idone' : ''}">${esc(x)}</span>`).join('')}</span></div>
+      <button class="btn primary big" id="todaygo">${d.itemDone?.some(Boolean) ? `Continue day ${d.i}` : d.status === 'missed' ? `Catch up: day ${d.i}` : `Start day ${d.i}`}</button>` : '<p class="good">You finished this plan. Choose a new goal or a longer timeline.</p>'}
     <button class="linkbtn" id="todayplan" style="margin-top:10px">See my full day by day plan</button></section>`;
 }
 export function bindHomeCard(ctx) {

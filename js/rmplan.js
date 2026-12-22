@@ -86,7 +86,7 @@ export function buildRmSchedule(st, rm, now = today()) {
     const main = ts.find(t => t.kind === 'talk') || ts[0];
     const titles = [...new Set(ts.map(t => rm.stages[t.i].title))];
     return { i, date, status, next, finished: fin || '', tasks: ts, topic: main ? main.label.replace(/^Practise: /, '') : 'Free practice',
-      items: ts.map(t => (t === main && t.kind === 'talk' ? 'Talk with Ava' : t.label)), group: titles.slice(0, 2).join(' and ') };
+      items: ts.map(t => (t === main && t.kind === 'talk' ? 'Talk with Ava' : t.label)), itemDone: at.map(a => a !== null), group: titles.slice(0, 2).join(' and ') };
   });
   const c = k => days.filter(d => d.status === k).length;
   return { days, total: P.days, start: P.start, end: addDays(P.start, P.days - 1), done: c('done') + c('late'), missed: c('missed'), left: c('today') + c('upcoming') };

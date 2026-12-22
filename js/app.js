@@ -1020,16 +1020,20 @@ function progress() {
   const wpmNow = wpm.length ? Math.round(wpm[wpm.length - 1]) : 0;
   const tile = (v, l, sub) => `<div class="tile"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const mainP = store.lang === 'en' ? path.myPlans(ctx).find(p => p.main && p.rm) : null, mainNd = mainP?.R.days.find(d => d.next);
+  const fresh = totalMin < 0.2 && !total;   // nothing spoken yet: one clear start card instead of empty charts
   $view.innerHTML = `<h1 class="ptitle">Progress</h1>
-    <div class="tiles">${tile(totalMin.toFixed(0), 'Minutes spoken')}${tile(store.streak(), 'Day streak')}${tile(wpmNow || '0', 'Words a minute', wpm.length >= 2 ? `Started at ${Math.round(wpm[0])}` : 'Natural is 110 to 150')}${tile(`${fixed}`, 'Mistakes fixed', `of ${total} found`)}</div>
+    ${fresh ? `<section class="card hero2card"><div class="eyebrow">Getting started</div><h2 class="h2">Your progress starts with your first talk</h2>
+      <p class="muted small">After each talk Ava shows here how many minutes you spoke, how fast you speak, the mistakes you fixed and your streak.</p>
+      <button class="btn primary big" id="pstart" style="margin-top:6px">Talk with Ava now</button></section>` : ''}
+    <div class="tiles"${fresh ? ' hidden' : ''}>${tile(totalMin.toFixed(0), 'Minutes spoken')}${tile(store.streak(), 'Day streak')}${tile(wpmNow || '0', 'Words a minute', wpm.length >= 2 ? `Started at ${Math.round(wpm[0])}` : 'Natural is 110 to 150')}${tile(`${fixed}`, 'Mistakes fixed', `of ${total} found`)}</div>
     ${store.lang === 'en' ? levels.pathCard(store) : easy.ladderCard(store)}${mainP ? `<section class="card"><div class="row"><div class="grow"><div class="eyebrow">Main plan</div><h2 class="h2" style="margin:4px 0">${esc(mainP.title)}</h2>
       <div class="muted small">${mainNd ? `Day ${mainNd.i} of ${mainP.R.total}` : 'Every day is done'}${mainP.R.done ? `. ${mainP.R.done} ${mainP.R.done === 1 ? 'day' : 'days'} done` : ''}${mainP.R.missed ? `. ${mainP.R.missed} missed` : ''}</div></div><span class="pill">${Math.round((mainP.R.done / mainP.R.total) * 100)}%</span></div>
-      <div class="schbar"><i style="width:${Math.round((mainP.R.done / mainP.R.total) * 100)}%"></i></div><button class="btn primary" id="pplan" style="margin-top:12px">Open my plan</button></section>`
+      <div class="schbar"><i style="width:${Math.round((mainP.R.done / mainP.R.total) * 100)}%"></i></div><button class="btn${fresh ? "" : " primary"}" id="pplan" style="margin-top:12px">Open my plan</button></section>`
       : ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
-    <section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">Last 14 days</h2><span class="muted small">Minutes a day</span></div>
+    <section class="card"${fresh ? ' hidden' : ''}><div class="row"><h2 class="h2 grow" style="margin:0">Last 14 days</h2><span class="muted small">Minutes a day</span></div>
       ${has ? `<div class="bars" style="margin-top:14px">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
       <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : +d.slice(8)}</span>`).join('')}</div>` : '<p class="muted small">Your chart appears after your first talk.</p>'}</section>
-    <section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">Your mistakes</h2><span class="muted small">${fixed} of ${total} fixed</span></div>
+    <section class="card"${fresh ? ' hidden' : ''}><div class="row"><h2 class="h2 grow" style="margin:0">Your mistakes</h2><span class="muted small">${fixed} of ${total} fixed</span></div>
       ${cats.length ? `<div class="mrows">${cats.slice(0, 6).map(([c, n]) => `<div class="mrow"><div class="row"><span class="grow small">${esc((RULES[c] || RULES.other).title)}</span><b class="small">${n}</b></div><div class="hbar"><div style="width:${(n / cats[0][1]) * 100}%"></div></div></div>`).join('')}</div>` : '<p class="muted small">Nothing yet. Mistakes from your talks show here.</p>'}
       <p class="muted small" style="margin-bottom:0">A mistake counts as fixed after 4 correct reviews.</p></section>
     <div id="more"></div>`;
@@ -1037,9 +1041,10 @@ function progress() {
   document.getElementById('pplan')?.addEventListener('click', () => path.openMine(ctx, mainP, () => go('progress')));
   document.getElementById('roadmap')?.addEventListener('click', () => program.roadmap(ctx, () => go('progress')));
   document.getElementById('schedp')?.addEventListener('click', () => sched.scheduleView(ctx, { back: () => go('progress') }));
-  more.progressExtra(ctx, document.getElementById('more'));
+  document.getElementById('pstart')?.addEventListener('click', () => go('talk'));
+  if (!fresh) more.progressExtra(ctx, document.getElementById('more'));
   const extra = document.getElementById('more');
-  extra.insertAdjacentHTML('beforeend', feat.badgesCard(ctx) + feat.historyCard(ctx));
+  extra.insertAdjacentHTML('beforeend', feat.badgesCard(ctx) + (fresh ? '' : feat.historyCard(ctx)));
   feat.bindHistory(ctx, extra, () => go('progress'));
 }
 

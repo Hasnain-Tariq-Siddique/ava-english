@@ -104,21 +104,26 @@ export function hub(ctx) {
   const review = [
     dueP && row('duep', '🗣', `${dueP} phrase${dueP === 1 ? '' : 's'} to say again`, `From your lessons. ${ph.learned} of ${ph.all} learned for good`),
     due && row('due', '🔁', `${due} correction${due === 1 ? '' : 's'} to practise`, 'Say them right then make your own'),
-    nAns && row('myans', '🧑‍💼', 'My answers', `${nAns === 1 ? '1 answer' : nAns + ' answers'} about your life and work`)].filter(Boolean);
+    nAns && row('myans', '📄', 'My answers', `${nAns === 1 ? '1 answer' : nAns + ' answers'} about your life and work`)].filter(Boolean);
   const planRow = (p, k) => { const d = p.R.days.find(x => x.next);
     return `<button class="li planrow" data-mine="${k}"><span class="ic">${p.icon}</span><span class="grow"><b>${esc(p.title)}${p.main ? '<span class="mainp">Main</span>' : ''}</b>
       <span class="muted small clamp3">${d ? `Day ${d.i} of ${p.R.total}. Today: ${esc(d.topic)}` : 'Every day is done'}</span>${p.R.missed ? `<span class="badt small">${p.R.missed} missed</span>` : ''}${bar(p.R)}</span><span class="chev">›</span></button>`; };
   const catRow = c => { const P = en && c.plan ? path.planStatus(ctx, c.id) : null;
     return `<button class="li" id="cat_${c.id}"><span class="ic">${c.icon}</span><span class="grow"><b>${esc(name(c))}</b><span class="muted small">${P ? `${P.label}. ${P.done} days done` : esc(c.sub)}</span></span><span class="chev">›</span></button>`; };
+  const grp = ([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(c => c && !started.has(c.id)); return cs.length ? `<div class="sect">${g}</div><div class="list">${cs.map(catRow).join('')}</div>` : ''; };
+  const planGroups = GROUPS.filter(([g]) => g.startsWith('Plans')), freeGroups = GROUPS.filter(([g]) => !g.startsWith('Plans'));
+  const nNew = planGroups.reduce((n, [, ids]) => n + ids.filter(id => cats.some(c => c.id === id) && !started.has(id)).length, 0);
+  // with a plan running, the other plans fold into one row so the page stays short
+  const groupsHtml = (mine.length && nNew ? `<details class="card morepl"><summary><span class="grow schwh"><b>Start another plan</b><span class="muted small">${nNew} plans for work, life and study</span></span></summary>${planGroups.map(grp).join('')}</details>` : planGroups.map(grp).join('')) + freeGroups.map(grp).join('');
   view(ctx, `<h1>Practice</h1><p class="lead">Pick a plan and follow it day by day. Or practise anything freely.</p>
     ${mine.length ? `<div class="sect">My plans</div><div class="list">${mine.map(planRow).join('')}</div>` : en ? `<section class="card aicard"><div class="eyebrow">Start here</div><h2 class="h2">Choose a plan below</h2>
       <p class="muted small">Tap any plan, choose your timeline and start today. Every day has its own topic. Ava shows what you finished and what you missed.</p>
       <button class="btn primary" id="chpath">Help me choose</button></section>` : ''}
     ${review.length ? `<div class="sect">Review today</div><div class="list">${review.join('')}</div>` : ''}
-    ${GROUPS.map(([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(c => c && !started.has(c.id)); return cs.length ? `<div class="sect">${mine.length && g.startsWith('Plans') ? g.replace('Plans', 'New plans') : g}</div><div class="list">${cs.map(catRow).join('')}</div>` : ''; }).join('')}
+    ${groupsHtml}
     <div class="sect">Speak</div><div class="list">
       ${row('rp', '🎭', 'Role plays', 'Ready or make your own')}
-      ${easy ? '' : row('md', '🧑‍🏫', 'Talk styles', 'Choose how Ava teaches')}
+      ${easy ? '' : row('md', '🎓', 'Talk styles', 'Choose how Ava teaches')}
       ${row('hist', '🕘', 'Past conversations', convs ? `${convs} saved` : 'Every talk is saved here')}
       ${en ? row('pr', '🔊', 'Pronunciation', 'Hard sounds and word stress', 'Sahi talaffuz') : ''}</div>
     ${en ? `<div class="sect">Learn</div><div class="list">
@@ -167,7 +172,7 @@ const GROUPS = [['Plans for your work', ['pro', 'role', 'interview', 'business',
   ['Plans for study', ['exams']], ['Practise freely', ['job', 'level', 'listen', 'mine', 'any']]];
 export const CATEGORIES = [
   { id: 'pro', icon: '💼', title: 'Professional English', sub: 'For any job and any workplace', plan: true, go: plan('pro', (ctx, b) => workTalk(ctx, b), 'All work situations') },
-  { id: 'role', icon: '🧑‍💼', title: 'English for my exact job', sub: 'Your job title with current topics', plan: true, go: (ctx, b) => path.openPlan(ctx, 'role', b) },
+  { id: 'role', icon: '🏢', title: 'English for my exact job', sub: 'Your job title with current topics', plan: true, go: (ctx, b) => path.openPlan(ctx, 'role', b) },
   { id: 'course', icon: '📚', title: 'Everyday English course', sub: 'Daily lessons from your level', en: true, plan: true, go: (ctx, b) => path.openPlan(ctx, 'course', b) },
   { id: 'level', icon: '📈', title: 'Beginner to professional', sub: 'Your level path and level-up test', go: (ctx, b) => levelView(ctx, b) },
   { id: 'listen', icon: '🎧', title: 'Daily listening', sub: 'One English video a day with its words', go: (ctx, b) => listenView(ctx, b) },

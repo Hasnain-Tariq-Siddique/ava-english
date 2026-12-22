@@ -321,13 +321,15 @@ export function stageView(ctx, rm, i, backTo) {
   const st = ctx.store, s = rm.stages[i], x = stageState(st, rm, i), ref = { id: rm.id, stage: s.id };
   if (st.s.rmActive !== rm.id) { st.s.rmActive = rm.id; st.save(); }   // the plan the learner works on shows on Home
   const tops = stageTopics(st, rm, s);
-  const part = (n, title, sub, state, id) => `<button class="li rmpart ${state}" id="${id}"><span class="ic stepn ${state === 'done' ? 'ok' : ''}">${state === 'done' ? '<span class="tickc">✓</span>' : n}</span><span class="grow"><b>${title}</b><span class="muted small">${sub}</span></span><span class="chev">›</span></button>`;
+  const nextPart = !x.learned ? 'learn' : !x.talks ? 'prac' : !x.passed ? 'chk' : null;
+  const part = (n, title, sub, state, id) => `<button class="li rmpart ${state}${id === nextPart ? ' next' : ''}" id="${id}"><span class="ic stepn ${state === 'done' ? 'ok' : ''}">${state === 'done' ? '<span class="tickc">✓</span>' : n}</span><span class="grow"><b>${title}</b><span class="muted small">${sub}</span></span><span class="chev">›</span></button>`;
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Step ${i + 1} of ${rm.stages.length}</div><h1>${esc(s.title)}</h1>
     <p class="lead">${esc(s.goal)}</p>${s.why ? `<p class="muted small whyline">${s.gap ? '<span class="pill gapp">Gap</span> ' : ''}${esc(s.why)}</p>` : ''}
     <div class="list">
       ${part(1, 'Learn', 'Key ideas, phrases and a model answer', x.learned ? 'done' : '', 'learn')}
       ${part(2, 'Practise', x.talks ? `${x.talks} talk${x.talks === 1 ? '' : 's'} done` : 'Talk with Ava on the topics below', x.talks ? 'done' : '', 'prac')}
       ${part(3, 'Check', x.passed ? `Passed with ${x.score}` : x.score != null ? `Last score ${x.score}. Pass mark ${PASS}` : `Answer one question. Pass mark ${PASS}`, x.passed ? 'done' : '', 'chk')}</div>
+    <button class="btn primary big" id="gonext" style="margin-top:14px">${{ learn: 'Start the lesson', prac: 'Practise with Ava', chk: 'Take the check' }[nextPart] || (i + 1 < rm.stages.length ? 'Go to the next step' : 'Back to my plan')}</button>
     ${s.trend && tops.some(t => t.concept) ? `<div class="sect">Concepts to prepare <span class="muted small">${tops.filter(t => t.concept).length}</span></div><div class="conceptl">${tops.filter(t => t.concept).map(t => `<details class="card concept"><summary><b>${esc(t.title)}</b><span class="pill ${t.from === 'news' ? '' : 'okp'}">${t.from === 'news' ? 'New in the field' : 'In job posts'}</span></summary><p>${esc(t.concept)}</p>${t.why ? `<p class="muted small">${esc(t.why)}</p>` : ''}<p class="small"><b>Interview question:</b> ${esc(t.q)}</p></details>`).join('')}</div>` : ''}
     ${s.trend?.sources?.length ? `<details class="card small"><summary class="muted">Where these come from (${s.trend.sources.length})</summary>${s.trend.sources.map((x, k) => `<button class="li" data-src="${k}"><span class="grow"><b>${esc(x.title || new URL(x.url).hostname)}</b><span class="muted small">${esc(new URL(x.url).hostname)}</span></span><span class="chev">›</span></button>`).join('')}</details>` : ''}
     <div class="sect">Questions for this step <span class="muted small">${tops.length}</span></div><div class="list">${tops.map((t, k) => `<button class="li" data-t="${k}"><span class="ic">${esc(t.icon || '🎙')}</span><span class="grow"><b>${esc(t.title)}</b><span class="muted small clamp">${esc(t.q || t.opener || t.goal || '')}</span></span><span class="chev">›</span></button>`).join('')}</div>
@@ -339,6 +341,7 @@ export function stageView(ctx, rm, i, backTo) {
     id: 'rm_' + s.id, icon: '🎙', title: t.title, opener: t.q, goal: s.goal, rm: ref,
     role: rm.app ? `an experienced interviewer${rm.app.company ? ` at ${rm.app.company}` : ''} hiring a ${rm.app.role}. This part of the interview is about: ${s.title}. ${s.goal} You know the job description and the candidate's CV: JD: ${rm.app.jd.slice(0, 900)} CV: ${rm.app.cv.slice(0, 900)} Ask realistic questions one at a time and refer to real details in the CV. Follow up on weak or vague answers. If an answer shows the candidate does not know something important, briefly explain it with a practical example and then ask them to try again.${s.know?.length ? ` A strong answer shows: ${s.know.join(' ')}` : ''}` : `a friendly expert coach and conversation partner helping the learner with this step: ${s.title}. The goal is: ${s.goal}${rm.job ? ` The learner works as ${rm.job.field}.` : ''}${s.know?.length ? ` Key facts the learner should show: ${s.know.join(' ')}` : ''} Start with the opening line, ask one question at a time, go deeper with each answer and gently correct ideas that are wrong or missing.` }) });
   $('learn').onclick = () => learnView(ctx, rm, i, again);
+  $('gonext').onclick = () => (nextPart ? $(nextPart).click() : i + 1 < rm.stages.length ? stageView(ctx, rm, i + 1, backTo) : backTo());
   $('prac').onclick = () => talkOn(tops[(x.talks || 0) % tops.length]);   // a new question each time
   $('more').onclick = async () => {
     const b = $('more'); b.disabled = true; b.textContent = 'Finding new questions…';
@@ -363,7 +366,7 @@ async function learnView(ctx, rm, i, backTo) {
   catch (e) { if ($('lv')) { $('lv').innerHTML = `<div class="card"><p>${esc(e.message)}</p><button class="btn" id="again">Try again</button></div>`; $('again').onclick = () => learnView(ctx, rm, i, backTo); } return; }
   if (!$('lv')) return;
   $('lv').innerHTML = `<div class="card"><div class="lbl2">Key ideas</div>${L.points.map(p => `<p>${esc(p)}</p>`).join('')}</div>
-    <div class="card"><div class="lbl2">Useful phrases. Tap to hear</div>${L.phrases.map((p, k) => `<button class="ex" data-p="${k}">🔊 ${esc(p.text)}${mean && p.meaning ? `<span class="exm">${esc(p.meaning)}</span>` : ''}</button>`).join('')}</div>
+    <div class="card"><div class="lbl2">Useful phrases</div><p class="muted small" style="margin:-4px 0 4px">Tap a phrase to hear it.</p>${L.phrases.map((p, k) => `<button class="ex" data-p="${k}">🔊 ${esc(p.text)}${mean && p.meaning ? `<span class="exm">${esc(p.meaning)}</span>` : ''}</button>`).join('')}</div>
     <div class="card"><div class="lbl2">Model answer</div><p class="muted">${esc(L.model.q)}</p><p>${esc(L.model.a)}</p><button class="btn small" id="hear">🔊 Hear it</button></div>
     ${L.mistakes.length ? `<div class="card"><div class="lbl2">Avoid these mistakes</div>${L.mistakes.map(m => `<p class="small">${esc(m)}</p>`).join('')}</div>` : ''}
     <div id="xm"></div>
