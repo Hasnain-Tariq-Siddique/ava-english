@@ -132,11 +132,14 @@ export function phases(st, rm, S) {
   });
 }
 export function phasesCard(st, rm, S) {
-  const P = phases(st, rm, S), done = P.filter(p => p.done).length;
+  const P = phases(st, rm, S), done = P.filter(p => p.done).length, k = Math.max(0, P.findIndex(p => p.now || !p.done));
+  const rowOf = p => `<div class="prow ${p.done ? 'done' : ''} ${p.now ? 'now' : ''}">${p.done ? '<span class="pstep ok"><span class="tickc">✓</span></span>' : `<span class="pstep ${p.now ? '' : 'soft'}">${p.i + 1}</span>`}
+      <div class="grow"><b>${esc(p.title)}${p.now ? '<span class="mainp">Now</span>' : ''}</b><span class="muted small">${p.from ? (p.from === p.to ? `Day ${p.from}` : `Days ${p.from} to ${p.to}`) : ''}${p.goal ? `. ${esc(p.goal)}` : ''}</span></div></div>`;
+  const top = P.slice(k, k + 2), rest = P.filter(p => !top.includes(p));
   return `<section class="card roadmapc"><div class="eyebrow">Your roadmap</div><h2 class="h2">${rm.stages.length} steps in ${S.total} days</h2>
-    <p class="muted small">Go step by step. Each step has its own days. ${done} of ${P.length} steps done.</p>
-    <div class="rmph">${P.map(p => `<div class="prow ${p.done ? 'done' : ''} ${p.now ? 'now' : ''}">${p.done ? '<span class="pstep ok"><span class="tickc">✓</span></span>' : `<span class="pstep ${p.now ? '' : 'soft'}">${p.i + 1}</span>`}
-      <div class="grow"><b>${esc(p.title)}${p.now ? '<span class="mainp">Now</span>' : ''}</b><span class="muted small">${p.from ? (p.from === p.to ? `Day ${p.from}` : `Days ${p.from} to ${p.to}`) : ''}${p.goal ? `. ${esc(p.goal)}` : ''}</span></div></div>`).join('')}</div></section>`;
+    <p class="muted small">${done} of ${P.length} steps done. Go step by step. Each step has its own days.</p>
+    <div class="rmph">${top.map(rowOf).join('')}</div>
+    ${rest.length ? `<details class="rmall"><summary>See all ${P.length} steps</summary><div class="rmph">${P.map(rowOf).join('')}</div></details>` : ''}</section>`;
 }
 export function rmDaysView(ctx, rm, back, opts = {}) {
   const st = ctx.store, S = buildRmSchedule(st, rm), again = () => rmDaysView(ctx, rm, back, opts);
@@ -145,8 +148,8 @@ export function rmDaysView(ctx, rm, back, opts = {}) {
   daysView(ctx, { eyebrow: `${rm.title}  ${len}`, title: 'Day by day plan', S, back,
     foot: 'A day is done when you finish its learn, practise and check steps.',
     extra: `${phasesCard(st, rm, S)}${opts.change ? `<button class="li solo" id="rmchange"><span class="ic">🧑‍💼</span><span class="grow"><b>Change my job title or goal</b><span class="muted small">${esc(opts.changeSub || 'Make a new plan for another role')}</span></span><span class="chev">›</span></button>` : ''}<button class="li solo" id="rmsteps"><span class="ic">🗺</span><span class="grow"><b>All ${rm.stages.length} steps of this plan</b><span class="muted small">${opts.freeLabel ? esc(opts.freeLabel) + ' and more' : 'Open any step and practise it'}</span></span><span class="chev">›</span></button>
-      <div class="card"><div class="lbl2" style="margin-top:0">Change the timeline</div>${tlPicker('rmtl2', RM_TIMELINES, P.days)}
-      <p class="muted small">Your finished steps stay done. The new plan starts from today.</p><button class="btn" id="rmtlok">Use this timeline</button></div>`,
+      <details class="card tlcard"><summary><span>Change the timeline <span class="muted small">Now ${esc(len)}</span></span></summary>${tlPicker('rmtl2', RM_TIMELINES, P.days)}
+      <p class="muted small">Your finished steps stay done. The new plan starts from today.</p><button class="btn" id="rmtlok">Use this timeline</button></details>`,
     bindExtra: v => {
       v.querySelector('#rmsteps').onclick = () => roadmapView(ctx, rm, again, opts);
       if (opts.change) v.querySelector('#rmchange').onclick = () => opts.change(again);

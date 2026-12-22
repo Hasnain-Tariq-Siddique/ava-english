@@ -10,7 +10,7 @@ import { GOALS, EXPS } from './career.js';
 import { packPlan } from './rolepacks.js';
 import { appSummary } from './interview.js';
 import { today } from './store.js';
-import { rmPlanCard, bindRmPlanCard } from './rmplan.js';
+import { rmPlanCard, bindRmPlanCard, rmPlanOf } from './rmplan.js';
 import { trendingTopics, withTrends, trendField, trendOld } from './trends.js';
 import { PRO_PACK } from './propack.js';
 import { asPhrase, showMeaning, addPhrases, sayDrill, chunks, patternDrill } from './phrases.js';
@@ -277,7 +277,7 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
     <div class="card rmhead"><div class="row"><b class="grow">${done} of ${rm.stages.length} steps done</b><span class="pill">${Math.round((done / rm.stages.length) * 100)}%</span></div>
       <div class="goalline"><div style="width:${(done / rm.stages.length) * 100}%"></div></div>
       <p class="muted small" style="margin:10px 0 0">Each step: learn then practise then pass the check. The next step opens when you pass.</p>
-      ${cur < rm.stages.length ? `<button class="btn primary" id="go" style="margin-top:12px">${esc(nextStepLabel(st, rm))}</button>` : '<p class="good" style="margin:10px 0 0">You finished this plan. Keep practising any step.</p>'}</div>
+      ${cur >= rm.stages.length ? '<p class="good" style="margin:10px 0 0">You finished this plan. Keep practising any step.</p>' : rmPlanOf(st.s, rm) ? '' : `<button class="btn primary" id="go" style="margin-top:12px">${esc(nextStepLabel(st, rm))}</button>`}</div>
     ${trendCard(rm)}${rmPlanCard(st, rm)}
     <div class="list rmsteps">${rm.stages.map((s, i) => { const x = stageState(st, rm, i);
       return `<button class="li ${x.open ? '' : 'locked'} ${i === cur ? 'sel' : ''}" data-i="${i}"><span class="ic stepn ${x.passed ? 'ok' : ''}">${x.passed ? '<span class="tickc">✓</span>' : x.open ? i + 1 : '🔒'}</span>
@@ -325,7 +325,7 @@ export function stageView(ctx, rm, i, backTo) {
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Step ${i + 1} of ${rm.stages.length}</div><h1>${esc(s.title)}</h1>
     <p class="lead">${esc(s.goal)}</p>${s.why ? `<p class="muted small whyline">${s.gap ? '<span class="pill gapp">Gap</span> ' : ''}${esc(s.why)}</p>` : ''}
     <div class="list">
-      ${part(1, 'Learn', 'Key ideas phrases and a model answer', x.learned ? 'done' : '', 'learn')}
+      ${part(1, 'Learn', 'Key ideas, phrases and a model answer', x.learned ? 'done' : '', 'learn')}
       ${part(2, 'Practise', x.talks ? `${x.talks} talk${x.talks === 1 ? '' : 's'} done` : 'Talk with Ava on the topics below', x.talks ? 'done' : '', 'prac')}
       ${part(3, 'Check', x.passed ? `Passed with ${x.score}` : x.score != null ? `Last score ${x.score}. Pass mark ${PASS}` : `Answer one question. Pass mark ${PASS}`, x.passed ? 'done' : '', 'chk')}</div>
     ${s.trend && tops.some(t => t.concept) ? `<div class="sect">Concepts to prepare <span class="muted small">${tops.filter(t => t.concept).length}</span></div><div class="conceptl">${tops.filter(t => t.concept).map(t => `<details class="card concept"><summary><b>${esc(t.title)}</b><span class="pill ${t.from === 'news' ? '' : 'okp'}">${t.from === 'news' ? 'New in the field' : 'In job posts'}</span></summary><p>${esc(t.concept)}</p>${t.why ? `<p class="muted small">${esc(t.why)}</p>` : ''}<p class="small"><b>Interview question:</b> ${esc(t.q)}</p></details>`).join('')}</div>` : ''}
@@ -356,7 +356,7 @@ export function stageView(ctx, rm, i, backTo) {
 async function learnView(ctx, rm, i, backTo) {
   const st = ctx.store, s = rm.stages[i];
   const mean = langOf(st.s) === 'en' && showMeaning(st.level());
-  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Learn · Step ${i + 1}</div><h1>${esc(s.title)}</h1><div id="lv"><div class="card center muted">Preparing your lesson…</div></div>`);
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Learn<span class="sep"></span>Step ${i + 1}</div><h1>${esc(s.title)}</h1><div id="lv"><div class="card center muted">Preparing your lesson…</div></div>`);
   $('bk').onclick = backTo;
   let L;
   try { L = await lessonFor(ctx, rm, s); }
@@ -368,7 +368,7 @@ async function learnView(ctx, rm, i, backTo) {
     ${L.mistakes.length ? `<div class="card"><div class="lbl2">Avoid these mistakes</div>${L.mistakes.map(m => `<p class="small">${esc(m)}</p>`).join('')}</div>` : ''}
     <div id="xm"></div>
     <button class="btn soft" id="explain">I do not understand. Explain more simply</button>
-    <div class="card sayhint"><b>Next: learn it by speaking</b><p class="muted small">1. Say the ${L.phrases.length} phrases.${s.patterns?.length ? ` 2. Make your own sentences with ${s.patterns.length} patterns. 3.` : ' 2.'} Build your own answer about your life. You learn English when you say it, not when you read it.</p></div>
+    <div class="card sayhint"><b>Next: learn it by speaking</b><ol class="steps3"><li>Say the ${L.phrases.length} phrases</li>${s.patterns?.length ? `<li>Make your own sentences with ${s.patterns.length} patterns</li>` : ''}<li>Build your own answer about your life</li></ol><p class="muted small" style="margin:0">You learn English when you say it, not when you read it.</p></div>
     <button class="btn primary" id="got">I understand. Now say the phrases</button>`;
   ctx.view.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => say(ctx, L.phrases[+b.dataset.p].text)));
   $('hear').onclick = () => say(ctx, L.model.a);
@@ -387,7 +387,7 @@ async function learnView(ctx, rm, i, backTo) {
     } catch (e) { ctx.toast(e.message, 4000); b.textContent = 'I do not understand. Explain more simply'; }
     b.disabled = false;
   };
-  $('got').onclick = () => sayDrill(ctx, { eyebrow: `Learn  Step ${i + 1}`, title: 'Say the phrases', intro: 'Hear each phrase, then say the full sentence.',
+  $('got').onclick = () => sayDrill(ctx, { eyebrow: `Lesson step ${i + 1}`, title: 'Say the phrases', intro: 'Hear each phrase, then say the full sentence.',
     items: L.phrases, meanings: mean, back: () => learnView(ctx, rm, i, backTo),
     onDone: res => {
       const ok = res.filter(r => r.ok).length, need = Math.ceil(res.length / 2);
@@ -406,7 +406,7 @@ async function learnView(ctx, rm, i, backTo) {
 async function checkView(ctx, rm, i, backTo) {
   const st = ctx.store, s = rm.stages[i], lang = LANGS[langOf(st.s)].name;
   let L; try { L = await lessonFor(ctx, rm, s); } catch (e) { return ctx.toast(e.message, 4000); }
-  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Check · Step ${i + 1}</div><h1>${esc(s.title)}</h1>
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Check<span class="sep"></span>Step ${i + 1}</div><h1>${esc(s.title)}</h1>
     <div class="card"><p class="lead" style="margin:0">${esc(L.check)}</p><button class="btn small" id="hq" style="margin-top:10px">🔊 Hear the question</button></div>
     <p class="muted small">Speak for at least 30 seconds. Pass mark ${PASS}. If you do not pass, Ava teaches what was missing and you try again.</p>
     <button class="btn primary big" id="rec">🎙 Answer now</button><button class="btn ghost" id="typ">Type instead</button>

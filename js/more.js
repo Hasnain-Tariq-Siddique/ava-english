@@ -100,19 +100,22 @@ export function hub(ctx) {
   const name = c => (c.id === 'job' && f ? `Questions for ${f}` : c.id === 'role' && f ? `English for ${f}` : c.title);
   const bar = R => `<span class="goalline thin"><span style="width:${Math.round((R.done / R.total) * 100)}%"></span></span>`;
   const mine = en ? path.myPlans(ctx) : [];
+  const started = new Set(mine.map(p => p.key)), nAns = Object.keys(st.s.myAnswers || {}).length, ph = phraseStats(st.s);
+  const review = [
+    dueP && row('duep', '🗣', `${dueP} phrase${dueP === 1 ? '' : 's'} to say again`, `From your lessons. ${ph.learned} of ${ph.all} learned for good`),
+    due && row('due', '🔁', `${due} correction${due === 1 ? '' : 's'} to practise`, 'Say them right then make your own'),
+    nAns && row('myans', '🧑‍💼', 'My answers', `${nAns === 1 ? '1 answer' : nAns + ' answers'} about your life and work`)].filter(Boolean);
   const planRow = (p, k) => { const d = p.R.days.find(x => x.next);
     return `<button class="li planrow" data-mine="${k}"><span class="ic">${p.icon}</span><span class="grow"><b>${esc(p.title)}${p.main ? '<span class="mainp">Main</span>' : ''}</b>
       <span class="muted small clamp3">${d ? `Day ${d.i} of ${p.R.total}. Today: ${esc(d.topic)}` : 'Every day is done'}</span>${p.R.missed ? `<span class="badt small">${p.R.missed} missed</span>` : ''}${bar(p.R)}</span><span class="chev">›</span></button>`; };
   const catRow = c => { const P = en && c.plan ? path.planStatus(ctx, c.id) : null;
-    return `<button class="li" id="cat_${c.id}"><span class="ic">${c.icon}</span><span class="grow"><b>${esc(name(c))}</b><span class="muted small">${P ? `${P.label}. ${P.done} days done` : esc(c.sub)}</span>${c.plan && !P ? `<span class="tlp">${c.id === 'course' ? '1 to 4 months' : '2 weeks to 3 months'}. Day by day</span>` : ''}</span><span class="chev">›</span></button>`; };
+    return `<button class="li" id="cat_${c.id}"><span class="ic">${c.icon}</span><span class="grow"><b>${esc(name(c))}</b><span class="muted small">${P ? `${P.label}. ${P.done} days done` : esc(c.sub)}</span></span><span class="chev">›</span></button>`; };
   view(ctx, `<h1>Practice</h1><p class="lead">Pick a plan and follow it day by day. Or practise anything freely.</p>
     ${mine.length ? `<div class="sect">My plans</div><div class="list">${mine.map(planRow).join('')}</div>` : en ? `<section class="card aicard"><div class="eyebrow">Start here</div><h2 class="h2">Choose a plan below</h2>
       <p class="muted small">Tap any plan, choose your timeline and start today. Every day has its own topic. Ava shows what you finished and what you missed.</p>
       <button class="btn primary" id="chpath">Help me choose</button></section>` : ''}
-    ${GROUPS.map(([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(Boolean); return cs.length ? `<div class="sect">${g}</div><div class="list">${cs.map(catRow).join('')}</div>` : ''; }).join('')}
-    ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right then make your own</span></span><span class="chev">›</span></button>` : ''}
-    ${Object.keys(st.s.myAnswers || {}).length ? `<button class="li" id="myans" style="margin-top:8px"><span class="ic">🧑‍💼</span><span class="grow"><b>My answers</b><span class="muted small">${Object.keys(st.s.myAnswers).length === 1 ? "1 answer" : Object.keys(st.s.myAnswers).length + " answers"} about your life and work. Say them before an interview</span></span><span class="chev">›</span></button>` : ''}
-    ${dueP ? `<button class="li hero2" id="duep" style="margin-top:8px"><span class="ic">🗣</span><span class="grow"><b>${dueP} phrase${dueP === 1 ? '' : 's'} to say again</b><span class="muted small">From your lessons. ${phraseStats(st.s).learned} of ${phraseStats(st.s).all} learned for good</span></span><span class="chev">›</span></button>` : ''}
+    ${review.length ? `<div class="sect">Review today</div><div class="list">${review.join('')}</div>` : ''}
+    ${GROUPS.map(([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(c => c && !started.has(c.id)); return cs.length ? `<div class="sect">${mine.length && g.startsWith('Plans') ? g.replace('Plans', 'New plans') : g}</div><div class="list">${cs.map(catRow).join('')}</div>` : ''; }).join('')}
     <div class="sect">Speak</div><div class="list">
       ${row('rp', '🎭', 'Role plays', 'Ready or make your own')}
       ${easy ? '' : row('md', '🧑‍🏫', 'Talk styles', 'Choose how Ava teaches')}
@@ -764,9 +767,9 @@ export function progressExtra(ctx, el) {
       ${line('Words a minute', `${tw.wpm ? Math.round(tw.wpm) : 0} <span class="muted">(${lw.wpm ? Math.round(lw.wpm) : 0})</span>`, delta(tw.wpm, lw.wpm, '', 'up'))}
       ${catsT.map(([c, n]) => line(esc((ctx.DATA.RULES[c] || ctx.DATA.RULES.other).title), `${n} <span class="muted">(${lw.cats[c] || 0})</span>`)).join('')}</div>
       <p class="muted small" style="margin-bottom:0">You improve when the same kinds of mistakes come less often while you keep speaking.</p></section>
-    <section class="card">${H('Level', level ? `<span class="pill">${esc(level.result.cefr)}</span>` : '')}
-      <p class="muted small" style="margin-bottom:0">${level ? `Estimate from your placement test on ${esc(level.at.slice(0, 10))}. Range ${esc(level.result.low)} to ${esc(level.result.high)}.` : 'Take the placement test in Practice to see your level.'}</p>
-      ${ie ? `<div class="kvlist">${line('IELTS speaking estimate', ie.result.estimate ?? 0)}</div>` : ''}</section>
+    ${level || ie ? `<section class="card">${H('Level check', level ? `<span class="pill">${esc(level.result.cefr)}</span>` : '')}
+      ${level ? `<p class="muted small" style="margin-bottom:0">Estimate from your level check on ${esc(level.at.slice(0, 10))}. Range ${esc(level.result.low)} to ${esc(level.result.high)}.</p>` : ''}
+      ${ie ? `<div class="kvlist">${line('IELTS speaking estimate', ie.result.estimate ?? 0)}</div>` : ''}</section>` : ''}
     <section class="card">${H('Benchmark')}${days.length ? `<div class="tblwrap"><table class="tbl"><tr><th></th>${days.map(d => `<th>Day ${d}</th>`).join('')}</tr>
       ${[['wpm', 'Words a minute'], ['longPauses', 'Long pauses'], ['fillersPerMin', 'Fillers a minute'], ['startS', 'Seconds to start'], ['longestRunS', 'Longest run in seconds'], ['errPer100', 'Errors in 100 words']]
         .map(([k, n]) => `<tr><td>${n}</td>${days.map(d => { const v = avg(d, k); return `<td>${v == null ? '0' : v.toFixed(1)}</td>`; }).join('')}</tr>`).join('')}</table></div>`

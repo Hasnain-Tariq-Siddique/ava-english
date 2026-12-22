@@ -347,7 +347,7 @@ function home() {
     ${banners}
     ${sc && path.currentPath(store.s)?.id === 'daily' ? program.planDoneCard(ctx) : ''}
     ${en ? path.homeCard(ctx) : hero}${others}${quick}
-    <div class="sect">Today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>
+    <div class="sect">Your progress today <span class="live" aria-hidden="true"></span></div><section class="card dash" id="dash">${dashStats()}</section>
     <div class="sect">More for today</div>${en ? listen.homeCard(ctx) : ''}${topic}
     ${sc && path.currentPath(store.s)?.id === 'daily' ? program.candoCard(ctx) : ''}
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🕘</span><span class="grow"><b>Continue ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}`;
@@ -510,7 +510,7 @@ async function talk(opts = {}) {
   voice.rate = ez ? Math.min(S().rate, 0.85) : S().rate; voice.pick(S().voiceURI);
   if (ez) $('help').classList.add('glow');
   const setChip = () => {
-    $('chip').textContent = (en ? '' : L.short + ' · ') + (scen ? `${scen.icon || ''} ${scen.title}` : topic ? topic.title : (MODES[mode] || MODES.partner).title);
+    $('chip').textContent = (en ? '' : L.short + ' · ') + (scen ? `${scen.icon || ''} ${scen.title}` : topic ? topic.title : 'Free talk');
   };
   setChip();
   $('chip').onclick = () => { if (scen || topic) return card(`<b>${esc(scen ? scen.title : topic.title)}</b><br><span class="muted small">${esc(scen ? scen.goal : topic.q)}</span>`); cleanup?.(); cleanup = null; more.talkStart(ctx, true); };
@@ -1001,9 +1001,13 @@ function progress() {
   const has = mins.some(m => m > 0);
   const wpmNow = wpm.length ? Math.round(wpm[wpm.length - 1]) : 0;
   const tile = (v, l, sub) => `<div class="tile"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const mainP = store.lang === 'en' ? path.myPlans(ctx).find(p => p.main && p.rm) : null, mainNd = mainP?.R.days.find(d => d.next);
   $view.innerHTML = `<h1 class="ptitle">Progress</h1>
     <div class="tiles">${tile(totalMin.toFixed(0), 'Minutes spoken')}${tile(store.streak(), 'Day streak')}${tile(wpmNow || '0', 'Words a minute', wpm.length >= 2 ? `Started at ${Math.round(wpm[0])}` : 'Natural is 110 to 150')}${tile(`${fixed}`, 'Mistakes fixed', `of ${total} found`)}</div>
-    ${store.lang === 'en' ? levels.pathCard(store) : easy.ladderCard(store)}${ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
+    ${store.lang === 'en' ? levels.pathCard(store) : easy.ladderCard(store)}${mainP ? `<section class="card"><div class="row"><div class="grow"><div class="eyebrow">Main plan</div><h2 class="h2" style="margin:4px 0">${esc(mainP.title)}</h2>
+      <div class="muted small">${mainNd ? `Day ${mainNd.i} of ${mainP.R.total}` : 'Every day is done'}. ${mainP.R.done} days done${mainP.R.missed ? `. ${mainP.R.missed} missed` : ''}</div></div><span class="pill">${Math.round((mainP.R.done / mainP.R.total) * 100)}%</span></div>
+      <div class="schbar"><i style="width:${Math.round((mainP.R.done / mainP.R.total) * 100)}%"></i></div><button class="btn primary" id="pplan" style="margin-top:12px">Open my plan</button></section>`
+      : ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
     <section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">Last 14 days</h2><span class="muted small">Minutes a day</span></div>
       ${has ? `<div class="bars" style="margin-top:14px">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
       <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : +d.slice(8)}</span>`).join('')}</div>` : '<p class="muted small">Your chart appears after your first talk.</p>'}</section>
@@ -1012,6 +1016,7 @@ function progress() {
       <p class="muted small" style="margin-bottom:0">A mistake counts as fixed after 4 correct reviews.</p></section>
     <div id="more"></div>`;
   document.getElementById('lvopen')?.addEventListener('click', () => levels.levelView(ctx, () => go('progress')));
+  document.getElementById('pplan')?.addEventListener('click', () => path.openMine(ctx, mainP, () => go('progress')));
   document.getElementById('roadmap')?.addEventListener('click', () => program.roadmap(ctx, () => go('progress')));
   document.getElementById('schedp')?.addEventListener('click', () => sched.scheduleView(ctx, { back: () => go('progress') }));
   more.progressExtra(ctx, document.getElementById('more'));
@@ -1028,6 +1033,7 @@ function settings() {
   const P = program, lv = P.LEVELS[pr.startLevel] || P.LEVELS.B1, gl = P.GOALS[pr.goal] || P.GOALS.daily, pc = P.PACES[pr.pace] || P.PACES.standard;
   const totalMin = Math.round(Object.values(store.s.days).reduce((x, d) => x + (d.speakS || 0), 0) / 60);
   const seg = (id, cur, opts) => `<div class="seg" id="${id}">${opts.map(([k, l, d]) => `<button data-v="${k}" class="${cur === k ? 'on' : ''}">${l}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`;
+  const meMain = code === 'en' ? path.myPlans(ctx).find(p => p.main && p.rm) : null, tlDays = d => (d % 30 === 0 ? `${d / 30} month${d === 30 ? '' : 's'}` : d % 7 === 0 ? `${d / 7} week${d === 7 ? '' : 's'}` : `${d} days`);
   $view.innerHTML = `<h1 class="ptitle">Me</h1>
     <section class="card profcard"><div class="row"><div class="avatar big" aria-hidden="true">${esc((pr.name || 'A').trim()[0].toUpperCase())}</div>
       <div class="grow"><h2 class="h2" style="margin:0">${esc(pr.name)}</h2><p class="muted small" style="margin:2px 0 0">${esc(code === 'en' ? lv.title : Lg.name)}${pr.field ? ` and ${esc(pr.field)}` : ''}</p></div></div>
@@ -1035,11 +1041,11 @@ function settings() {
     <div class="sect">Learning</div><div class="list">${row('slang', '🌐', 'Language', `${Lg.name}. Choose from 12 languages`)}${code !== 'en' ? row('slvl2', '🎯', 'Level', langs.langLevel(store.s, code)) : ''}
     ${ctx.DATA.program && code === 'en' ? `
       ${row('slvl', lv.icon, 'Level', `${store.level()} ${(levels.PATH[store.level()] || {}).title || ''}. Open your level path`)}
-      ${row('sgoal', gl.icon, 'Goal', gl.title)}
+      ${meMain ? row('smain', '🗺', 'Main plan', `${meMain.title}. ${tlDays(meMain.R.total)}`) : row('sgoal', gl.icon, 'Goal', gl.title)}
       ${row('sfield', '🧑‍💼', 'My job', pr.field || 'Add your job or subject')}
-      ${row('space', pc.icon, 'Pace', `${pc.title}. ${pc.sub}`)}
+      ${meMain ? '' : `${row('space', pc.icon, 'Pace', `${pc.title}. ${pc.sub}`)}
       ${row('slen', pr.planWeeks === 0 ? '♾' : '📅', 'Plan length', P.lengthTitle(pr.planWeeks ?? 12))}
-      ${row('sroad', '🗺', 'Course roadmap', 'Repeat or jump to any week')}` : ''}</div>
+      ${row('sroad', '🗺', 'Course roadmap', 'Repeat or jump to any week')}`}` : ''}</div>
     <div class="sect">Profile</div>
     <div class="card form"><label for="nm">Name</label><input id="nm" value="${esc(pr.name)}">
       <label for="goal">Daily speaking goal in minutes</label><input id="goal" type="number" inputmode="numeric" min="5" max="120" value="${pr.goalMin}"></div>
@@ -1050,7 +1056,7 @@ function settings() {
       <label class="switch"><span class="grow">I use headphones<small>Interrupt Ava just by talking</small></span><input type="checkbox" id="hp" ${s.headphones ? 'checked' : ''}><i></i></label>
       <button class="btn" id="tv">🔊 Test voice</button></div>
     <div class="sect">Coaching</div>
-    <div class="card form"><label>Look</label>${seg('theme', s.theme || 'light', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Phone']])}
+    <div class="card form"><label>Look</label>${seg('theme', s.theme || 'light', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']])}
       <label>Beginner help</label>${seg('ezm', s.showAll ? 'off' : 'on', [['on', 'On', 'Fewer choices'], ['off', 'Off', 'Show everything']])}
       <label>Corrections while talking</label>${seg('fixm', s.fixMode || 'repeat', [['repeat', 'Repeat 3 times', 'Practise each fix'], ['speak', 'Say and show', 'Ava says it'], ['show', 'Show only', 'No voice']])}</div>
     ${isNative ? `<div class="sect">Daily reminder</div><div class="card form">
@@ -1092,14 +1098,14 @@ function settings() {
     s.fixMode = b.dataset.v; store.save();
     $view.querySelectorAll('#fixm button').forEach(x => x.classList.toggle('on', x === b));
   }));
-  if ($('sgoal')) {
-    $('slvl').onclick = () => levels.levelView(ctx, () => go('settings'));
-    $('sgoal').onclick = () => P.goalPicker(ctx, () => go('settings'));
-    $('sfield').onclick = () => P.fieldPicker(ctx, () => go('settings'));
-    $('space').onclick = () => P.pacePicker(ctx, () => go('settings'));
-    $('slen').onclick = () => P.lengthPicker(ctx, () => go('settings'), () => sched.scheduleView(ctx, { back: () => go('settings') }));
-    $('sroad').onclick = () => P.roadmap(ctx, () => go('settings'));
-  }
+  const onIf = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  onIf('slvl', () => levels.levelView(ctx, () => go('settings')));
+  onIf('sgoal', () => P.goalPicker(ctx, () => go('settings')));
+  onIf('smain', () => path.openMine(ctx, meMain, () => go('settings')));
+  onIf('sfield', () => P.fieldPicker(ctx, () => go('settings')));
+  onIf('space', () => P.pacePicker(ctx, () => go('settings')));
+  onIf('slen', () => P.lengthPicker(ctx, () => go('settings'), () => sched.scheduleView(ctx, { back: () => go('settings') })));
+  onIf('sroad', () => P.roadmap(ctx, () => go('settings')));
   $view.querySelectorAll('#theme button').forEach(b => (b.onclick = () => {
     s.theme = b.dataset.v; store.save(); applyTheme();
     $view.querySelectorAll('#theme button').forEach(x => x.classList.toggle('on', x === b));
