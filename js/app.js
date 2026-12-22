@@ -21,6 +21,7 @@ import * as secure from './secure.js';
 import * as sched from './schedule.js';
 import * as rmplan from './rmplan.js';
 import * as path from './path.js';
+import * as help from './help.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
 import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
 
@@ -1013,7 +1014,7 @@ function progress() {
   $view.innerHTML = `<h1 class="ptitle">Progress</h1>
     <div class="tiles">${tile(totalMin.toFixed(0), 'Minutes spoken')}${tile(store.streak(), 'Day streak')}${tile(wpmNow || '0', 'Words a minute', wpm.length >= 2 ? `Started at ${Math.round(wpm[0])}` : 'Natural is 110 to 150')}${tile(`${fixed}`, 'Mistakes fixed', `of ${total} found`)}</div>
     ${store.lang === 'en' ? levels.pathCard(store) : easy.ladderCard(store)}${mainP ? `<section class="card"><div class="row"><div class="grow"><div class="eyebrow">Main plan</div><h2 class="h2" style="margin:4px 0">${esc(mainP.title)}</h2>
-      <div class="muted small">${mainNd ? `Day ${mainNd.i} of ${mainP.R.total}` : 'Every day is done'}. ${mainP.R.done} days done${mainP.R.missed ? `. ${mainP.R.missed} missed` : ''}</div></div><span class="pill">${Math.round((mainP.R.done / mainP.R.total) * 100)}%</span></div>
+      <div class="muted small">${mainNd ? `Day ${mainNd.i} of ${mainP.R.total}` : 'Every day is done'}${mainP.R.done ? `. ${mainP.R.done} ${mainP.R.done === 1 ? 'day' : 'days'} done` : ''}${mainP.R.missed ? `. ${mainP.R.missed} missed` : ''}</div></div><span class="pill">${Math.round((mainP.R.done / mainP.R.total) * 100)}%</span></div>
       <div class="schbar"><i style="width:${Math.round((mainP.R.done / mainP.R.total) * 100)}%"></i></div><button class="btn primary" id="pplan" style="margin-top:12px">Open my plan</button></section>`
       : ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
     <section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">Last 14 days</h2><span class="muted small">Minutes a day</span></div>
@@ -1084,6 +1085,9 @@ function settings() {
     ${isNative ? `<div class="sect">App updates</div><div class="card form"><p class="small" id="verinfo" style="margin-top:0">Checking…</p>
       <button class="btn" id="chkupd">Check for updates</button><div id="updslot"></div>
       <p class="muted small">Updates install over this app and your progress stays.</p></div>` : ''}
+    <div class="sect">Help</div><div class="list">
+      ${row('help', '💡', 'Questions and answers', 'Keys, microphone, limits and backups')}
+      ${row('about', '🔒', 'About and privacy', 'What Ava keeps and where')}</div>
     <div class="sect">Share Ava</div><div class="list">
       ${row('wa', '💬', 'Send on WhatsApp', 'Free for everyone')}
       ${row('cpl', '🔗', 'Copy download link', 'Android phones')}</div>
@@ -1121,6 +1125,8 @@ function settings() {
   }));
   $('rate').oninput = e => ($('rv').textContent = (+e.target.value).toFixed(2));
   const shareText = `Practise speaking English with Ava. Talk out loud, get corrections, and follow a plan that fits your level and your work. Free for Android: ${APK_URL}`;
+  $('help').onclick = () => help.helpView(ctx, () => settings());
+  $('about').onclick = async () => { let b = ''; try { b = isNative ? await installedBuild() : ''; } catch {} help.aboutView(ctx, () => settings(), b); };
   $('wa').onclick = () => { location.href = 'https://wa.me/?text=' + encodeURIComponent(shareText); };
   $('cpl').onclick = async () => { try { await navigator.clipboard.writeText(APK_URL); toast('Link copied ✓'); } catch { toast(APK_URL, 8000); } };
   $('tv').onclick = () => { voice.stop(); voice.rate = +$('rate').value; voice.pick($('voice').value); voice.say(code === 'en' ? 'Hi! This is how I will sound when we talk.' : SAMPLE[code] || 'Hello!'); };

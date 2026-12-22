@@ -10,7 +10,7 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_ava",
-      "iconColor": "#7C8CFF"
+      "iconColor": "#1F5FCC"
     }
   }
 }
