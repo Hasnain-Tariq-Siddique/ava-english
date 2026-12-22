@@ -73,7 +73,7 @@ export function homeworkCard(ctx) {
   const tasks = todayHomework(ctx), s = ctx.store.s;
   const done = tasks.filter(t => t.status === 'done').length;
   const all = Object.values(s.homework).flat();
-  return `<div class="card"><div class="row"><div class="grow"><h2>📝 Homework</h2><div class="muted small">${done}/${tasks.length} done today · homework streak ${homeworkStreak(s.homework)} · missed so far ${all.filter(t => t.status === 'missed').length}</div></div></div>
+  return `<div class="card"><div class="row"><div class="grow"><h2>📝 Homework</h2><div class="muted small">${done} of ${tasks.length} done today${homeworkStreak(s.homework) ? `. ${homeworkStreak(s.homework)} day streak` : ''}</div></div></div>
     ${tasks.map((t, i) => `<button class="task ${t.status === 'done' ? 'done' : ''}" data-hw="${i}"><span class="tick">${t.status === 'done' ? '✓' : ''}</span><span class="grow">${esc(t.title)}${t.result ? `<br><span class="muted small">${esc(t.result)}</span>` : ''}</span><span class="muted">›</span></button>`).join('')}</div>`;
 }
 

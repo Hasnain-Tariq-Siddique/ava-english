@@ -853,7 +853,7 @@ function practice(fromSession = false) {
   if (!items.length) {
     const recent = store.s.mistakes.filter(m => store.mine(m)).slice(-20).reverse();
     $view.innerHTML = `<h1>My mistakes</h1><div class="card"><p>Nothing to practise right now.</p><p class="muted small">Talk with Ava to find mistakes; each one comes back for practice on a schedule.</p>
-      <button class="btn primary" id="t">Talk with Ava</button>${store.lang === 'en' ? '<button class="btn" id="qf">⚡ Quick-fire drill</button>' : ''}</div>
+      <button class="btn primary" id="t">Talk with Ava</button>${store.lang === 'en' ? '<button class="btn" id="qf">⚡ Quick fire drill</button>' : ''}</div>
       ${recent.length ? `<h2>Recent corrections</h2>${recent.map(m => `<div class="card"><div class="strike">${esc(m.original)}</div><div class="good">${esc(m.correct)}</div><div class="muted small">${esc(store.lang === 'en' ? (RULES[m.category] || RULES.other).title : m.explanation || '')} · next practice ${m.fixed ? 'done ✓' : esc(m.due)}</div></div>`).join('')}` : ''}`;
     document.getElementById('t').onclick = () => go('talk');
     document.getElementById('qf')?.addEventListener('click', () => quickFire());
@@ -942,12 +942,13 @@ async function quickFire() {
   const qs = [...QUICK].sort(() => Math.random() - 0.5).slice(0, 10);
   let i = 0, rows = [], timer = null, alive = true;
   try { await ensureMic(); } catch (e) { toast(e.message, 5000); return; }
-  $view.innerHTML = `<p class="muted">⚡ Quick-fire · start within 3 seconds · no corrections during the round</p>
+  $view.innerHTML = `<button class="back" id="qfb">‹ Stop</button><div class="eyebrow">Fluency drill</div><h1>Quick fire</h1><p class="lead">Start talking within 3 seconds. No corrections during the round.</p>
     <div class="card center"><div class="muted small" id="n"></div><div class="big" id="q"></div><div class="timer" id="t">0.0</div><div class="state" id="s"></div></div>
     <button class="btn" id="stop">Stop</button>`;
   const $ = id => document.getElementById(id);
   cleanup = () => { alive = false; clearInterval(timer); voice.stop(); if (mic) { mic.mute(); mic.onStart = mic.onEnd = null; } };
   $('stop').onclick = () => finish();
+  $('qfb').onclick = () => finish();
   const ask = () => {
     if (!alive) return;
     if (i >= qs.length) return finish();
@@ -972,11 +973,12 @@ async function quickFire() {
     };
   };
   const finish = () => {
+    if (!rows.length) { cleanup?.(); cleanup = null; return go('practice'); }   // stopped before any answer
     const lats = rows.filter(r => r.lat != null).map(r => r.lat);
     const under = lats.filter(x => x < 3).length;
     store.addDrill('quick_fire', under, { rows: rows.map(r => ({ lat: r.lat, wpm: r.wpm })) });
     cleanup?.(); cleanup = null;
-    $view.innerHTML = `<h1>Quick-fire results</h1><div class="grid2"><div class="card"><div class="muted small">Started in 3 s</div><div class="stat">${under}/${rows.length}</div></div>
+    $view.innerHTML = `<h1>Quick fire results</h1><div class="grid2"><div class="card"><div class="muted small">Started in 3 s</div><div class="stat">${under} of ${rows.length}</div></div>
       <div class="card"><div class="muted small">Average start</div><div class="stat">${lats.length ? (lats.reduce((a, b) => a + b, 0) / lats.length).toFixed(1) + 's' : '—'}</div></div></div>
       <div class="card">${rows.map(r => `<p class="small"><b>${esc(r.q)}</b><br>${esc(r.text || '—')} <span class="muted">· ${r.lat != null ? r.lat.toFixed(1) + 's' : '—'}</span></p>`).join('')}</div>
       <button class="btn primary" id="p">Practise mistakes from this round</button><button class="btn" id="h">Home</button>`;
@@ -1034,7 +1036,7 @@ function settings() {
   const meMain = code === 'en' ? path.myPlans(ctx).find(p => p.main && p.rm) : null, tlDays = d => (d % 30 === 0 ? `${d / 30} month${d === 30 ? '' : 's'}` : d % 7 === 0 ? `${d / 7} week${d === 7 ? '' : 's'}` : `${d} days`);
   $view.innerHTML = `<h1 class="ptitle">Me</h1>
     <section class="card profcard"><div class="row"><div class="avatar big" aria-hidden="true">${esc((pr.name || 'A').trim()[0].toUpperCase())}</div>
-      <div class="grow"><h2 class="h2" style="margin:0">${esc(pr.name)}</h2><p class="muted small" style="margin:2px 0 0">${esc(code === 'en' ? lv.title : Lg.name)}${pr.field ? ` and ${esc(pr.field)}` : ''}</p></div></div>
+      <div class="grow"><h2 class="h2" style="margin:0">${esc(pr.name)}</h2><p class="muted small" style="margin:2px 0 0">${esc(code === 'en' ? `${store.level()} ${(levels.PATH[store.level()] || {}).title || ''}` : Lg.name)}${pr.field ? ` and ${esc(pr.field)}` : ''}</p></div></div>
       <div class="tiles3"><div><b>${store.s.xp || 0}</b><span>XP</span></div><div><b>${store.streak()}</b><span>Day streak</span></div><div><b>${totalMin}</b><span>Minutes</span></div></div></section>
     <div class="sect">Learning</div><div class="list">${row('slang', '🌐', 'Language', `${Lg.name}. Choose from 12 languages`)}${code !== 'en' ? row('slvl2', '🎯', 'Level', langs.langLevel(store.s, code)) : ''}
     ${ctx.DATA.program && code === 'en' ? `

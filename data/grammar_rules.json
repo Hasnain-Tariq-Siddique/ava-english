@@ -5,7 +5,7 @@
     "note": "Reference explanations shown on correction cards. The model only writes the learner's own example. Roman Urdu text needs the learner's review before status becomes 'reviewed' (SPEC §4 curriculum quality)."
   },
   "articles": {
-    "title": "Articles: a / an / the",
+    "title": "Articles: a, an or the",
     "rule": "Use 'a' or 'an' for one thing mentioned for the first time, 'the' for a thing both people know. Many singular nouns need an article.",
     "urdu": "Urdu mein 'a/an/the' nahi hote, is liye ye aksar reh jate hain. Ek cheez pehli baar ho to 'a/an' (a meeting), jo cheez dono jaante hon us ke liye 'the' (the office).",
     "example": "I have a meeting at the office."

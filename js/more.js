@@ -517,7 +517,7 @@ export const DRILLS = {
 };
 
 function drillShell(ctx, title, hint) {
-  view(ctx, `<p class="eyebrow">${esc(title).split("  ").join('<span class="sep"></span>')}</p><div class="card center"><div class="muted small" id="n"></div><div class="big" id="q" style="font-size:20px"></div>
+  view(ctx, `<p class="eyebrow">Fluency drill</p><h1>${esc(title.replace(/^[^\p{L}\p{N}]+/u, '').replace(/  .*$/, ''))}</h1><div class="card center"><div class="muted small" id="n"></div><div class="big" id="q" style="font-size:20px"></div>
     <div class="timer" id="t"></div><div class="state" id="s"></div><div id="r" class="small" style="text-align:left"></div></div>
     <button class="btn" id="done" hidden>I'm done</button><p class="muted small">${esc(hint)}</p>`);
   back(ctx, '← Stop', () => { ctx.stopListening?.(); hub(ctx); });
@@ -526,11 +526,11 @@ function drillShell(ctx, title, hint) {
 
 async function chunksDrill(ctx) {
   const st = ctx.store, items = st.pickDaily('chunk', ctx.DATA.chunks, 4, st.level());
-  drillShell(ctx, '🧩 Chunks: say your own sentence using the phrase', 'A chunk counts only when you actually say it.');
+  drillShell(ctx, '🧩 Chunks  Say your own sentence with the phrase', 'A chunk counts only when you actually say it.');
   let ok = 0;
   for (let i = 0; i < items.length; i++) {
     const c = items[i];
-    $('n').textContent = `${i + 1} of ${items.length}. ${c.category.replace(/_/g, " ")}`; $('q').textContent = c.text; $('r').textContent = '';
+    $('n').textContent = `${i + 1} of ${items.length}. ${c.category.replace(/_/g, " ").replace(/^./, x => x.toUpperCase())}`; $('q').textContent = c.text; $('r').textContent = '';
     await sayThen(ctx, c.text);
     if (!$('q')) return;
     for (let tries = 0; tries < 2; tries++) {
@@ -541,6 +541,7 @@ async function chunksDrill(ctx) {
       if (used) { ok++; st.s.vocab[c.id].used++; st.save(); break; }
     }
     await sleep(1200);
+    if (!$('q')) return;   // the learner left this screen
   }
   st.addDrill('chunks', ok, { n: items.length });
   $('q').textContent = `Done: ${ok}/${items.length} chunks used.`; $('s').textContent = ''; $('n').textContent = '';
@@ -549,10 +550,10 @@ async function chunksDrill(ctx) {
 async function f432(ctx) {
   const p = todayPlan(ctx);
   const topic = ['your daily routine', 'your job or studies', 'a problem you solved', 'your favourite place', 'your plans for this year'][p.day % 5];
-  drillShell(ctx, '⏱ 4 / 3 / 2', 'Tell the same thing three times: 4, 3, then 2 minutes. Try to be smoother and faster each round.');
+  drillShell(ctx, '⏱ 4 3 2 talk', 'Tell the same thing three times: 4, 3, then 2 minutes. Try to be smoother and faster each round.');
   const res = [];
   for (const [i, secs] of [240, 180, 120].entries()) {
-    $('n').textContent = `Round ${i + 1} of 3 · topic`; $('q').textContent = topic; $('r').innerHTML = res.map((m, k) => `Round ${k + 1}: <b>${Math.round(m.wpm)}</b> words/min · ${m.fillersPerMin.toFixed(1)} fillers/min · ${m.longPauses} long pauses`).join('<br>');
+    $('n').textContent = `Round ${i + 1} of 3 · topic`; $('q').textContent = topic; $('r').innerHTML = res.map((m, k) => `Round ${k + 1}: <b>${Math.round(m.wpm)}</b> words a minute · ${m.fillersPerMin.toFixed(1)} fillers a minute · ${m.longPauses} long pauses`).join('<br>');
     await sayThen(ctx, `Round ${i + 1}. You have ${secs / 60} minutes. Start now.`);
     if (!$('q')) return;
     $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
@@ -566,8 +567,8 @@ async function f432(ctx) {
   const a = res[0], b = res[res.length - 1];
   ctx.store.addDrill('four_three_two', Math.round(b.wpm), { rounds: res.map(m => ({ wpm: m.wpm, fillers: m.fillersPerMin, pauses: m.longPauses })) });
   $('q').textContent = 'Finished!'; $('t').textContent = '';
-  $('r').innerHTML = res.map((m, k) => `Round ${k + 1}: <b>${Math.round(m.wpm)}</b> words/min · ${m.fillersPerMin.toFixed(1)} fillers/min · ${m.longPauses} long pauses`).join('<br>') +
-    `<p>${b.wpm > a.wpm ? `<span class="good">Faster by ${Math.round(b.wpm - a.wpm)} words/min.</span>` : 'Not faster this time, that is normal at first.'}</p>`;
+  $('r').innerHTML = res.map((m, k) => `Round ${k + 1}: <b>${Math.round(m.wpm)}</b> words a minute · ${m.fillersPerMin.toFixed(1)} fillers a minute · ${m.longPauses} long pauses`).join('<br>') +
+    `<p>${b.wpm > a.wpm ? `<span class="good">Faster by ${Math.round(b.wpm - a.wpm)} words a minute.</span>` : 'Not faster this time, that is normal at first.'}</p>`;
 }
 
 async function shadowing(ctx) {
@@ -585,6 +586,7 @@ async function shadowing(ctx) {
     scores.push(m.ratio);
     $('r').innerHTML = `<b class="${m.ratio >= 0.8 ? 'good' : 'bad'}">${Math.round(m.ratio * 100)}% match</b>${m.missing.length ? ` · missed: ${esc(m.missing.slice(0, 5).join(', '))}` : ''}<br>I heard: “${esc(r.text)}”`;
     await sleep(1500);
+    if (!$('q')) return;   // the learner left this screen
   }
   const avg = scores.reduce((a, b) => a + b, 0) / (scores.length || 1);
   ctx.store.addDrill('shadowing', Math.round(avg * 100), {});
@@ -606,15 +608,17 @@ export async function benchmark(ctx) {
     const r = await ctx.listenOnce({ status: $('s'), maxS: 100, pauseMs: 3500 });
     $('done').hidden = true;
     if (!r || !$('q')) return;
+    if (!(r.text || '').trim()) { $('r').textContent = 'I did not hear an answer, so nothing was saved. Try again later.'; await sleep(1500); continue; }
     const f = fluency(r.words || []);
     const metrics = { wpm: f.wpm, fillersPerMin: f.fillersPerMin, longPauses: f.longPauses, longestRunS: f.longestRunS, startS: r.startS, words: f.words };
     const rec = { at: new Date().toISOString(), day: cp, promptId: p.id, text: r.text, metrics };
     st.s.benchmarks.push(rec); st.save();
-    $('r').innerHTML = `Saved: ${Math.round(f.wpm)} words/min · ${f.fillersPerMin.toFixed(1)} fillers/min · ${f.longPauses} long pauses`;
+    $('r').innerHTML = `Saved: ${Math.round(f.wpm)} words a minute · ${f.fillersPerMin.toFixed(1)} fillers a minute · ${f.longPauses} long pauses`;
     checkAnswer(ctx.api(), ctx.S().checkModel, r.text, p.prompt).then(c => {
       rec.metrics.errPer100 = f.words >= 20 && c.checked ? (c.mistakes.length / f.words) * 100 : null; st.save();
     }).catch(() => {});
     await sleep(1200);
+    if (!$('q')) return;   // the learner left this screen
   }
   $('q').textContent = 'Benchmark saved ✓, see Progress.'; $('s').textContent = '';
 }
@@ -717,6 +721,7 @@ async function ielts(ctx) {
     view(ctx, `<p class="muted">Part 2 · prepare</p><div class="card"><div class="big">${esc(p2.cue)}</div><p class="small">You should say:</p><ul>${p2.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div class="timer" id="t">1:00</div><p class="muted center small">Think and make notes. You will speak for up to 2 minutes.</p><button class="btn" id="sk">I'm ready</button>`);
     await sayThen(ctx, 'You have one minute to prepare.');
+    if (!$('q')) return;   // the learner left this screen
     if (!$('t')) throw new Error('stopped');
     await new Promise(res => { const t0 = performance.now(); const iv = setInterval(() => { const left = 60 - (performance.now() - t0) / 1000; if (!$('t')) { clearInterval(iv); return res(); } $('t').textContent = `0:${String(Math.max(0, Math.floor(left))).padStart(2, '0')}`; if (left <= 0) { clearInterval(iv); res(); } }, 250); $('sk').onclick = () => { clearInterval(iv); res(); }; });
     await ask('Part 2', p2.cue + ', please start speaking now.', { maxS: 125, pauseMs: 4000 });
@@ -726,7 +731,7 @@ async function ielts(ctx) {
   const words = all.flatMap(a => a.words || []);
   const f = fluency(words);
   const starts = all.map(a => a.startS).filter(x => x != null);
-  const note = `${Math.round(f.wpm)} words/min, ${f.longPauses} pauses over 2 s, ${f.fillersPerMin.toFixed(1)} fillers/min, average start ${starts.length ? (starts.reduce((a, b) => a + b, 0) / starts.length).toFixed(1) : '?'} s`;
+  const note = `${Math.round(f.wpm)} words a minute, ${f.longPauses} pauses over 2 s, ${f.fillersPerMin.toFixed(1)} fillers a minute, average start ${starts.length ? (starts.reduce((a, b) => a + b, 0) / starts.length).toFixed(1) : '?'} s`;
   const transcript = all.map(a => `Q: ${a.q}\nA: ${a.text}`).join('\n');
   try {
     const r = await scoreIelts(ctx.api(), ctx.S().checkModel, all.map(a => a.text).join(' '), note);
