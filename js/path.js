@@ -67,7 +67,7 @@ function askRole(ctx, path, back, done) {
   const pr = ctx.store.s.profile; let exp = pr.jobExp || 'mid';
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${esc(path.title)}</div><h1>Your job or the job you want</h1>
     <p class="lead">Type any role in any field. Ava builds the plan around its real work and words.</p>
-    <input id="role" maxlength="60" value="${esc(pr.field || '')}" placeholder="For example Cloud Security Engineer">
+    <input id="role" maxlength="60" value="${esc(pr.field || '')}" placeholder="For example Nurse or Electrician">
     <div class="chips wrap" id="ex" style="margin-top:8px">${['Cloud Security Engineer', 'Software Developer', 'Data Analyst', 'Nurse', 'Accountant', 'Sales Manager', 'Teacher', 'Customer Support'].map(x => `<button data-x="${x}">${x}</button>`).join('')}</div>
     <div class="sect">Your experience</div><div class="chips" id="xp">${EXPS.map(e => `<button data-e="${e.id}" class="${e.id === exp ? 'on' : ''}">${esc(e.title)}</button>`).join('')}</div>
     <button class="btn primary big" id="ok" style="margin-top:18px">Make my plan</button>`);
@@ -272,7 +272,7 @@ export function jobSetup(ctx, { goal = 'role', back = () => ctx.go('home'), main
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Job plan</div><h1>Your job and your goal</h1>
     <p class="lead">Ava builds a plan for your exact job, with the topics people ask about now.</p>
     <section class="card"><div class="stepttl"><span class="pstep">1</span><b>Your job title</b></div>
-      <input id="role" maxlength="60" value="${esc(D.field)}" placeholder="Type any job. For example Cloud Security Engineer">
+      <input id="role" maxlength="60" value="${esc(D.field)}" placeholder="For example Nurse or Electrician">
       <div class="chips wrap" id="ex" style="margin-top:10px">${JOB_EXAMPLES.map(x => `<button data-x="${x}" class="${x === D.field ? 'on' : ''}">${x}</button>`).join('')}</div>
       <div class="lbl2">Your experience</div><div class="chips wrap" id="xp">${EXPS.map(e => `<button data-e="${e.id}" class="${e.id === D.exp ? 'on' : ''}">${esc(e.title)}</button>`).join('')}</div></section>
     <section class="card"><div class="stepttl"><span class="pstep">2</span><b>What do you need</b></div>
@@ -343,3 +343,19 @@ async function buildJobPlan(ctx, D, { back, main, outerBack }) {
   setTimeout(() => rmDaysView(ctx, rm, main ? () => ctx.go('home') : outerBack, jobOpts(ctx, rm)), 700);
 }
 export const jobOpts = (ctx, rm) => (rm.job || rm.app ? { change: again => jobSetup(ctx, { goal: rm.app || rm.job?.goal === 'interview' ? 'interview' : 'role', back: again, main: true }), changeSub: 'A new plan for another role, goal or JD' } : {});
+
+// onboarding: make the chosen plan on the chosen timeline without more screens, then Home shows Today.
+// Plans for an exact job need the job title (and maybe a JD and CV), so they open the job setup with the timeline set.
+export function quickStart(ctx, id, days) {
+  const st = ctx.store, s = st.s, p = pathOf(id) || pathOf('pro');
+  setGoal(ctx, p.goal);
+  if (p.field) return jobSetup(ctx, { goal: p.id, days, back: () => ctx.go('home') });
+  if (p.id === 'daily') {
+    s.path = { id: 'daily', plan: null, at: new Date().toISOString() }; s.rmActive = null;
+    startPlan(s, Math.max(1, Math.round(days / 7))); st.save();
+    return ctx.go('home');
+  }
+  const rm = rmap.builtIn(p.id);
+  usePlan(ctx, p.id, rm); setRmPlan(s, rm, days); st.save();
+  ctx.go('home');
+}

@@ -216,32 +216,28 @@ function onboarding(step = 0) {
   } else if (step === 2) {
     const cur = p.startLevel || '';
     $view.innerHTML = `${dots(2)}${backBtn()}<h1>How is your English now?</h1><p class="lead">Ava talks at your level. No level is too low or too high.</p>
-      <div class="list">${Object.entries(program.LEVELS).map(([k, x]) => `<button class="li ${cur === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span><span class="chev">›</span></button>`).join('')}</div>
-      <p class="muted small center" style="margin-top:14px">Not sure? Pick one. You can take a level test later.</p>`;
+      <div class="list">${Object.entries(program.LEVELS).map(([k, x]) => `<button class="li ${cur === k ? 'sel' : ''}" data-v="${k}"><span class="ic lvic">${k}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span><span class="chev">›</span></button>`).join('')}</div>
+      <p class="muted small center" style="margin-top:14px">Not sure? Pick the closest one. You can take a level check later.</p>`;
     bindBack(1);
     $view.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => { program.setLevel(ctx, b.dataset.v); onboarding(3); }));
   } else if (step === 3) {
-    let aim = p.goal || 'daily', field = p.field || '';
-    $view.innerHTML = `${dots(3)}${backBtn()}<h1>What do you want to speak?</h1><p class="lead">Your daily plan and role-plays follow this.</p>
-      <label>Main goal</label><div class="chips" id="gl">${Object.entries(program.GOALS).map(([k, g]) => `<button data-v="${k}" class="${aim === k ? 'on' : ''}">${g.icon} ${esc(g.title)}</button>`).join('')}</div>
-      <label for="fd">Your field or job <span class="muted">(optional)</span></label>
-      <input id="fd" maxlength="60" value="${esc(field)}" placeholder="Any field, e.g. Nurse, Developer, Shopkeeper">
-      <div class="chips" id="fl" style="margin-top:10px">${program.FIELDS.slice(0, 8).map(([i, t]) => `<button data-v="${esc(t)}" class="${field === t ? 'on' : ''}">${i} ${esc(t)}</button>`).join('')}</div>
-      <p class="muted small">Ava will practise real situations from your field: meetings, clients, interviews.</p>
-      <div class="foot"><button class="btn primary big" id="n">Continue</button></div>`;
+    const cur = p.obPath || '';
+    $view.innerHTML = `${dots(3)}${backBtn()}<h1>What do you need English for?</h1><p class="lead">Pick one main goal. Ava makes a day by day plan for it. You can practise everything else too.</p>
+      <div class="list">${path.PATHS.map(x => `<button class="li ${cur === x.id ? 'sel' : ''}" data-p="${x.id}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span><span class="chev">›</span></button>`).join('')}</div>`;
     bindBack(2);
-    $view.querySelectorAll('#gl button').forEach(b => (b.onclick = () => { aim = b.dataset.v; $view.querySelectorAll('#gl button').forEach(x => x.classList.toggle('on', x === b)); }));
-    $view.querySelectorAll('#fl button').forEach(b => (b.onclick = () => { $('fd').value = b.dataset.v; $view.querySelectorAll('#fl button').forEach(x => x.classList.toggle('on', x === b)); }));
-    $('n').onclick = () => { program.setGoal(ctx, aim); program.setField(ctx, $('fd').value); onboarding(4); };
+    $view.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => { p.obPath = b.dataset.p; store.save(); onboarding(4); }));
   } else if (step === 4) {
-    let pace = p.pace || 'standard';
-    $view.innerHTML = `${dots(4)}${backBtn()}<h1>Your daily time</h1><p class="lead">Slow or fast, you decide. Change it any time; your progress stays.</p>
-      <label>Time each day</label><div class="list" id="pc">${Object.entries(program.PACES).map(([k, x]) => `<button class="li ${pace === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span></button>`).join('')}</div>
-      <p class="muted small">Next, on Home, you choose your goal and a timeline. Ava then makes a plan for every day.</p>
+    const P0 = path.pathOf(p.obPath) || path.pathOf('pro');
+    let days = p.obDays || 90, pace = p.pace || 'standard';
+    $view.innerHTML = `${dots(4)}${backBtn()}<div class="eyebrow">${esc(P0.title)}</div><h1>Your timeline</h1><p class="lead">How long do you want to work on this goal? Ava spreads the plan over these days.</p>
+      ${rmplan.tlPicker('obtl', rmplan.RM_TIMELINES, days)}
+      <div class="sect">Time each day</div><div class="list" id="pc">${Object.entries(program.PACES).map(([k, x]) => `<button class="li ${pace === k ? 'sel' : ''}" data-v="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.sub)}</span></span></button>`).join('')}</div>
+      <p class="muted small">You can change both any time. Your progress stays.</p>
       <div class="foot"><button class="btn primary big" id="n">Continue</button></div>`;
     bindBack(3);
+    rmplan.bindTlPicker($view, 'obtl', d => (days = d));
     $view.querySelectorAll('#pc [data-v]').forEach(b => (b.onclick = () => { pace = b.dataset.v; $view.querySelectorAll('#pc [data-v]').forEach(x => x.classList.toggle('sel', x === b)); }));
-    $('n').onclick = () => { program.setPace(ctx, pace); store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
+    $('n').onclick = () => { p.obDays = days; program.setPace(ctx, pace); store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
   } else if (step === 5) {
     $view.innerHTML = `${dots(5)}${backBtn()}<h1>One-time setup</h1>
       <p class="lead">Ava's smart replies run on Groq, a free service. Make a free key once. It takes about 2 minutes and needs no card.</p>
@@ -269,7 +265,7 @@ function onboarding(step = 0) {
     $view.innerHTML = `${dots(6)}<div class="hero"><div class="logo">${svg('message', 44)}</div><h1>All set, ${esc(p.name)}!</h1>
       <p class="lead">Allow the microphone, then just speak. When you pause, Ava answers in voice. No typing needed.</p></div>
       ${langs.langOf(store.s) !== 'en' ? `<div class="card"><b>${esc(langs.lang(store.s).name)}</b><p class="muted small" style="margin:4px 0 0">Level ${esc(langs.langLevel(store.s))} · talks, topics, role-plays and instant corrections. Switch language any time from Home.</p></div>` : ''}
-      <div class="card"${langs.langOf(store.s) !== 'en' ? ' hidden' : ''}><b>Your plan</b><p class="muted small" style="margin:4px 0 0">${esc((program.LEVELS[p.startLevel] || program.LEVELS.B1).title)} · ${esc((program.GOALS[p.goal] || program.GOALS.daily).title)}${p.field ? ` · ${esc(p.field)}` : ''} · ${esc(program.PACES[p.pace || 'standard'].title)} pace · ${esc(program.lengthTitle(p.planWeeks ?? 12))}</p></div>
+      <div class="card"${langs.langOf(store.s) !== 'en' ? ' hidden' : ''}><b>Your plan</b><div class="obsum">${[['Goal', (path.pathOf(p.obPath) || path.pathOf('pro')).title], ['Level', `${p.startLevel || 'B1'} ${(program.LEVELS[p.startLevel] || program.LEVELS.B1).title}`], ['Timeline', rmplan.tlLabel(p.obDays || 90)], ['Each day', program.PACES[p.pace || 'standard'].sub]].map(([k, v]) => `<div class="obrow"><span class="muted">${k}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
       ${isNative ? `<div class="card"><b>Remind me every day</b>
         <div class="chips" id="remc" style="margin-top:10px">${[['09:00', 'Morning 9 am'], ['13:00', 'Afternoon 1 pm'], ['20:00', 'Evening 8 pm'], ['22:00', 'Night 10 pm'], ['', 'No thanks']].map(([v, l]) => `<button data-t="${v}" class="${v === '20:00' ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
       <div class="card"><b>Protect Ava with a PIN</b><p class="muted small" style="margin:4px 0 10px">Your CV, job plans and progress stay private. Ava asks for the PIN when it opens.</p><button class="btn" id="obpin">${S().lock?.hash ? 'PIN is set' : 'Set a PIN'}</button></div>
@@ -283,7 +279,9 @@ function onboarding(step = 0) {
         S().reminder = !!remAt; if (remAt) S().reminderTime = remAt; store.save();
         if ((await armReminder()) === 'denied') { S().reminder = false; store.save(); }
       }
-      $tabs.hidden = false; go('home');
+      $tabs.hidden = false;
+      if (langs.langOf(store.s) === 'en' && p.obPath && !path.currentPath(store.s)) return path.quickStart(ctx, p.obPath, p.obDays || 90);   // the plan is ready on Home
+      go('home');
     };
   }
 }
@@ -307,7 +305,7 @@ function lastTalk() { const c = langs.langOf(store.s); return (store.s.sessions 
 function home() {
   const p = store.s.profile, due = store.dueMistakes().length, code = langs.langOf(store.s), L = langs.LANGS[code], en = code === 'en';
   const hr = new Date().getHours();
-  if (en && ctx.DATA.program && !p.goal) return program.goalPicker(ctx, () => go('home'));   // one-time, for people who joined before the plan
+  if (en && !p.goal) { const cp = path.currentPath(store.s); p.goal = (cp && path.pathOf(cp.id)?.goal) || 'daily'; store.save(); }   // the goal comes from the plan; Home itself asks for a plan when there is none
   const sc = en && ctx.DATA.program ? program.sessionCard(ctx) : null;
   const tod = topicOfDay(), last = lastTalk();
   // 1 the one thing to do next: the goal plan
@@ -1041,7 +1039,7 @@ function settings() {
     <div class="sect">Learning</div><div class="list">${row('slang', '🌐', 'Language', `${Lg.name}. Choose from 12 languages`)}${code !== 'en' ? row('slvl2', '🎯', 'Level', langs.langLevel(store.s, code)) : ''}
     ${ctx.DATA.program && code === 'en' ? `
       ${row('slvl', lv.icon, 'Level', `${store.level()} ${(levels.PATH[store.level()] || {}).title || ''}. Open your level path`)}
-      ${meMain ? row('smain', '🗺', 'Main plan', `${meMain.title}. ${tlDays(meMain.R.total)}`) : row('sgoal', gl.icon, 'Goal', gl.title)}
+      ${meMain ? row('smain', '🗺', 'Main plan', `${meMain.title}. ${tlDays(meMain.R.total)}`) : row('sgoal', '🎯', 'Goal', path.pathOf(path.currentPath(store.s)?.id)?.title || 'Choose your goal')}
       ${row('sfield', '🧑‍💼', 'My job', pr.field || 'Add your job or subject')}
       ${meMain ? '' : `${row('space', pc.icon, 'Pace', `${pc.title}. ${pc.sub}`)}
       ${row('slen', pr.planWeeks === 0 ? '♾' : '📅', 'Plan length', P.lengthTitle(pr.planWeeks ?? 12))}
@@ -1100,7 +1098,7 @@ function settings() {
   }));
   const onIf = (id, fn) => { if ($(id)) $(id).onclick = fn; };
   onIf('slvl', () => levels.levelView(ctx, () => go('settings')));
-  onIf('sgoal', () => P.goalPicker(ctx, () => go('settings')));
+  onIf('sgoal', () => path.choosePath(ctx, () => go('settings')));
   onIf('smain', () => path.openMine(ctx, meMain, () => go('settings')));
   onIf('sfield', () => P.fieldPicker(ctx, () => go('settings')));
   onIf('space', () => P.pacePicker(ctx, () => go('settings')));

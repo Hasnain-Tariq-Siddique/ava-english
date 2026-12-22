@@ -91,3 +91,15 @@ test('my own answer: short sentences with meanings, saved, and part of the backu
   assert.equal(b.s.myAnswers['pro|s0'].q, 'Tell me about yourself');
   await assert.rejects(ownVersion({ chatJson: async () => ({ sentences: [] }) }, { question: 'q', said: 'x', level: 'A2' }));
 });
+
+import { quickStart } from '../js/path.js';
+
+test('onboarding makes the chosen plan on the chosen timeline and goes Home', () => {
+  const st = new Store(mem()); let went = '';
+  const ctx = { store: st, DATA: {}, go: t => (went = t), S: () => st.s.settings, view: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] } };
+  quickStart(ctx, 'pro', 120);
+  assert.equal(went, 'home'); assert.equal(st.s.path.id, 'pro'); assert.equal(st.s.rmPlans.pro.days, 120); assert.equal(st.s.profile.goal, 'office');
+  const st2 = new Store(mem()); ctx.store = st2; went = '';
+  quickStart(ctx, 'daily', 28);
+  assert.equal(went, 'home'); assert.equal(st2.s.path.id, 'daily'); assert.equal(st2.s.profile.planWeeks, 4);
+});

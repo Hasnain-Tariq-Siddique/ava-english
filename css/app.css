@@ -666,3 +666,9 @@ button, input, select, textarea { font-family: inherit; }
 .steps3 { margin: 8px 0 8px; padding-left: 22px; }
 .steps3 li { margin: 4px 0; font-size: 15px; }
 .sayc > .btn { display: inline-flex; width: auto; margin: 0 auto; }
+/* build 35: onboarding */
+.lvic { font-weight: 800; font-size: 14px; color: var(--accent); letter-spacing: .02em; }
+.obsum { margin-top: 8px; }
+.obrow { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.obrow:first-child { border-top: 0; }
+.obrow b { text-align: right; }
