@@ -631,3 +631,10 @@ html, body { word-spacing: .02em; }
 .sayc .sayt { font-size: 21px; line-height: 1.45; font-weight: 600; margin: 0 0 8px; }
 .sayc .sayu { margin: 0 0 14px; font-size: 15px; }
 .sayhint { border-left: 3px solid var(--accent, #4f46e5); }
+/* build 33: recall reviews, patterns */
+.sayask { margin: 0 0 6px; text-transform: none; }
+.sayhid { letter-spacing: 6px; color: var(--muted); }
+.btnrow.center { display: flex; justify-content: center; flex-wrap: wrap; }
+.btnrow.center .btn { width: auto; padding-left: 18px; padding-right: 18px; }
+.patl { margin: 6px 0; font-size: 16px; }
+.patl b { color: var(--accent, #4f46e5); }

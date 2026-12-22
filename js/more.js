@@ -17,6 +17,7 @@ import { rmDaysView } from './rmplan.js';
 import { levelView } from './levels.js';
 import { isBeginner, opens } from './easy.js';
 import { duePhrases, reviewPhrases, phraseStats } from './phrases.js';
+import { myAnswersView } from './myanswers.js';
 
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -110,6 +111,7 @@ export function hub(ctx) {
       <button class="btn primary" id="chpath">Help me choose</button></section>` : ''}
     ${GROUPS.map(([g, ids]) => { const cs = ids.map(id => cats.find(c => c.id === id)).filter(Boolean); return cs.length ? `<div class="sect">${g}</div><div class="list">${cs.map(catRow).join('')}</div>` : ''; }).join('')}
     ${due ? `<button class="li hero2" id="due" style="margin-top:14px"><span class="ic">🔁</span><span class="grow"><b>${due} correction${due === 1 ? '' : 's'} to practise</b><span class="muted small">Say them right then make your own</span></span><span class="chev">›</span></button>` : ''}
+    ${Object.keys(st.s.myAnswers || {}).length ? `<button class="li" id="myans" style="margin-top:8px"><span class="ic">🧑‍💼</span><span class="grow"><b>My answers</b><span class="muted small">${Object.keys(st.s.myAnswers).length === 1 ? "1 answer" : Object.keys(st.s.myAnswers).length + " answers"} about your life and work. Say them before an interview</span></span><span class="chev">›</span></button>` : ''}
     ${dueP ? `<button class="li hero2" id="duep" style="margin-top:8px"><span class="ic">🗣</span><span class="grow"><b>${dueP} phrase${dueP === 1 ? '' : 's'} to say again</b><span class="muted small">From your lessons. ${phraseStats(st.s).learned} of ${phraseStats(st.s).all} learned for good</span></span><span class="chev">›</span></button>` : ''}
     <div class="sect">Speak</div><div class="list">
       ${row('rp', '🎭', 'Role plays', 'Ready or make your own')}
@@ -137,6 +139,7 @@ export function hub(ctx) {
   ctx.view.querySelectorAll('[data-mine]').forEach(b => (b.onclick = () => path.openMine(ctx, mine[+b.dataset.mine], () => hub(ctx))));
   on('due', () => ctx.practiceCards());
   on('duep', () => reviewPhrases(ctx, () => ctx.go('practice')));
+  on('myans', () => myAnswersView(ctx, () => ctx.go('practice')));
   on('rp', () => roleplays(ctx));
   on('md', () => talkStart(ctx, true));
   on('hist', () => ctx.feat.conversations(ctx, () => hub(ctx)));

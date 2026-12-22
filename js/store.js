@@ -15,7 +15,7 @@ export function addDays(iso, n) {
 }
 
 const PLAN_FIELDS = { path: 'obj', roadmaps: 'arr', rmProgress: 'obj', rmPlans: 'obj', rmLessons: 'obj', rmExtra: 'obj', rmActive: 'str',
-  recentTopics: 'arr', listen: 'obj', career: 'obj', phrases: 'obj', fieldWords: 'obj', appDraft: 'obj' };
+  recentTopics: 'arr', listen: 'obj', career: 'obj', phrases: 'obj', myAnswers: 'obj', fieldWords: 'obj', appDraft: 'obj' };
 
 export const defaultState = () => ({
   version: 1,

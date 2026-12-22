@@ -40,3 +40,21 @@ export const PRO_PACK = [
     phrases: [P('Good morning, team.', 'Subah bakhair, team.'), P('Here is my plan for today.', 'Aaj ke liye mera plan yeh hai.'), P('Could someone help me with this?', 'Kya koi is mein meri madad kar sakta hai?'), P('We found the cause and fixed it.', 'Humein wajah mil gayi aur humne isay theek kar diya.'), P('Today I finished the report and two client calls.', 'Aaj maine report aur do client calls mukammal kin.'), P('Tomorrow I will start the new project.', 'Kal main naya project shuru karunga.')],
     model: 'Good morning, team. Here is my plan for today. In the morning I will finish the client report. In the afternoon I have two calls with new customers. One problem: I need the new price list. Could someone send it to me? At the end of the day I will send my update to the manager.' },
 ];
+
+// two sentence patterns per step: one frame, three ready words to swap in, then the learner's own words
+const F = (frame, meaning, swaps) => ({ frame, meaning, swaps });
+export const PRO_PATTERNS = [
+  [F('I work as ___.', 'Main ___ ke taur par kaam karta hoon.', ['an electrician', 'a nurse', 'a sales assistant']), F('I have experience in ___.', 'Mujhe ___ ka tajurba hai.', ['customer service', 'construction', 'accounts'])],
+  [F('How was your ___?', 'Aap ka ___ kaisa tha?', ['weekend', 'holiday', 'day']), F('Do you like ___?', 'Kya aap ko ___ pasand hai?', ['your job', 'this city', 'cricket'])],
+  [F('Could you ___, please?', 'Kya aap ___ sakte hain?', ['repeat that', 'speak slowly', 'show me again']), F('Do you mean ___?', 'Kya aap ka matlab ___ hai?', ['today', 'this file', 'the new client'])],
+  [F('This is ___ speaking.', 'Main ___ bol raha hoon.', ['Ali', 'Sara from sales', 'the front desk']), F('Could I speak to ___, please?', 'Kya meri ___ se baat ho sakti hai?', ['the manager', 'Mr Khan', 'someone in accounts'])],
+  [F('Yesterday I ___.', 'Kal maine ___.', ['finished the report', 'fixed the machine', 'called two clients']), F('Today I am going to ___.', 'Aaj main ___ karunga.', ['check the orders', 'clean the store', 'meet the new client'])],
+  [F('What if we ___?', 'Agar hum ___ to?', ['start earlier', 'use a checklist', 'ask the client']), F('I agree, but ___.', 'Main mutfiq hoon, lekin ___.', ['it costs a lot', 'we need more time', 'the team is busy'])],
+  [F('The problem is that ___.', 'Masla yeh hai ke ___.', ['the machine is broken', 'the order is late', 'the price is wrong']), F('It happened because ___.', 'Yeh is liye hua kyun ke ___.', ['the address was wrong', 'we had no stock', 'the system was down'])],
+  [F('Let me ___ for you.', 'Main aap ke liye ___.', ['check that', 'call the manager', 'find the size']), F('I am sorry about ___.', 'Mujhe ___ ka afsos hai.', ['the delay', 'the mistake', 'the wait'])],
+  [F('Thank you for ___.', '___ ka shukriya.', ['the feedback', 'your help', 'your time']), F('Would it be possible to ___?', 'Kya ___ mumkin hai?', ['take Friday off', 'join the training', 'work from home'])],
+  [F('First, ___.', 'Pehle, ___.', ['let me show the results', 'I will talk about sales', 'here is the plan']), F('Finally, ___.', 'Aakhir mein, ___.', ['here is my plan', 'I want to thank the team', 'let me sum up'])],
+  [F('One of my strengths is ___.', 'Meri ek khoobi ___ hai.', ['teamwork', 'solving problems', 'working under pressure']), F('I want this job because ___.', 'Mujhe yeh job is liye chahiye kyun ke ___.', ['I want to grow', 'I like working with people', 'it matches my skills'])],
+  [F('Here is my plan for ___.', '___ ke liye mera plan yeh hai.', ['today', 'this week', 'the project']), F('Could someone help me with ___?', 'Kya koi ___ mein meri madad kar sakta hai?', ['this order', 'the new system', 'the report'])],
+];
+PRO_PATTERNS.forEach((p, i) => { PRO_PACK[i].patterns = p; });

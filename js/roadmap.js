@@ -13,7 +13,8 @@ import { today } from './store.js';
 import { rmPlanCard, bindRmPlanCard } from './rmplan.js';
 import { trendingTopics, withTrends, trendField, trendOld } from './trends.js';
 import { PRO_PACK } from './propack.js';
-import { asPhrase, showMeaning, addPhrases, sayDrill, chunks } from './phrases.js';
+import { asPhrase, showMeaning, addPhrases, sayDrill, chunks, patternDrill } from './phrases.js';
+import { ownAnswerView } from './myanswers.js';
 
 const $ = id => document.getElementById(id);
 export const PASS = 70;
@@ -367,7 +368,7 @@ async function learnView(ctx, rm, i, backTo) {
     ${L.mistakes.length ? `<div class="card"><div class="lbl2">Avoid these mistakes</div>${L.mistakes.map(m => `<p class="small">${esc(m)}</p>`).join('')}</div>` : ''}
     <div id="xm"></div>
     <button class="btn soft" id="explain">I do not understand. Explain more simply</button>
-    <div class="card sayhint"><b>Last part: say the ${L.phrases.length} phrases out loud</b><p class="muted small">You learn a phrase when you say it, not when you read it. Ava listens and checks each one. They come back on later days so you do not forget them.</p></div>
+    <div class="card sayhint"><b>Next: learn it by speaking</b><p class="muted small">1. Say the ${L.phrases.length} phrases.${s.patterns?.length ? ` 2. Make your own sentences with ${s.patterns.length} patterns. 3.` : ' 2.'} Build your own answer about your life. You learn English when you say it, not when you read it.</p></div>
     <button class="btn primary" id="got">I understand. Now say the phrases</button>`;
   ctx.view.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => say(ctx, L.phrases[+b.dataset.p].text)));
   $('hear').onclick = () => say(ctx, L.model.a);
@@ -393,7 +394,12 @@ async function learnView(ctx, rm, i, backTo) {
       if (ok < need) { ctx.toast(`${ok} of ${res.length} said well. Say at least ${need} to finish the lesson`, 4500); return learnView(ctx, rm, i, backTo); }
       addPhrases(st.s, L.phrases, { rm: rm.id, stage: s.id });
       mark(st, { id: rm.id, stage: s.id }, { learned: true });
-      ctx.toast(`Learned. ${ok} of ${res.length} phrases said well. Now practise with Ava`, 3500); backTo();
+      ctx.toast(`${ok} of ${res.length} phrases said well`, 2500);
+      // then build sentences with the step's patterns, then the learner's own answer about their life
+      const own = () => ownAnswerView(ctx, { key: `${rm.id}|${s.id}`, question: L.model.q || s.topics[0]?.q || L.check, example: L.model.a, from: { rm: rm.id, stage: s.id },
+        back: backTo, onDone: () => { ctx.toast('Lesson done. Now practise with Ava', 3000); backTo(); } });
+      if (s.patterns?.length) patternDrill(ctx, { patterns: s.patterns, meanings: mean, back: backTo, onDone: own });
+      else own();
     } });
 }
 

@@ -58,3 +58,36 @@ test('a backup brings back plans, progress, timelines and the phrase deck, never
   assert.ok(b.s.rmProgress.pro.s0.learned); assert.equal(b.s.roadmaps[0].title, 'Nurse'); assert.ok(b.s.phrases.hi);
   assert.equal(b.s.settings.apiKey, '');
 });
+
+import { patternOk, fillFrame } from '../js/phrases.js';
+import { ownVersion, saveAnswer } from '../js/myanswers.js';
+import { MockApi } from '../js/tutor.js';
+
+test('every Professional English step has 2 sentence patterns with 3 swaps that make real sentences', () => {
+  for (const s of builtIn('pro').stages) {
+    assert.equal(s.patterns.length, 2);
+    for (const p of s.patterns) {
+      assert.equal(p.frame.split('___').length, 2); assert.equal(p.meaning.split('___').length, 2); assert.equal(p.swaps.length, 3);
+      for (const w of p.swaps) { assert.ok(patternOk(p.frame, fillFrame(p.frame, w)).ok, fillFrame(p.frame, w)); assert.doesNotMatch(w, /[&\/·]/); }
+    }
+  }
+});
+
+test('own sentence with a pattern: keeps the fixed words with something in the gap', () => {
+  assert.deepEqual(patternOk('I work as ___.', 'um I work as a driver in Dubai'), { ok: true, gap: 'a driver in dubai' });
+  assert.ok(patternOk('Could you ___, please?', 'could you check my visa please').ok);
+  assert.ok(!patternOk('Could you ___, please?', 'could you please').ok, 'empty gap');
+  assert.ok(!patternOk('I work as ___.', 'I am a driver').ok, 'pattern not used');
+  assert.ok(patternOk('Thank you for ___.', 'thank you for the tea').ok);
+});
+
+test('my own answer: short sentences with meanings, saved, and part of the backup', async () => {
+  const r = await ownVersion(new MockApi(), { question: 'Tell me about yourself', said: 'mera naam Hasnain hai, main sales mein hoon', level: 'A2', model: 'm' });
+  assert.ok(r.sentences.length >= 2 && r.sentences.every(x => x.text && x.meaning));
+  const a = new Store(mem());
+  saveAnswer(a.s, { key: 'pro|s0', q: 'Tell me about yourself', sentences: r.sentences, from: { rm: 'pro', stage: 's0' } });
+  assert.equal(a.s.myAnswers['pro|s0'].sentences.length, r.sentences.length);
+  const b = new Store(mem()); b.importJson(a.exportJson());
+  assert.equal(b.s.myAnswers['pro|s0'].q, 'Tell me about yourself');
+  await assert.rejects(ownVersion({ chatJson: async () => ({ sentences: [] }) }, { question: 'q', said: 'x', level: 'A2' }));
+});
