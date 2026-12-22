@@ -140,13 +140,13 @@ export function iconize(root) {
 // typographic signs that make text look machine-made → plain words and punctuation
 // separators become a clean gap (no dots, dashes or commas between label parts)
 const SYM = /[—–·→←✎✓✔✗›‹…▾▴•“”"‘’|&]/;
-const GAP = ' ';
+const GAP = ', ';   // a separator reads as a comma, never as a blank gap
 export function plain(t) {
   return String(t)
-    .replace(/(\d)\s*[–—]\s*(\d)/g, '$1 to $2').replace(/\s*[—–|]\s*/g, GAP).replace(/\s*·\s*/g, GAP)
+    .replace(/(\b[A-C]?\d)\s*–\s*([A-C]?\d)/g, '$1 to $2').replace(/\s*[—–|]\s*/g, GAP).replace(/\s*·\s*/g, GAP)
     .replace(/\s*→\s*/g, ' to ').replace(/[←✎✓✔✗›‹▾▴•]/g, '').replace(/\.{3}|…/g, '')
     .replace(/\s*&\s*/g, ' and ').replace(/[“”"]/g, '').replace(/[‘’]/g, "'")
-    .replace(new RegExp(`^${GAP}+|${GAP}+$`, 'g'), '').replace(new RegExp(`${GAP}{2,}`, 'g'), GAP);
+    .replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s*,(\s*,)+/g, ',').replace(/,\s*([.!?:;])/g, '$1');
 }
 
 // keep every screen clean as it renders

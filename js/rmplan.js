@@ -148,7 +148,7 @@ export function rmDaysView(ctx, rm, back, opts = {}) {
   daysView(ctx, { eyebrow: `${rm.title}  ${len}`, title: 'Day by day plan', S, back,
     foot: 'A day is done when you finish its learn, practise and check steps.',
     extra: `${phasesCard(st, rm, S)}${opts.change ? `<button class="li solo" id="rmchange"><span class="ic">🧑‍💼</span><span class="grow"><b>Change my job title or goal</b><span class="muted small">${esc(opts.changeSub || 'Make a new plan for another role')}</span></span><span class="chev">›</span></button>` : ''}<button class="li solo" id="rmsteps"><span class="ic">🗺</span><span class="grow"><b>All ${rm.stages.length} steps of this plan</b><span class="muted small">${opts.freeLabel ? esc(opts.freeLabel) + ' and more' : 'Open any step and practise it'}</span></span><span class="chev">›</span></button>
-      <details class="card tlcard"><summary><span>Change the timeline <span class="muted small">Now ${esc(len)}</span></span></summary>${tlPicker('rmtl2', RM_TIMELINES, P.days)}
+      <details class="card tlcard"><summary><span class="grow schwh"><b>Change the timeline</b><span class="muted small">Now ${esc(len)}</span></span></summary>${tlPicker('rmtl2', RM_TIMELINES, P.days)}
       <p class="muted small">Your finished steps stay done. The new plan starts from today.</p><button class="btn" id="rmtlok">Use this timeline</button></details>`,
     bindExtra: v => {
       v.querySelector('#rmsteps').onclick = () => roadmapView(ctx, rm, again, opts);

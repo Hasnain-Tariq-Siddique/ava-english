@@ -1,5 +1,5 @@
 import { escapeHtml as esc, drillTarget, fixWords, fluency, normWords, repeatMatches, safeTag, stripFillers } from './check.js';
-import { Groq } from './groq.js';
+import { makeClient } from './groq.js';
 import { Mic } from './mic.js';
 import { Store, addDays, today } from './store.js';
 import { MODES, MockApi, checkAnswer, checkPractice, openerPrompt, speakable, systemPrompt } from './tutor.js';
@@ -65,7 +65,7 @@ const SAMPLE = { es: '¡Hola! Así sonaré cuando hablemos.', fr: 'Bonjour ! Voi
 // One shared client per key. It picks working models itself and remembers them (self-healing if Groq
 // removes or restricts a model — the cause of "AI model not available").
 let _api = null;
-const newClient = key => new Groq(key, { models: store.s.settings.models || {}, onModels: m => { store.s.settings.models = m; store.save(); } });
+const newClient = key => makeClient(key, { models: store.s.settings.models || {}, onModels: m => { store.s.settings.models = m; store.save(); } });
 const api = () => {
   if (MOCK) return new MockApi();
   if (!store.s.settings.apiKey) throw new Error('This needs your free key. Add it in Me. ');
@@ -187,12 +187,14 @@ function onboarding(step = 0) {
   const bindBack = to => { const b = $('obk'); if (b) b.onclick = () => onboarding(to); };
   window.scrollTo(0, 0);
   if (step === 0) {
-    $view.innerHTML = `${dots(0)}<div class="hero"><div class="logo">${svg('message', 44)}</div><h1>Hi, I'm Ava</h1>
-      <p class="lead">Your personal English speaking coach. Just talk and I listen and answer in voice and help you fix mistakes.</p></div>
-      <label for="nm">What should I call you?</label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="e.g. Ali, Sara">
-      <div class="foot"><button class="btn primary big" id="n">Get started</button>
-      <label class="btn ghost">♻ I used Ava before, restore my progress<input type="file" id="imp0" accept="application/json,.json" hidden></label>
-      <p class="muted small center">Free for everyone</p></div>`;
+    $view.innerHTML = `<div class="welcome"><div class="wlogo">${svg('message', 40)}</div>
+      <p class="wbrand">Ava English</p><h1>Speak English with confidence</h1>
+      <p class="lead">Your personal speaking coach. You talk, Ava listens, answers in voice and helps you fix each mistake.</p></div>
+      <div class="wfeat">${[['mic', 'Speak from day one', 'Real talks, not only reading'], ['check', 'Fix mistakes as you go', 'Short clear corrections'], ['map', 'A plan for your goal', 'Job, interview or daily life']].map(([i, t, d]) => `<div class="wf"><span class="wfi">${svg(i, 20)}</span><span><b>${t}</b><span>${d}</span></span></div>`).join('')}</div>
+      <div class="card wname"><label for="nm">What should Ava call you?</label><input id="nm" autocomplete="given-name" value="${esc(p.name)}" placeholder="Your first name">
+      <button class="btn primary big" id="n">Get started</button></div>
+      <label class="wlink">I used Ava before. Restore my progress<input type="file" id="imp0" accept="application/json,.json" hidden></label>
+      <p class="wfoot">${svg('lock', 14)} Free. Your progress stays on this phone.</p>`;
     $('imp0').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       try { store.importJson(await f.text()); toast('Progress restored ✓', 4000); onboarding(store.s.settings.apiKey || MOCK ? 6 : 5); }
@@ -239,24 +241,30 @@ function onboarding(step = 0) {
     $view.querySelectorAll('#pc [data-v]').forEach(b => (b.onclick = () => { pace = b.dataset.v; $view.querySelectorAll('#pc [data-v]').forEach(x => x.classList.toggle('sel', x === b)); }));
     $('n').onclick = () => { p.obDays = days; program.setPace(ctx, pace); store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
   } else if (step === 5) {
-    $view.innerHTML = `${dots(5)}${backBtn()}<h1>One-time setup</h1>
-      <p class="lead">Ava's smart replies run on Groq, a free service. Make a free key once. It takes about 2 minutes and needs no card.</p>
+    const PROV = {
+      groq: { name: 'Groq', tag: 'Recommended. Fastest voice', url: 'https://console.groq.com/keys', make: 'Create API Key', ph: 'gsk_...' },
+      gemini: { name: 'Google Gemini', tag: 'Second free option', url: 'https://aistudio.google.com/apikey', make: 'Create API key', ph: 'AIza...' } };
+    const pv = PROV[p.obProv] ? p.obProv : 'groq', P = PROV[pv];
+    $view.innerHTML = `${dots(5)}${backBtn()}<p class="eyebrow">One-time setup</p><h1>Connect the smart coach</h1>
+      <p class="lead">Ava's smart replies run on a free AI service. Choose one, make a free key once. About 2 minutes, no card needed.</p>
+      <div class="provs">${Object.entries(PROV).map(([k, v]) => `<button class="prov${k === pv ? ' on' : ''}" data-pv="${k}"><b>${v.name}</b><span>${v.tag}</span></button>`).join('')}</div>
       <div class="card"><ol class="steps">
         <li>Tap <b>Get my free key</b> and sign in with Google.</li>
-        <li>Tap <b>Create API Key</b> and type any name like <i>ava</i> then tap <b>Submit</b>.</li>
-        <li>Tap <b>Copy</b> and come back here. Tap <b>Paste</b> and then <b>Connect</b>.</li></ol>
-        <a class="btn soft" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">🔑 Get my free key</a></div>
-      <label for="key">Paste your key</label><div class="row"><input id="key" class="keybox grow" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn small" id="paste">Paste</button></div>
+        <li>Tap <b>${P.make}</b>. Give it any name like <i>ava</i>.</li>
+        <li>Copy the key and come back here. Tap <b>Paste</b> and then <b>Connect</b>.</li></ol>
+        <a class="btn soft" href="${P.url}" target="_blank" rel="noopener noreferrer">🔑 Get my free ${P.name} key</a></div>
+      <label for="key">Paste your key</label><div class="row"><input id="key" class="keybox grow" placeholder="${P.ph}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn small" id="paste">Paste</button></div>
       <p class="muted small">🔒 Saved only on this phone. Every learner uses their own free key. That is how Ava stays free for everyone.</p>
-      <div class="foot"><button class="btn primary big" id="test">Connect</button><button class="btn ghost" id="skipk">Try first without a key</button><p class="muted small center">Without a key you get simple offline practice. Add the key later in Me.</p></div>`;
+      <div class="foot"><button class="btn primary big" id="test">Connect</button><button class="btn ghost" id="skipk">Try first without a key</button><p class="muted small center">Without a key you still get offline practice: phrases, lessons, words and drills. Add a key later in Me.</p></div>`;
     $('skipk').onclick = () => { p.skipKey = true; store.save(); onboarding(6); };
+    $view.querySelectorAll('[data-pv]').forEach(b => (b.onclick = () => { p.obProv = b.dataset.pv; store.save(); onboarding(5); }));
     bindBack(langs.langOf(store.s) === 'en' ? 4 : 1);
     $('paste').onclick = async () => {
       try { $('key').value = (await navigator.clipboard.readText()).trim(); } catch { toast('Long-press the box and choose Paste'); }
     };
     $('test').onclick = async e => {
       const k = $('key').value.trim(), btn = e.currentTarget;
-      if (!secure.looksLikeKey(k)) return toast('Paste a full Groq key. It starts with gsk_', 4000);
+      if (!secure.looksLikeKey(k)) return toast('Paste the full key. A Groq key starts with gsk_ and a Google key with AIza', 5000);
       btn.disabled = true; btn.textContent = 'Connecting…';
       try { S().models = {}; await newClient(k).testKey(); await secure.saveKey(store, k); _api = null; onboarding(6); }
       catch (err) { toast(err.message, 6000); btn.disabled = false; btn.textContent = 'Connect'; }
@@ -321,7 +329,7 @@ function home() {
       <button class="btn primary big" id="plango">Continue</button>` : `<p class="good">You finished this plan.</p><button class="btn primary big" id="plango">Choose a new plan</button>`}</section>`;
   // 2 quick actions
   const qb = (id, icon, label) => `<button class="qbtn" id="${id}"><span class="qi">${icon}</span><span>${label}</span></button>`;
-  const quick = `<div class="qrow">${qb('free', '🎙', 'Talk now')}${qb('rnd', '🎲', 'Random topic')}${qb('rev', '🔁', due ? `Mistakes ${due}` : 'Mistakes')}${qb('job', '💼', 'My job')}</div>`;
+  const quick = `<div class="qrow">${qb('free', '🎙', 'Talk now')}${qb('rnd', '🎲', 'New topic')}${qb('rev', '🔁', due ? `Mistakes ${due}` : 'Mistakes')}${qb('job', '💼', 'My job')}</div>`;
   // 3 the daily course (English): compact, steps on demand
   const plan = sc ? sched.buildSchedule({ ...ctx.DATA, drills: more.DRILLS }, store.s) : null, pday = plan?.days.find(d => d.next);
   const course = !sc ? '' : `<section class="card course">
@@ -1068,8 +1076,9 @@ function settings() {
       ${s.lock?.hash ? `${isNative ? `<label class="switch"><span class="grow">Private screen<small>No screenshots and hidden in recent apps</small></span><input type="checkbox" id="privon" ${s.lock.private !== false ? 'checked' : ''}><i></i></label>` : ''}<div id="bioslot"></div><div class="btnrow"><button class="btn" id="chpin">Change PIN</button><button class="btn" id="locknow">Lock now</button></div>` : ''}
       <p class="muted small" style="margin-bottom:0">${s.keySealed ? 'Your key is encrypted on this phone.' : 'Add your key below. It is encrypted on this phone.'} Nothing you say or write is stored anywhere except this phone and the AI service you chose.</p></div>
     <div class="sect">Smart coach key</div>
-    <div class="card form"><div class="row"><b class="grow">Groq connection</b>${s.models?.chat ? '<span class="pill okp">Connected</span>' : '<span class="pill badp">Not checked</span>'}</div>
-      <label for="key">API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_..." autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="card form"><div class="row"><b class="grow">${/^AIza/.test(s.apiKey || '') ? 'Google Gemini' : 'Groq'} connection</b>${s.models?.chat ? '<span class="pill okp">Connected</span>' : '<span class="pill badp">Not checked</span>'}</div>
+      <label for="key">API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_... or AIza..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <p class="muted small" style="margin:6px 0 0">Works with a free Groq key or a free Google Gemini key. If one stops working, paste a key from the other one. <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Groq key</a>. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google key</a>.</p>
       <div class="btnrow"><button class="btn primary" id="savekey">Save key</button><button class="btn" id="recheck">Check again</button></div>
       <details class="small" style="margin-top:12px"><summary class="muted">Technical details</summary><p class="muted">Talking ${esc(s.models?.chat || 'not set')}<br>Checking ${esc(s.models?.check || 'not set')}<br>Listening ${esc(s.models?.stt || 'not set')}</p></details></div>
     ${isNative ? `<div class="sect">App updates</div><div class="card form"><p class="small" id="verinfo" style="margin-top:0">Checking…</p>
@@ -1086,7 +1095,7 @@ function settings() {
     <div class="list">${row('exp', '⬇', 'Back up my progress', isNative ? 'Saved to Documents' : 'Download a file')}
       <label class="li" for="imp"><span class="ic">♻</span><span class="grow"><b>Restore from a backup</b><span class="muted small">Open a backup file</span></span><span class="chev">›</span><input type="file" id="imp" accept="application/json,.json" hidden></label>
       <button class="li danger" id="wipe"><span class="ic">🗑</span><span class="grow"><b>Delete everything</b><span class="muted small">Progress mistakes and key</span></span><span class="chev">›</span></button></div>
-    <p class="muted small center" style="margin-top:18px">Progress is stored only on this phone${isNative ? ' and backed up daily to Documents/AvaEnglish' : ''}. Speech and text are sent to Groq to be understood and answered.</p>`;
+    <p class="muted small center" style="margin-top:18px">Progress is stored only on this phone${isNative ? ' and backed up daily to Documents/AvaEnglish' : ''}. Speech and text are sent only to the AI service of your key to be understood and answered.</p>`;
   const $ = id => document.getElementById(id);
   $('slang').onclick = () => langs.langPicker(ctx, () => go('settings'));
   if ($('slvl2')) $('slvl2').onclick = () => langs.levelPick(ctx, code, () => go('settings'), () => go('settings'));
@@ -1155,7 +1164,7 @@ function settings() {
   });
   $('savekey').onclick = async () => {
     const k = $('key').value.trim();
-    if (!secure.looksLikeKey(k)) return toast('Paste a full key that starts with gsk_', 4000);
+    if (!secure.looksLikeKey(k)) return toast('Paste the full key. A Groq key starts with gsk_ and a Google key with AIza', 4000);
     $('savekey').disabled = true;
     try { s.models = {}; await newClient(k).testKey(); await secure.saveKey(store, k); _api = null; toast('Key saved and locked on this phone'); settings(); }
     catch (e) { toast(e.message, 5000); $('savekey').disabled = false; }

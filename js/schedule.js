@@ -79,7 +79,7 @@ export function daysView(ctx, { eyebrow, title, S, back, next, nextLabel, onStar
       ${S.missed ? `<p class="muted small" style="margin-bottom:0">You missed ${S.missed} day${S.missed > 1 ? 's' : ''}. Do one extra day to catch up, or move the rest of the plan to start today.</p><button class="btn" id="shift">Move my plan to today</button>` : ''}</section>
     ${extra}
     ${next ? `<button class="btn primary big" id="nextbtn" style="margin:4px 0 14px">${esc(nextLabel || 'Continue')}</button>` : ''}
-    ${weeks.map(w => `<details class="card schweek" ${w.k === curWeek ? 'open' : ''}><summary><span class="grow"><b>Week ${w.k}</b> <span class="muted">${esc(w.title)}</span></span>
+    ${weeks.map(w => `<details class="card schweek" ${w.k === curWeek ? 'open' : ''}><summary><span class="grow schwh"><span class="schwk">Week ${w.k}</span><b>${esc(w.title)}</b></span>
         <span class="pill">${w.days.filter(d => d.status === 'done' || d.status === 'late').length} of ${w.days.length}</span></summary>
       ${w.days.map(d => `<div class="schday ${d.status}${d.next ? ' isnext' : ''}"><div class="schdate"><b>Day ${d.i}</b><span>${esc(niceDate(d.date))}</span></div>
         <div class="grow"><b>${esc(d.topic)}</b>${chips(d.items)}</div>

@@ -117,12 +117,14 @@ export function withTimeout(fetchImpl, ms = TIMEOUT_MS) {
 export class Groq {
   // models: { chat, check, stt } chosen for this key; onModels(models) persists a change.
   constructor(key, { fetchImpl = globalThis.fetch.bind(globalThis), models = {}, onModels = null } = {}) {
-    this.key = key; this.fetch = withTimeout(fetchImpl); this.models = { ...models }; this.onModels = onModels;
+    this.key = key; this.base = BASE; this.provider = 'groq'; this.fetch = withTimeout(fetchImpl); this.models = { ...models }; this.onModels = onModels;
     this.bad = new Set();
     this.ids = null;              // models this key can use
     this.limited = new Map();     // model → time its free limit resets
     this.noExtras = new Set();   // models that rejected reasoning/json params
   }
+
+  pick(ids, avoid) { return pickModels(ids, avoid); }
 
   headers(json = true) {
     const h = { Authorization: `Bearer ${this.key}` };
@@ -131,7 +133,7 @@ export class Groq {
   }
 
   async listModels() {
-    const r = await check(await this.fetch(`${BASE}/models`, { headers: this.headers(false) }));
+    const r = await check(await this.fetch(`${this.base}/models`, { headers: this.headers(false) }));
     const j = await r.json();
     this.ids = (j.data || []).filter(m => m.active !== false).map(m => m.id);
     return this.ids;
@@ -146,14 +148,14 @@ export class Groq {
   // the best model for this job that is not used up right now
   best(kind) {
     if (!this.ids) return this.models[kind];
-    return pickModels(this.ids, this.avoid())[kind] || this.models[kind];
+    return this.pick(this.ids, this.avoid())[kind] || this.models[kind];
   }
 
   // Called when the key is entered and whenever a model fails: choose the best models this key can use.
   async discover() {
     const ids = await this.listModels();
-    const m = pickModels(ids, [...this.bad]);
-    if (!m.chat) throw new ApiError('Your Groq account has no chat models available. Check console.groq.com.', 404);
+    const m = this.pick(ids, [...this.bad]);
+    if (!m.chat) throw new ApiError(this.provider === 'gemini' ? 'Your Google key has no chat models available. Check aistudio.google.com.' : 'Your Groq account has no chat models available. Check console.groq.com.', 404);
     this.models = { ...this.models, ...m };
     this.onModels?.(this.models);
     return this.models;
@@ -186,13 +188,13 @@ export class Groq {
 
   async post(path, model, body, signal) {
     try {
-      return await check(await this.fetch(`${BASE}${path}`, { method: 'POST', headers: this.headers(), signal,
+      return await check(await this.fetch(`${this.base}${path}`, { method: 'POST', headers: this.headers(), signal,
         body: JSON.stringify({ ...body, model, ...this.extras(model) }) }));
     } catch (e) {
       if (!isParamProblem(e) || this.noExtras.has(model)) throw e;
       this.noExtras.add(model);                 // this model doesn't take the extra settings: send plainly
       const { response_format, ...plain } = body;
-      return check(await this.fetch(`${BASE}${path}`, { method: 'POST', headers: this.headers(), signal,
+      return check(await this.fetch(`${this.base}${path}`, { method: 'POST', headers: this.headers(), signal,
         body: JSON.stringify({ ...plain, model }) }));
     }
   }
@@ -209,7 +211,7 @@ export class Groq {
       if (prompt) fd.append('prompt', prompt);
       if (language) fd.append('language', language);
       const t0 = performance.now();
-      const r = await check(await this.fetch(`${BASE}/audio/transcriptions`, { method: 'POST', headers: this.headers(false), body: fd }));
+      const r = await check(await this.fetch(`${this.base}/audio/transcriptions`, { method: 'POST', headers: this.headers(false), body: fd }));
       const j = await r.json();
       return { text: (j.text || '').trim(), words: j.words || [], language: j.language, ms: performance.now() - t0,
         noSpeech: isPhantom(j.text, j.segments) };
@@ -246,7 +248,7 @@ export class Groq {
     let last = new Error('Web search is not available for this key right now.');
     for (const model of cands) {
       try {
-        const r = await check(await this.fetch(`${BASE}/chat/completions`, { method: 'POST', headers: this.headers(), signal,
+        const r = await check(await this.fetch(`${this.base}/chat/completions`, { method: 'POST', headers: this.headers(), signal,
           body: JSON.stringify({ model, messages, temperature: 0.2, max_completion_tokens: maxTokens, tools: [{ type: 'browser_search' }], tool_choice: 'required', reasoning_effort: 'low' }) }));
         const j = await r.json(), msg = j.choices?.[0]?.message || {};
         const out = extractJson(stripThink(msg.content || '{}'));
@@ -267,3 +269,53 @@ export class Groq {
     });
   }
 }
+
+// ---------------------------------------------------------------- Google Gemini (second free option)
+// Same OpenAI-style API at Google. Free key from aistudio.google.com, no card. Used when the key starts with AIza.
+export const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai';
+const NOT_GEMINI_CHAT = /image|embed|tts|audio|live|veo|imagen|aqa|vision|learnlm|robotics|computer-use|native/i;
+const ver = id => { const m = String(id).match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
+// fast free models first (flash), newest first; lite models after; pro last (small free limit)
+export function pickGemini(ids, avoid = []) {
+  const ok = ids.filter(id => /^gemini/i.test(id) && !NOT_GEMINI_CHAT.test(id) && !avoid.includes(id));
+  const rank = id => (/flash/i.test(id) ? (/lite/i.test(id) ? 1 : 0) : /pro/i.test(id) ? 3 : 2) * 100 - ver(id) + (/latest/i.test(id) ? -0.5 : 0) + (/preview|exp/i.test(id) ? 0.3 : 0);
+  const sorted = [...ok].sort((a, b) => rank(a) - rank(b));
+  const chat = sorted[0] || null;
+  return { chat, check: chat, stt: chat };
+}
+export const isGeminiKey = k => /^AIza/.test(String(k || ''));
+
+export class Gemini extends Groq {
+  constructor(key, opts = {}) { super(key, opts); this.base = GEMINI_BASE; this.provider = 'gemini'; }
+  pick(ids, avoid) { return pickGemini(ids, avoid); }
+  async listModels() {
+    const r = await check(await this.fetch(`${this.base}/models`, { headers: this.headers(false) }));
+    const j = await r.json();
+    this.ids = (j.data || []).map(m => String(m.id || '').replace(/^models\//, '')).filter(Boolean);
+    return this.ids;
+  }
+  // thinking is kept low so replies stay quick; thinking tokens count, so leave room for them
+  extras(model) { return this.noExtras.has(model) ? {} : { reasoning_effort: 'low' }; }
+  async post(path, model, body, signal) {
+    const b = { ...body };
+    if (b.max_completion_tokens) b.max_completion_tokens = Math.max(1024, b.max_completion_tokens * 4);
+    return super.post(path, model, b, signal);
+  }
+  async transcribe(samples16k, { prompt, language } = {}) {
+    return this.withModel('stt', async model => {
+      const wav = new Uint8Array(await new Blob([encodeWav(samples16k)]).arrayBuffer());
+      let bin = ''; for (let i = 0; i < wav.length; i += 0x8000) bin += String.fromCharCode.apply(null, wav.subarray(i, i + 0x8000));
+      const t0 = performance.now();
+      const ask = `Write down exactly what the speaker says${language ? ` (language code ${language})` : ''}. Keep their grammar mistakes, do not correct anything. If there is no speech, answer with nothing. Answer with the words only.${prompt ? ` Words that may appear: ${prompt}` : ''}`;
+      const r = await this.post('/chat/completions', model, { temperature: 0, max_completion_tokens: 400,
+        messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'input_audio', input_audio: { data: btoa(bin), format: 'wav' } }] }] });
+      const j = await r.json();
+      const text = stripThink(j.choices?.[0]?.message?.content || '').trim().replace(/^["“]|["”]$/g, '');
+      return { text, words: [], language, ms: performance.now() - t0, noSpeech: isPhantom(text) };
+    });
+  }
+  async searchJson() { throw new Error('Web search is not available with a Google key.'); }
+}
+
+// one client for any key: Groq keys start with gsk_, Google keys with AIza
+export function makeClient(key, opts) { return isGeminiKey(key) ? new Gemini(key, opts) : new Groq(key, opts); }

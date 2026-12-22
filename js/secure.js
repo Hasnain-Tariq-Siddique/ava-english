@@ -60,8 +60,8 @@ export async function saveKey(store, k) {
   try { await vault.set(k); store.s.settings.keySealed = !!k; } catch { store.s.settings.keySealed = false; throw new Error('Could not keep the key safe on this phone. Please try again.'); }
   store.save();
 }
-// a Groq key looks like gsk_ followed by letters and numbers; anything else is refused before it is sent anywhere
-export const looksLikeKey = k => /^gsk_[A-Za-z0-9]{20,100}$/.test(k);
+// a Groq key looks like gsk_ and a Google key like AIza, then letters and numbers; anything else is refused before it is sent anywhere
+export const looksLikeKey = k => /^gsk_[A-Za-z0-9]{20,100}$/.test(k) || /^AIza[A-Za-z0-9_-]{30,60}$/.test(k);
 
 // ---------------------------------------------------------------- PIN
 export const PIN_ITER = 210000;

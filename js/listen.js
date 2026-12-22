@@ -46,7 +46,21 @@ export function channelsFor(level) {
   return near.length ? near : CHANNELS;
 }
 // today's video: the same all day, never one already watched, newest first, rotating through the channels
-export function pickVideo(videos, { level, seen = {}, day = today(), skip = [] }) {
+// YouTube titles carry the channel name, emoji and shouting: keep the clear part only
+export function niceTitle(t) {
+  let x = String(t || '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/\s+/g, ' ').trim();
+  const bar = x.split(/\s+\|\s+|\s+:\s+/);
+  if (bar.length > 1 && bar[0].length >= 12) x = bar[0];
+  const dash = x.split(/\s+-\s+/);
+  if (dash.length > 1) x = dash.reduce((a, b) => (b.length > a.length ? b : a));
+  x = x.replace(/\s*\b(6 Minute English|BBC Learning English|English Class with Sian)$/i, '');
+  x = x.replace(/\s*:\s*$/, '').replace(/!+$/, '').trim();
+  if (x.length > 8 && x === x.toUpperCase()) x = x.charAt(0) + x.slice(1).toLowerCase();
+  return x || String(t || '');
+}
+
+export function pickVideo(videos, opts) { const v = pickVideo0(videos, opts); return v && { ...v, title: niceTitle(v.title) }; }
+function pickVideo0(videos, { level, seen = {}, day = today(), skip = [] }) {
   const chans = channelsFor(level).map(c => c.id);
   const pool = videos.filter(v => chans.includes(v.ch) && !seen[v.id] && !skip.includes(v.id));
   const any = pool.length ? pool : videos.filter(v => !skip.includes(v.id));
@@ -192,7 +206,7 @@ function pastView(ctx, backTo) {
   const L = ctx.store.s.listen, lib = L.lib || {};
   const list = Object.entries(L.seen).sort((a, b) => b[1].localeCompare(a[1])).map(([id, d]) => ({ ...(lib[id] || { id, title: 'Video', ch: '' }), d }));
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Listening</div><h1>Past videos</h1>
-    ${list.length ? `<div class="list">${list.map((v, i) => `<button class="li" data-v="${i}"><img class="tmini" src="${thumbUrl(v.id)}" alt="" loading="lazy"><span class="grow"><b class="clamp">${esc(v.title)}</b><span class="muted small">${esc(channelName(v.ch))}<span class="sep"></span>${esc(v.d)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : '<div class="card muted">No videos watched yet.</div>'}`);
+    ${list.length ? `<div class="list">${list.map((v, i) => `<button class="li" data-v="${i}"><img class="tmini" src="${thumbUrl(v.id)}" alt="" loading="lazy"><span class="grow"><b class="clamp">${esc(niceTitle(v.title))}</b><span class="muted small">${esc(channelName(v.ch))}<span class="sep"></span>${esc(v.d)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : '<div class="card muted">No videos watched yet.</div>'}`);
   $('bk').onclick = backTo;
   ctx.view.querySelectorAll('[data-v]').forEach(b => (b.onclick = () => open(videoUrl(list[+b.dataset.v].id))));
 }

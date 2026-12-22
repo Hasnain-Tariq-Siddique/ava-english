@@ -360,7 +360,7 @@ export function fieldPicker(ctx, onDone) {
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>Your field</h1>
     <p class="lead">Ava practises real situations from your work or studies. Any field works.</p>
     <label for="fd">Type your field or job</label>
-    <div class="row"><input id="fd" class="grow" maxlength="60" value="${esc(cur)}" placeholder="e.g. Nurse, Web developer, Shopkeeper"><button class="btn primary small" id="ok">Save</button></div>
+    <div class="row"><input id="fd" class="grow" maxlength="60" value="${esc(cur)}" placeholder="For example Nurse or Shopkeeper"><button class="btn primary small" id="ok">Save</button></div>
     <div class="sect">Or pick one</div><div class="chips">${FIELDS.map(([i, t]) => `<button data-f="${esc(t)}" class="${cur === t ? 'on' : ''}">${i} ${esc(t)}</button>`).join('')}</div>
     ${cur ? '<button class="btn ghost" id="clr" style="margin-top:16px">Remove my field</button>' : ''}`;
   const $ = id => ctx.view.querySelector('#' + id);

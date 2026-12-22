@@ -7,7 +7,7 @@
  "scenarios": [
   {
    "id": "interview_hr",
-   "title": "Job interview — HR round",
+   "title": "HR job interview",
    "icon": "💼",
    "role": "a friendly but professional HR interviewer at a software company",
    "goal": "Answer clearly with examples. Use situation – action – result.",
@@ -15,7 +15,7 @@
   },
   {
    "id": "interview_behavioural",
-   "title": "Job interview — behavioural",
+   "title": "Behavioural job interview",
    "icon": "🧭",
    "role": "a hiring manager asking behavioural questions (conflict, failure, teamwork, pressure) and one follow-up each",
    "goal": "Tell short stories: situation, what YOU did, the result, what you learned.",
@@ -39,7 +39,7 @@
   },
   {
    "id": "client_call",
-   "title": "Client call — a delay",
+   "title": "Client call about a delay",
    "icon": "📞",
    "role": "a slightly unhappy client whose project is late; you want a reason, a new date and reassurance",
    "goal": "Stay calm and polite, apologise once, explain, give a plan.",
@@ -103,7 +103,7 @@
   },
   {
    "id": "ielts_part1",
-   "title": "IELTS Speaking — Part 1",
+   "title": "IELTS Speaking Part 1",
    "icon": "🎓",
    "role": "a calm, neutral IELTS speaking examiner doing Part 1: short questions about home, work, study, hobbies. Ask one question at a time, 4-6 questions per topic, then change topic. Do not give feedback during the test.",
    "goal": "Give full answers (2-3 sentences) with a reason or example. Avoid one-word answers.",
@@ -111,7 +111,7 @@
   },
   {
    "id": "ielts_part2",
-   "title": "IELTS Speaking — Part 2 (long turn)",
+   "title": "IELTS Speaking Part 2, the long talk",
    "icon": "🗒",
    "role": "an IELTS examiner doing Part 2. Give the learner a cue card topic with 4 bullet points, tell them they have one minute to think and should speak for up to two minutes, then ask one or two short follow-up questions.",
    "goal": "Speak for close to 2 minutes. Cover every bullet point. Use past tenses and linking words.",
@@ -119,7 +119,7 @@
   },
   {
    "id": "ielts_part3",
-   "title": "IELTS Speaking — Part 3 (discussion)",
+   "title": "IELTS Speaking Part 3, the discussion",
    "icon": "💬",
    "role": "an IELTS examiner doing Part 3: abstract discussion questions about society and the future, asking the learner to compare, speculate and justify. Push for longer, deeper answers.",
    "goal": "Give opinions with reasons, compare past and present, and speculate about the future.",
@@ -143,7 +143,7 @@
   },
   {
    "id": "airport",
-   "title": "At the airport — check-in and immigration",
+   "title": "Airport check-in and immigration",
    "icon": "✈️",
    "role": "an airline check-in agent, and later an immigration officer, asking normal travel questions: purpose of the trip, length of stay, luggage, address.",
    "goal": "Answer travel questions clearly and confidently. Ask for help if you don't understand.",

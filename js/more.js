@@ -77,7 +77,7 @@ export function renderPlan(ctx, el) {
   const p = todayPlan(ctx);
   const done = p.tasks.filter(t => t.done).length;
   el.innerHTML = `<div class="card"><div class="row"><div class="grow"><h2>Today · Day ${Math.min(p.day, 60)} of 60</h2>
-    <div class="muted small">${done}/${p.tasks.length} done${p.focus ? ` · focus: ${esc((ctx.DATA.RULES[p.focus] || ctx.DATA.RULES.other).title)}` : ''}</div></div>
+    <div class="muted small">${done} of ${p.tasks.length} done${p.focus ? `. Focus: ${esc((ctx.DATA.RULES[p.focus] || ctx.DATA.RULES.other).title)}` : ''}</div></div>
     <span class="pill">${esc(p.level)}</span></div>
     ${p.tasks.map((t, i) => `<button class="task ${t.done ? 'done' : ''}" data-i="${i}"><span class="tick">${t.done ? '✓' : ''}</span><span class="grow">${esc(t.label)}</span><span class="muted">›</span></button>`).join('')}</div>`;
   el.querySelectorAll('.task').forEach(b => (b.onclick = () => p.tasks[+b.dataset.i].go()));
@@ -339,7 +339,7 @@ export function roleplays(ctx) {
   const mine = ctx.store.s.customScenarios || [];
   const all = [...mine, ...ctx.DATA.scenarios];
   view(ctx, `<h1>Role-plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
-    <div class="card"><h2>➕ Create your own</h2><p class="muted small">Describe any situation, e.g. “asking my landlord to fix the AC”, “explaining a server outage to my boss”.</p>
+    <div class="card"><h2>➕ Create your own</h2><p class="muted small">Describe any situation. For example “asking my landlord to fix the AC”, “explaining a server outage to my boss”.</p>
       <textarea id="desc" rows="2" placeholder="Describe the situation…"></textarea><button class="btn primary" id="mk" style="margin-top:8px">Create role-play</button></div>
     ${all.map((s, i) => `<button class="task" data-i="${i}"><span class="tick">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}</b>${s.custom ? ' <span class="pill">mine</span>' : ''}<br><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
   back(ctx);
@@ -366,7 +366,7 @@ export function anything(ctx, backTo = () => hub(ctx)) {
   view(ctx, `<button class="back" id="bk">‹ Back</button><h1>Practise anything</h1>
     <p class="lead">Tell Ava any situation. She becomes the other person and helps you speak.</p>
     <div class="card anything"><label for="desc" style="margin-top:0">What do you want to practise?</label>
-      <textarea id="desc" rows="3" maxlength="300" placeholder="e.g. I have a visa interview at the embassy tomorrow"></textarea>
+      <textarea id="desc" rows="3" maxlength="300" placeholder="For example: I have a visa interview at the embassy tomorrow"></textarea>
       <button class="btn primary" id="mk" style="margin-top:12px">▶ Start role-play</button></div>
     <div class="sect">Ideas</div><div class="chips">${IDEAS.map(([i, t], k) => `<button data-i="${k}">${i} ${esc(t)}</button>`).join('')}</div>
     ${mine.length ? `<div class="sect">Your role-plays</div><div class="list">${mine.map((x, i) => `<button class="li" data-m="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : ''}

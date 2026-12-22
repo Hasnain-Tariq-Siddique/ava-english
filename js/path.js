@@ -12,7 +12,7 @@ import { importApplication } from './interview.js';
 
 export const PATHS = [
   { id: 'pro', icon: '💼', title: 'Professional English', sub: 'For any job and any workplace. No job title needed', goal: 'office' },
-  { id: 'role', icon: '🧑‍💼', title: 'English for my exact job', sub: 'Type your job title. Ava adds its real situations and current topics', field: true, goal: 'office' },
+  { id: 'role', icon: '🏢', title: 'English for my exact job', sub: 'Type your job title. Ava adds its real situations and current topics', field: true, goal: 'office' },
   { id: 'interview', icon: '🎯', title: 'Get a job', sub: 'Interview preparation for your role, with your JD and CV', field: true, goal: 'job' },
   { id: 'business', icon: '🤝', title: 'Business and clients', sub: 'From small talk to closing a deal', goal: 'office' },
   { id: 'present', icon: '📊', title: 'Meetings and presentations', sub: 'Present ideas and lead meetings', goal: 'speaking' },
@@ -178,7 +178,7 @@ export function homeCard(ctx) {
   else { R = buildSchedule({ ...ctx.DATA, drills: ctx.more?.DRILLS }, st.s); d = R.days.find(x => x.next); }
   return `<section class="card hero2card" id="todaycard"><div class="row"><div class="eyebrow grow">Today</div><button class="linkbtn" id="pathchange">Change goal</button></div>
     <h2 class="h2">${esc(title)}</h2>
-    <p class="muted small" style="margin:2px 0 8px">${d ? `Day ${d.i} of ${R.total}` : 'Every day done'}. ${R.done} done${R.missed ? `. ${R.missed} missed` : ''}</p>
+    <p class="muted small" style="margin:2px 0 8px">${d ? `Day ${d.i} of ${R.total}` : 'Every day done'}${R.done ? `. ${R.done} ${R.done === 1 ? 'day' : 'days'} done` : ''}${R.missed ? `. ${R.missed} missed` : ''}</p>
     <div class="schbar"><i style="width:${Math.round((R.done / R.total) * 100)}%"></i></div>
     ${d ? `<div class="schnext"><b>${esc(d.topic)}</b><span class="schitems">${d.items.map(x => `<span>${esc(x)}</span>`).join('')}</span></div>
       <button class="btn primary big" id="todaygo">${d.status === 'missed' ? `Catch up: day ${d.i}` : `Start day ${d.i}`}</button>` : '<p class="good">You finished this plan. Choose a new goal or a longer timeline.</p>'}

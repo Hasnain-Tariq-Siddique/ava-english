@@ -46,7 +46,7 @@ export function importApplication(ctx, backTo, onDone) {
       <label for="company">Company</label><input id="company" value="${esc(d.company)}" placeholder="Optional"></div>
     ${box('jd', 'Job description', 'Copy it from the job post, or open the file. PDF Word and text files work.')}
     ${box('cv', 'Your CV for this job', 'Use the same CV you sent. Ava remembers it for your next application.')}
-    <p class="muted small">Your JD and CV stay on this phone. They are sent to Groq only to make your plan.</p>
+    <p class="muted small">Your JD and CV stay on this phone. They are sent to your AI service only to make your plan.</p>
     <button class="btn primary big" id="go">Make my interview plan</button><p class="muted center small" id="status"></p>`);
   $('bk').onclick = backTo;
   const keep = () => { d.role = $('role').value.trim(); d.company = $('company').value.trim(); d.jd = $('jd').value; d.cv = $('cv').value; st.save(); };

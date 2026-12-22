@@ -103,3 +103,30 @@ test('onboarding makes the chosen plan on the chosen timeline and goes Home', ()
   quickStart(ctx, 'daily', 28);
   assert.equal(went, 'home'); assert.equal(st2.s.path.id, 'daily'); assert.equal(st2.s.profile.planWeeks, 4);
 });
+
+import { pickGemini, makeClient, Gemini, Groq as GroqC } from '../js/groq.js';
+import { looksLikeKey } from '../js/secure.js';
+
+test('a Google key is a second free option: right client, right models, speech through chat', async () => {
+  assert.ok(looksLikeKey('AIza' + 'x'.repeat(35))); assert.ok(looksLikeKey('gsk_' + 'a'.repeat(40))); assert.ok(!looksLikeKey('sk-abc'));
+  assert.ok(makeClient('AIza' + 'x'.repeat(35)) instanceof Gemini); assert.ok(makeClient('gsk_' + 'a'.repeat(40)) instanceof GroqC);
+  assert.ok(!(makeClient('gsk_' + 'a'.repeat(40)) instanceof Gemini));
+  const ids = ['gemini-embedding-001', 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-image'];
+  assert.equal(pickGemini(ids).chat, 'gemini-3.8-flash');
+  assert.equal(pickGemini(ids, ['gemini-3.8-flash']).chat, 'gemini-2.5-flash');
+  const calls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url, body: opts.body ? JSON.parse(opts.body) : null });
+    if (url.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'models/gemini-3.8-flash' }, { id: 'models/gemini-embedding-001' }] }), { status: 200 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'I go to office yesterday' } }] }), { status: 200 });
+  };
+  const g = new Gemini('AIza' + 'x'.repeat(35), { fetchImpl });
+  const r = await g.transcribe(new Float32Array(1600));
+  assert.equal(r.text, 'I go to office yesterday');
+  const post = calls.find(c => c.url.endsWith('/chat/completions'));
+  assert.match(post.url, /generativelanguage\.googleapis\.com/);
+  assert.equal(post.body.model, 'gemini-3.8-flash');
+  assert.equal(post.body.messages[0].content[1].type, 'input_audio');
+  assert.ok(post.body.max_completion_tokens >= 1024);
+  await assert.rejects(() => g.searchJson([]));
+});
