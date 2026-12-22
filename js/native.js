@@ -158,9 +158,25 @@ export async function checkUpdate() {
   return { installed, latest, available: installed > 0 && latest > installed };
 }
 
-// opens the APK in the phone's browser → download → Android asks "Update this app?"
-// (Capacitor hands any non-app URL to Android, which opens it in the browser / download manager.)
-export function openUpdate() { location.href = APK_URL; }
+// In-app update: Ava downloads the new APK itself and opens Android's "Update this app?" screen.
+// onProgress(pct) while it downloads. Returns 'opened', 'permission' (the learner must allow Ava to
+// install updates once, then tap Update again) or 'browser' (older app without the native part).
+let upHandle = null;
+export async function openUpdate(onProgress, { reuse = false } = {}) {
+  const U = isNative ? plugin('AvaUpdate') : null;
+  if (U?.install) {
+    try {
+      upHandle?.remove?.(); upHandle = await U.addListener?.('progress', e => onProgress?.(e.pct));
+      const r = await U.install({ url: APK_URL, reuse });
+      return r?.needsPermission ? 'permission' : 'opened';
+    } catch (e) {
+      if (!/not implemented|not available|unimplemented/i.test(String(e?.message || e))) throw e;
+    } finally { upHandle?.remove?.(); upHandle = null; }
+  }
+  try { await U?.openUrl?.({ url: APK_URL }); if (U?.openUrl) return 'browser'; } catch {}
+  window.open(APK_URL, '_system') || (location.href = APK_URL);
+  return 'browser';
+}
 
 export function onBack(handler) {
   const A = plugin('App');

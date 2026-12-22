@@ -42,10 +42,19 @@ function updateBanner() {
     <button class="btn small primary" data-upd>Update</button></div></div>`;
 }
 
+let upWaitPerm = false;   // the learner went to allow installs: the next tap uses the file already downloaded
 function bindUpdate(root) {
-  root.querySelectorAll('[data-upd]').forEach(b => (b.onclick = () => {
-    toast('Downloading… then tap the file and choose “Update”.', 6000);
-    openUpdate();
+  root.querySelectorAll('[data-upd]').forEach(b => (b.onclick = async () => {
+    if (b.disabled) return;
+    b.disabled = true; const label = b.textContent; b.textContent = 'Starting';
+    try {
+      const r = await openUpdate(p => { b.textContent = p >= 0 ? `Downloading ${p}%` : 'Downloading'; }, { reuse: upWaitPerm });
+      upWaitPerm = r === 'permission';
+      if (r === 'permission') toast('Turn on Allow from this source for Ava, then come back and tap Update again.', 8000);
+      else if (r === 'opened') toast('Tap Update on the next screen. Your progress stays.', 6000);
+      else toast('The download opens in your browser. When it finishes, open the file and tap Update.', 8000);
+    } catch (e) { toast(e?.message || 'Download failed. Check your internet and try again.', 6000); }
+    b.disabled = false; b.textContent = upWaitPerm ? 'Update now' : label;
   }));
 }
 
