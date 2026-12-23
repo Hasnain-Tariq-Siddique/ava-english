@@ -21,7 +21,7 @@ export const defaultState = () => ({
   version: 1,
   profile: { name: '', goalMin: 30, createdAt: today() },
   // models: chosen automatically from what the user's key can use ({ chat, check, stt })
-  settings: { apiKey: '', models: {}, voiceURI: '', rate: 1.0, pauseMs: 1500, headphones: false, theme: 'light' },
+  settings: { apiKey: '', models: {}, voiceURI: '', rate: 1.0, pauseMs: 1500, headphones: false, theme: 'dark' },
   days: {},        // { 'YYYY-MM-DD': { speakS, answers, wpmSum, wpmN } }
   turns: [],       // last 300: { at, text, reply, wpm, mistakes:[ids] }
   mistakes: [],    // { id, at, original, correct, corrected, natural, category, explanation, source, repeatOk, practiceOk, due, step, fixed }
@@ -196,8 +196,8 @@ export class Store {
       if (t === 'obj' ? obj(v) : t === 'arr' ? Array.isArray(v) : typeof v === 'string' && v.length < 200) clean[k] = v;
     }
     const set = obj(j.settings) ? j.settings : {};
-    const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1500, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'light',
-      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: ['repeat', 'speak', 'show'].includes(set.fixMode) ? set.fixMode : 'repeat', fixV2: true, reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
+    const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1500, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'dark',
+      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: ['repeat', 'speak', 'show'].includes(set.fixMode) ? set.fixMode : 'repeat', fixV2: true, nv1: true, reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
     // profile: plain values only, short strings, no HTML
     const prof = {};
     for (const [k, v] of Object.entries(j.profile).slice(0, 80)) {

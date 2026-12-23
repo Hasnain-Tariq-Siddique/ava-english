@@ -380,7 +380,7 @@ test('security: backup import keeps only known, well-typed fields and never take
     settings: { apiKey: 'gsk_theirs', models: { chat: 'x' }, theme: '<script>', reminderTime: 'bad' } }));
   assert.equal(st.s.profile.name, 'Ali'); assert.equal(st.s.xp, 50);
   assert.ok(Array.isArray(st.s.mistakes)); assert.equal(st.s.evil, undefined);
-  assert.equal(st.s.settings.apiKey, 'gsk_mine'); assert.equal(st.s.settings.theme, 'light'); assert.equal(st.s.settings.reminderTime, '20:00');
+  assert.equal(st.s.settings.apiKey, 'gsk_mine'); assert.equal(st.s.settings.theme, 'dark'); assert.equal(st.s.settings.reminderTime, '20:00');
 });
 
 test('security: learner text cannot break out of prompt tags', async () => {

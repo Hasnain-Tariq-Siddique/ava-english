@@ -1,6 +1,7 @@
 // One clear path for every learner: 1 level, 2 goal (any job or domain too), 3 a day by day plan.
 // After that Home shows one Today card from that plan. Everything else in the app is extra practice.
 import { escapeHtml as esc } from './check.js';
+import { svg } from './icons.js';
 import * as rmap from './roadmap.js';
 import { RM_TIMELINES, rmPlanOf, setRmPlan, buildRmSchedule, rmDaysView, startRmDay, tlPicker, bindTlPicker, tlLabel, suggestDays } from './rmplan.js';
 import { trendingTopics, withTrends, trendOld } from './trends.js';
@@ -177,13 +178,17 @@ export function homeCard(ctx) {
   if (S.rm) { R = buildRmSchedule(st, S.rm); d = R.days.find(x => x.next); }
   else { R = buildSchedule({ ...ctx.DATA, drills: ctx.more?.DRILLS }, st.s); d = R.days.find(x => x.next); }
   const pct = Math.round((R.done / R.total) * 100);
-  return `<section class="card hero2card" id="todaycard"><div class="row"><div class="eyebrow grow">Today</div><button class="linkbtn" id="pathchange">Change goal</button></div>
-    <div class="row thead"><h2 class="h2 grow">${esc(title)}</h2><div class="pring" style="--p:${pct}" aria-label="${pct} percent of the plan done"><b>${pct}%</b></div></div>
-    <p class="muted small" style="margin:2px 0 8px">${d ? `Day ${d.i} of ${R.total}` : 'Every day done'}${R.done ? `. ${R.done} ${R.done === 1 ? 'day' : 'days'} done` : ''}${R.missed ? `. ${R.missed} missed` : ''}</p>
-    <div class="schbar"><i style="width:${Math.round((R.done / R.total) * 100)}%"></i></div>
-    ${d ? `<div class="schnext"><b>${esc(d.topic)}</b><span class="schitems">${d.items.map((x, k) => `<span class="${d.itemDone?.[k] ? 'idone' : ''}">${esc(x)}</span>`).join('')}</span></div>
-      <button class="btn primary big" id="todaygo">${d.itemDone?.some(Boolean) ? `Continue day ${d.i}` : d.status === 'missed' ? `Catch up: day ${d.i}` : `Start day ${d.i}`}</button>` : '<p class="good">You finished this plan. Choose a new goal or a longer timeline.</p>'}
-    <button class="linkbtn" id="todayplan" style="margin-top:10px">See my full day by day plan</button></section>`;
+  const label = !d ? '' : d.itemDone?.some(Boolean) ? `Continue day ${d.i}` : d.status === 'missed' ? `Catch up: day ${d.i}` : `Start day ${d.i}`;
+  // the voice hero: what you learn today, then one big round talk button
+  const what = d ? (d.items.find(x => /^Learn: /.test(x)) || '').replace(/^Learn: /, '') || d.topic : '';
+  return `<section class="card hero2card" id="todaycard">
+    <div class="row"><div class="eyebrow grow">${d ? `Day ${d.i} of ${R.total}${what !== d.topic ? `. ${esc(d.topic)}` : ''}` : 'Plan done'}</div><button class="linkbtn" id="pathchange">Change goal</button></div>
+    ${d ? `<h2 class="h2 vtitle">${esc(what)}</h2>
+      <p class="muted small vsub">${esc(title)}. ${pct}% done${R.missed ? `. ${R.missed} missed` : ''}</p>
+      <button class="vgo" id="todaygo" aria-label="${label}"><span class="vring" style="--p:${pct}"><span class="vcore">${svg('mic', 34)}</span></span><b>${label}</b></button>
+      <div class="schitems vitems">${d.items.map((x, k) => (x === 'Learn: ' + what ? '' : `<span class="${d.itemDone?.[k] ? 'idone' : ''}">${esc(x)}</span>`)).join('')}</div>`
+    : '<h2 class="h2 vtitle">' + esc(title) + '</h2><p class="good">You finished this plan. Choose a new goal or a longer timeline.</p>'}
+    <button class="linkbtn" id="todayplan">See my full day by day plan</button></section>`;
 }
 export function bindHomeCard(ctx) {
   const st = ctx.store, q = s => ctx.view.querySelector(s), home = () => ctx.go('home'), S = setupState(st);

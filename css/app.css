@@ -1010,3 +1010,76 @@ h1 { font-size: 26px; }
 /* talk room: softer light */
 body.incall { background: radial-gradient(120% 50% at 50% 0%, rgba(47, 116, 234, .14), transparent 60%), #0B0F17; }
 .stage::before { opacity: .7; }
+
+/* =================================================================== v7 night voice
+   Deep navy, one bright blue, voice first. Dark is the default look; Light stays in Me. */
+:root[data-theme="dark"], body.incall {
+  --bg: #0B1028; --card: #141B3D; --bg2: #1B2450; --line: #252F63; --fg: #ECEFFF; --muted: #8E98C6; --ink: #ECEFFF; --ink2: #C3CAEB;
+  --accent: #8EA2FF; --accent-d: #3A57E0; --accent-soft: rgba(110, 135, 255, .16); --fill: #4C6FFF; --soft: #1B2450; --brand: #8EA2FF;
+  --ok: #5BE3A4; --ok-bg: rgba(91, 227, 164, .12); --warn: #FFC56B; --bad: #FF8A8A; --bad-bg: rgba(255, 138, 138, .12);
+  --shadow: none; --t-amber-b: rgba(255, 197, 107, .14);
+}
+:root[data-theme="dark"] body { background: var(--bg); }
+:root[data-theme="dark"] .card, :root[data-theme="dark"] .list, :root[data-theme="dark"] .li.solo, :root[data-theme="dark"] .qbtn .qi { border: 1px solid var(--line); box-shadow: none; }
+:root[data-theme="dark"] .list .li { border-top-color: var(--line); }
+:root[data-theme="dark"] .btn { background: var(--bg2); border-color: transparent; box-shadow: none; color: var(--fg); }
+:root[data-theme="dark"] .btn.primary { background: var(--fill); color: #fff; box-shadow: 0 8px 22px -10px rgba(76, 111, 255, .8); }
+:root[data-theme="dark"] .btn.soft { background: var(--accent-soft); color: var(--accent); }
+:root[data-theme="dark"] .btn.ghost { background: transparent; color: var(--accent); }
+:root[data-theme="dark"] .eyebrow { color: var(--accent); }
+:root[data-theme="dark"] .sect { color: var(--muted); }
+:root[data-theme="dark"] .li .ic[data-ic], :root[data-theme="dark"] .tile .ic[data-ic], :root[data-theme="dark"] .bnudge .ic { background: var(--bg2); color: var(--accent); }
+:root[data-theme="dark"] input, :root[data-theme="dark"] textarea, :root[data-theme="dark"] select { background: var(--bg2); border-color: var(--line); color: var(--fg); }
+:root[data-theme="dark"] .chips button { background: var(--bg2); border-color: transparent; color: var(--ink2); }
+:root[data-theme="dark"] .chips button.on { background: var(--fill); color: #fff; }
+:root[data-theme="dark"] .tabs { background: #0D1330; box-shadow: 0 -1px 0 var(--line); }
+:root[data-theme="dark"] .tabs button.on .ti { background: var(--accent-soft); }
+:root[data-theme="dark"] .gring::before { background: var(--card); }
+:root[data-theme="dark"] .badgechip { background: var(--bg2); border-color: transparent; }
+:root[data-theme="dark"] .badgechip.hot { background: rgba(255, 197, 107, .14); border-color: transparent; color: #FFC56B; }
+:root[data-theme="dark"] .badgechip.hot b { color: #FFD798; }
+:root[data-theme="dark"] .langchip { background: var(--bg2); border-color: transparent; color: var(--ink2); }
+
+/* header: a quiet greeting, no avatar */
+.hello .avatar { display: none; }
+.hello p.muted { margin: 0; }
+
+/* today: the voice hero */
+#todaycard { text-align: center; padding: 20px 20px 18px; }
+#todaycard > .row { text-align: left; }
+#todaycard .vtitle { font-size: 24px; line-height: 1.25; margin: 10px 0 4px; }
+#todaycard .vsub { margin: 0 0 6px; }
+.vgo { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 14px auto 8px; padding: 0; }
+.vgo b { font-size: 17px; font-weight: 750; }
+.vring { --p: 0; position: relative; width: 156px; height: 156px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255, 255, 255, .16) 0); transition: transform .15s; }
+.vring::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: rgba(9, 18, 60, .35); }
+.vcore { position: relative; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; color: #1F3FD1;
+  background: #fff; box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .45); animation: vbreath 3.2s ease-in-out infinite; }
+.vcore svg { stroke: currentColor; }
+.vgo:active .vring { transform: scale(.95); }
+@keyframes vbreath { 50% { box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .45), 0 0 0 12px rgba(255, 255, 255, .08); } }
+@media (prefers-reduced-motion: reduce) { .vcore { animation: none; } }
+#todaycard .vitems { justify-content: center; margin: 6px 0 4px; }
+#todaycard #todayplan { margin-top: 10px; }
+:root[data-theme="dark"] #todaycard { background: linear-gradient(170deg, #2C47D8 0%, #1C2E9E 55%, #16226E 100%); border: 0; box-shadow: 0 24px 50px -24px rgba(60, 90, 255, .7); }
+:root[data-theme="dark"] .vcore { color: #2C47D8; }
+:root[data-theme="dark"] #pathcard { background: var(--card); }
+
+/* quick actions: four small dark tiles */
+:root[data-theme="dark"] .qbtn .qi { background: var(--card); color: var(--accent); }
+:root[data-theme="dark"] .qbtn span:not(.qi) { color: var(--ink2); }
+
+/* splash and lock in night colours */
+:root[data-theme="dark"] .splash { background: #0B1028; }
+:root[data-theme="dark"] .splash .splogo { box-shadow: 0 0 0 10px rgba(110, 135, 255, .12), 0 18px 40px -10px rgba(76, 111, 255, .6); }
+
+/* talk room */
+body.incall { background: radial-gradient(110% 55% at 50% 0%, rgba(76, 111, 255, .28), transparent 62%), #0B1028; background-attachment: fixed; }
+.orb { background: radial-gradient(circle at 35% 30%, #7E97FF, #3A57E0 70%); box-shadow: 0 18px 44px -12px rgba(76, 111, 255, .85); }
+.stage::before { background: radial-gradient(closest-side, rgba(76, 111, 255, .4), transparent); }
+:root[data-theme="dark"] .lockhero { background: radial-gradient(100% 100% at 50% 0%, rgba(76, 111, 255, .5), transparent 72%); }
+:root[data-theme="dark"] .welcome2 .lockbox { border: 1px solid var(--line); box-shadow: none; }
+:root[data-theme="dark"] .welcome2 .pad button { background: var(--bg2); border-color: transparent; }
+:root[data-theme="dark"] .welcome2 .pad [data-x="del"], :root[data-theme="dark"] .welcome2 .pad .padbio { background: transparent; }
+:root[data-theme="dark"] .welcome { background: radial-gradient(110% 100% at 50% 0%, rgba(76, 111, 255, .5), transparent 75%); }

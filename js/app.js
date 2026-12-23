@@ -118,7 +118,7 @@ const darkMq = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
   const t = S().theme === 'auto' ? (darkMq.matches ? 'dark' : 'light') : S().theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#0E1122' : '#F4F6FB');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#0B1028' : '#F6F7FA');
 }
 darkMq.addEventListener?.('change', () => S().theme === 'auto' && applyTheme());
 
@@ -1109,7 +1109,7 @@ function settings() {
       <label class="switch"><span class="grow">I use headphones<small>Interrupt Ava just by talking</small></span><input type="checkbox" id="hp" ${s.headphones ? 'checked' : ''}><i></i></label>
       <button class="btn" id="tv">🔊 Test voice</button></div>
     <div class="sect">Coaching</div>
-    <div class="card form"><label>Look</label>${seg('theme', s.theme || 'light', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']])}
+    <div class="card form"><label>Look</label>${seg('theme', s.theme || 'dark', [['dark', 'Night'], ['light', 'Light'], ['auto', 'Match phone']])}
       <label>Beginner help</label>${seg('ezm', s.showAll ? 'off' : 'on', [['on', 'On', 'Fewer choices'], ['off', 'Off', 'Show everything']])}
       <label>Corrections while talking</label>${seg('fixm', s.fixMode || 'repeat', [['repeat', 'Repeat 3 times', 'Practise each fix'], ['speak', 'Say and show', 'Ava says it'], ['show', 'Show only', 'No voice']])}</div>
     ${isNative ? `<div class="sect">Daily reminder</div><div class="card form">
@@ -1287,7 +1287,8 @@ window.addEventListener('unhandledrejection', e => onAppError(e.reason));
 async function boot() {
   watchIcons(document.body);
   help.startErrorLog();   // last errors stay on this phone for Report a problem
-  if (!S().ui3) { S().theme = 'light'; S().ui3 = true; store.save(); }   // v3 design: light by default
+  if (!S().ui3) { S().ui3 = true; store.save(); }
+  if (!S().nv1) { S().theme = 'dark'; S().nv1 = true; store.save(); }   // night voice design: dark by default, Light stays in Me
   if (!S().ui4) { const m = { 800: 1000, 1100: 1500, 1600: 2000, 2200: 2800 }; S().pauseMs = m[S().pauseMs] || S().pauseMs || 1500; S().ui4 = true; store.save(); }   // v4: learners get more time to think
   applyTheme();
   const load = async f => (await fetch(`data/${f}.json`)).json();
