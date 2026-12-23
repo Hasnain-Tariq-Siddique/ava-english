@@ -87,7 +87,7 @@ const E = {
   '🎉': 'star', '🌟': 'star', '💡': 'bulb', '⚡': 'zap', '📘': 'book', '📍': 'pin', '💼': 'briefcase', '🇵🇰': 'languages', '🇬🇧': 'languages',
   '🌐': 'languages', '⏱': 'clock', '✅': 'checkCircle', '🔤': 'type', '📊': 'chart', '📝': 'pen', '✍️': 'pen', '🤝': 'users', '🩺': 'heart',
   '📞': 'phone', '☎️': 'phone', '🧩': 'puzzle', '⬆': 'arrowUp', '⬇': 'download', '♻': 'refresh', '🔑': 'key', '⏸': 'pause', '🐢': 'leaf',
-  '🗺': 'map', '🧭': 'compass', '📱': 'smartphone', '🏆': 'trophy', '😟': 'alert', '🍽': 'utensils', '🏫': 'building', '🏢': 'building',
+  '🗺': 'map', '🧭': 'compass', '📱': 'smartphone', '🏆': 'trophy', '😟': 'alert', '🐞': 'alert', '🍽': 'utensils', '🏫': 'building', '🏢': 'building',
   '💰': 'wallet', '🎤': 'mic', '✈️': 'plane', '🏦': 'bank', '⚖️': 'scale', '🔒': 'lock', '⌨': 'keyboard', '☀️': 'sun', '🌙': 'moon',
   '🔗': 'link', '🎬': 'film', '🧑‍🏫': 'users', '➕': 'plus', '🛂': 'globe', '🧠': 'layers', '🌱': 'leaf', '🌿': 'leaf', '🌳': 'leaf',
   '🏔': 'mountain', '🚶': 'walk', '💻': 'laptop', '📈': 'trend', '🏪': 'store', '🍎': 'book', '⚙️': 'gear', '🧑‍💻': 'laptop',

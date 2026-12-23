@@ -13,3 +13,7 @@ Urdu→English drills, progress tracking. Works on Android (Chrome) and iPhone (
 
 Setup for learners: see `docs/INSTALL_GUIDE.md`. Developers: `node --test tests/core.test.mjs`; open with `?mock=1` to
 try the UI without a key.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md) for the privacy policy and terms of use.

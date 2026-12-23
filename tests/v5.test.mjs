@@ -130,3 +130,24 @@ test('a Google key is a second free option: right client, right models, speech t
   assert.ok(post.body.max_completion_tokens >= 1024);
   await assert.rejects(() => g.searchJson([]));
 });
+
+test('problem report: errors kept on the phone without keys or emails, deleted videos skipped', async () => {
+  const help = await import('../js/help.js');
+  const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+  help.logError('Failed with key gsk_abcdefghijklmnopqrstuvwxyz123 for ali@example.com 03001234567', 'http://x/js/app.js?v=1:12', mem);
+  help.logError('Failed with key gsk_abcdefghijklmnopqrstuvwxyz123 for ali@example.com 03001234567', '', mem);   // same error twice is kept once
+  const e = help.errors(mem);
+  assert.equal(e.length, 1);
+  assert.ok(!/gsk_|ali@|0300/.test(JSON.stringify(e)) && e[0].m.includes('[key]') && e[0].s === 'js/app.js:12');
+  for (let i = 0; i < 30; i++) help.logError('error ' + i, '', mem);
+  assert.equal(help.errors(mem).length, 15);
+  const t = help.reportText({ what: 'Mic stopped', build: '44', provider: 'Groq', level: 'A2', withErrors: true, store: mem });
+  assert.ok(t.includes('Mic stopped') && t.includes('App build: 44') && t.includes('error 29') && !t.includes('gsk_'));
+  const off = help.reportText({ what: 'x', build: '', provider: 'none', level: 'A1', withErrors: false, store: mem });
+  assert.ok(!off.includes('Last errors'));
+  const listen = await import('../js/listen.js');
+  assert.equal(await listen.isGone('abc', { get: async () => ({ status: 404 }) }), true);
+  assert.equal(await listen.isGone('abc', { get: async () => ({ status: 401 }) }), false);   // embedding off but still on YouTube
+  assert.equal(await listen.isGone('abc', { get: async () => { throw new Error('offline'); } }), false);
+  assert.equal(await listen.isGone('abc', null), false);
+});

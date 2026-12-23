@@ -24,7 +24,7 @@ import * as rmplan from './rmplan.js';
 import * as path from './path.js';
 import * as help from './help.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
-import { APK_URL, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
+import { APK_URL, REPO, openLink, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
 
@@ -361,7 +361,7 @@ function home() {
   const mine = en ? path.myPlans(ctx).filter(x => !x.main) : [];
   const others = !mine.length ? '' : `<div class="sect">Your other plans</div><div class="list">${mine.map((x, k) => { const d = x.R.days.find(y => y.next);
     return `<button class="li" data-other="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small clamp3">${d ? `Day ${d.i} of ${x.R.total}. ${esc(d.topic)}` : 'Every day is done'}</span>${x.R.missed ? `<span class="badt small">${x.R.missed} missed</span>` : ''}<span class="goalline thin"><span style="width:${Math.round((x.R.done / x.R.total) * 100)}%"></span></span></span><span class="chev">›</span></button>`; }).join('')}</div>`;
-  const banners = `${updateBanner()}${offline.offlineBanner()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card remask" id="remcard"><div class="row"><span class="qi">🔔</span><b class="grow">Remind me to practise every day</b></div><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}`;
+  const banners = `${updateBanner()}${offline.offlineBanner()}${backupNudge()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card remask" id="remcard"><div class="row"><span class="qi">🔔</span><b class="grow">Remind me to practise every day</b></div><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}`;
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((p.name || 'A').trim()[0].toUpperCase())}</div>
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
@@ -375,6 +375,8 @@ function home() {
     ${last ? `<button class="li solo cont" id="cont"><span class="ic">🕘</span><span class="grow"><b>Continue ${esc(feat.sessionTitle(last))}</b><span class="muted small clamp">${esc((last.lines.slice(-1)[0] || {}).text || '')}</span></span><span class="chev">›</span></button>` : ''}`;
   bindUpdate($view);
   const $ = id => document.getElementById(id);
+  if ($('bnow')) $('bnow').onclick = async () => { if (await exportBackup()) home(); };
+  if ($('blater')) $('blater').onclick = () => { store.s.backupSnooze = today(); store.save(); home(); };
   if (en) path.bindHomeCard(ctx);
   $view.querySelectorAll('[data-other]').forEach(b => (b.onclick = () => path.openMine(ctx, mine[+b.dataset.other], () => go('home'))));
   if (sc && $('go')) {
@@ -455,6 +457,26 @@ function dashStats() {
 }
 
 // ---------------------------------------------------------------- progress never lost: daily backup file on the phone
+// a copy the learner keeps: saved as a file they can send to their Drive or to themselves
+async function exportBackup() {
+  const name = `ava-progress-${today()}.json`;
+  const done = () => { store.s.lastExport = today(); store.s.backupSnooze = ''; store.save(); };
+  if (isNative) {
+    try { await feat.saveNativeFile(name, store.exportJson()); done(); toast(`Saved in Documents as ${name}. Send this file to your Google Drive or to yourself on WhatsApp to keep it safe.`, 6000); return true; }
+    catch (e) { toast('Could not save: ' + e.message, 4000); return false; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' })); a.download = name; a.click(); done(); return true;
+}
+const daysSince = d => (d ? Math.round((new Date(today() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5) : 9999);
+// after some real progress, once a month: keep a copy off this phone
+function backupNudge() {
+  const s = store.s, used = (s.sessions || []).length + Object.keys(s.days || {}).length;
+  if (used < 5 || daysSince(s.lastExport) < 30 || daysSince(s.backupSnooze) < 14) return '';
+  return `<section class="card bnudge"><div class="row"><span class="ic" data-ic="download">${svg('download', 22)}</span><div class="grow"><b>Keep your progress safe</b>
+    <span class="muted small">${s.lastExport ? `Last copy ${daysSince(s.lastExport)} days ago.` : 'You have no copy yet.'} If this phone is lost, a backup file brings everything back.</span></div></div>
+    <div class="btnrow" style="margin-top:12px"><button class="btn primary small" id="bnow">Back up now</button><button class="btn small" id="blater">Later</button></div></section>`;
+}
+
 async function autoBackup(force = false) {
   if (!isNative || MOCK) return;
   const s = store.s;
@@ -1114,6 +1136,7 @@ function settings() {
       <p class="muted small">Updates install over this app and your progress stays.</p></div>` : ''}
     <div class="sect">Help</div><div class="list">
       ${row('help', '💡', 'Questions and answers', 'Keys, microphone, limits and backups')}
+      ${row('report', '🐞', 'Report a problem', 'Send it on WhatsApp or GitHub')}
       ${row('about', '🔒', 'About and privacy', 'What Ava keeps and where')}</div>
     <div class="sect">Share Ava</div><div class="list">
       ${row('wa', '💬', 'Send on WhatsApp', 'Free for everyone')}
@@ -1153,6 +1176,8 @@ function settings() {
   $('rate').oninput = e => ($('rv').textContent = (+e.target.value).toFixed(2));
   const shareText = `Practise speaking English with Ava. Talk out loud, get corrections, and follow a plan that fits your level and your work. Free for Android: ${APK_URL}`;
   $('help').onclick = () => help.helpView(ctx, () => settings());
+  $('report').onclick = async () => { let b = ''; try { b = isNative ? await installedBuild() : ''; } catch {}
+    help.reportView(ctx, () => settings(), { build: b, provider: S().apiKey ? PROV[provOf(S().apiKey)].name : 'none', level: store.level(), repo: REPO, open: openLink }); };
   $('about').onclick = async () => { let b = ''; try { b = isNative ? await installedBuild() : ''; } catch {} help.aboutView(ctx, () => settings(), b); };
   $('wa').onclick = () => { location.href = 'https://wa.me/?text=' + encodeURIComponent(shareText); };
   $('cpl').onclick = async () => { try { await navigator.clipboard.writeText(APK_URL); toast('Link copied ✓'); } catch { toast(APK_URL, 8000); } };
@@ -1219,15 +1244,7 @@ function settings() {
     installedBuild().then(b => $('verinfo') && ($('verinfo').textContent = `You have build ${b}.`));
     $('chkupd').onclick = async () => { $('verinfo').textContent = 'Checking…'; showVer(await checkForUpdate(true)); if (update && !update.available) toast('You have the latest version'); };
   }
-  $('exp').onclick = async () => {
-    const name = `ava-progress-${today()}.json`;
-    if (isNative) {
-      try { await feat.saveNativeFile(name, store.exportJson()); toast(`Saved in your Documents folder as ${name}`, 4000); }
-      catch (e) { toast('Could not save: ' + e.message, 4000); }
-      return;
-    }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' })); a.download = name; a.click();
-  };
+  $('exp').onclick = () => exportBackup();
   $('imp').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { const txt = await f.text(); if (!confirm('Replace your current progress on this phone with this backup?')) return; store.importJson(txt); toast('Backup restored'); go('home'); }
@@ -1271,6 +1288,7 @@ window.addEventListener('unhandledrejection', e => onAppError(e.reason));
 
 async function boot() {
   watchIcons(document.body);
+  help.startErrorLog();   // last errors stay on this phone for Report a problem
   if (!S().ui3) { S().theme = 'light'; S().ui3 = true; store.save(); }   // v3 design: light by default
   if (!S().ui4) { const m = { 800: 1000, 1100: 1500, 1600: 2000, 2200: 2800 }; S().pauseMs = m[S().pauseMs] || S().pauseMs || 1500; S().ui4 = true; store.save(); }   // v4: learners get more time to think
   applyTheme();

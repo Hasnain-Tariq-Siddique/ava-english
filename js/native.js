@@ -184,3 +184,11 @@ export function onBack(handler) {
 }
 
 export function exitApp() { plugin('App')?.minimizeApp?.(); }
+
+// open a web link outside the app (WhatsApp, GitHub); in the browser a new tab
+export async function openLink(url) {
+  if (!/^https:\/\//.test(url)) return;
+  const U = plugin('AvaUpdate');
+  try { if (U?.openUrl) { await U.openUrl({ url }); return; } } catch {}
+  window.open(url, '_blank', 'noopener');
+}

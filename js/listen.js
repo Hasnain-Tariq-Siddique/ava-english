@@ -94,12 +94,22 @@ export async function library(ctx) {
   return [...(L.feed?.items || []), ...base].filter(v => !seenIds.has(v.id) && seenIds.add(v.id));
 }
 
+// a video taken down from YouTube answers 404 here; any other answer (or no internet) keeps it
+export async function isGone(id, http = isNative ? plugin('CapacitorHttp') : null) {
+  if (!http?.get) return false;
+  try { const r = await http.get({ url: `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(videoUrl(id))}`, connectTimeout: 6000, readTimeout: 6000 }); return r.status === 404 || r.status === 400; }
+  catch { return false; }
+}
+
 export async function todayVideo(ctx, { another = false } = {}) {
   const L = (ctx.store.s.listen ||= { days: {}, seen: {}, words: [], notes: {} }), d = today();
   const all = await library(ctx);
   const cur = L.days[d] && all.find(v => v.id === L.days[d]);
   if (cur && !another) return cur;
-  const v = pickVideo(all, { level: ctx.store.level(), seen: L.seen, day: d, skip: another && cur ? [cur.id, ...(L.skipped || [])] : (L.skipped || []) });
+  const skip = [...(another && cur ? [cur.id] : []), ...(L.skipped || []), ...(L.gone || [])];
+  let v = pickVideo(all, { level: ctx.store.level(), seen: L.seen, day: d, skip });
+  // up to 3 tries: a deleted video is remembered and the next one is picked
+  for (let k = 0; v && k < 3 && await isGone(v.id); k++) { L.gone = [...(L.gone || []), v.id].slice(-100); skip.push(v.id); v = pickVideo(all, { level: ctx.store.level(), seen: L.seen, day: d, skip }); }
   if (another && cur) { L.skipped = [...(L.skipped || []), cur.id].slice(-50); }
   if (v) { L.days[d] = v.id; L.lib = { ...(L.lib || {}), [v.id]: v }; ctx.store.save(); }
   return v;

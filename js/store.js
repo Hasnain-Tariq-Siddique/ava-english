@@ -42,6 +42,8 @@ export const defaultState = () => ({
   writing: [],     // IELTS writing attempts
   program: { start: '', completed: 0, days: {}, cando: {} },  // 12-week plan progress
   lastBackup: '',
+  lastExport: '',     // the day the learner last saved a backup file themselves
+  backupSnooze: '',
 });
 
 export class Store {

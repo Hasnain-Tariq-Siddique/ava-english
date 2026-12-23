@@ -940,3 +940,9 @@ body.incall { background: radial-gradient(120% 55% at 50% 0%, rgba(47, 116, 234,
 .orb.speaking { background: radial-gradient(circle at 35% 30%, #FB923C, #C2570C 70%); }
 body.incall .iconbtn, body.incall .callbar button { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 :root[data-theme="dark"] #todaycard .btn.primary, #todaycard .btn.primary { border-color: transparent; }
+.rprev { white-space: pre-wrap; word-break: break-word; font-size: 12.5px; background: var(--bg2); border-radius: 12px; padding: 10px; margin: 8px 0 0; color: var(--fg); }
+.bnudge { border-color: var(--t-amber-b); }
+.bnudge .row { align-items: flex-start; gap: 12px; }
+.bnudge .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; background: var(--tb); color: var(--tc); }
+.bnudge .grow { display: flex; flex-direction: column; gap: 2px; }
+.bnudge .btnrow .btn + .btn { margin-top: 0; }
