@@ -151,3 +151,10 @@ test('problem report: errors kept on the phone without keys or emails, deleted v
   assert.equal(await listen.isGone('abc', { get: async () => { throw new Error('offline'); } }), false);
   assert.equal(await listen.isGone('abc', null), false);
 });
+
+test('cleaning text between tags keeps the space next to bold words and quotes', async () => {
+  const { plain } = await import('../js/icons.js');
+  assert.equal(plain('Grammar, A2 – B1. Your level: ', true), 'Grammar, A2 to B1. Your level: ');
+  assert.equal(plain(' “Yesterday I go”', true), ' Yesterday I go');
+  assert.equal(plain(' · x · '), 'x');   // plain strings are still trimmed
+});

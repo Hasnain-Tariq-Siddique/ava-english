@@ -442,7 +442,7 @@ function dashStats() {
   const weekMin = wk.reduce((a, b) => a + b, 0);
   const last = (store.s.sessions || []).slice(-1)[0];
   const fixedTotal = store.s.mistakes.filter(m => m.fixed).length;
-  const ago = at => { const m = Math.round((Date.now() - new Date(at)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const ago = at => { const m = Math.round((Date.now() - new Date(at)) / 60000); const n = (v, w) => `${v} ${w}${v === 1 ? '' : 's'} ago`; return m < 1 ? 'just now' : m < 60 ? n(m, 'minute') : m < 1440 ? n(Math.round(m / 60), 'hour') : m < 2880 ? 'yesterday' : n(Math.round(m / 1440), 'day'); };
   const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const gp = Math.min(100, Math.round((mins / p.goalMin) * 100));
   return `<div class="dashtop"><div class="gring" style="--p:${gp}" role="img" aria-label="${Math.floor(mins)} of ${p.goalMin} minutes today"><div><b>${Math.floor(mins)}</b><span>of ${p.goalMin} min</span></div></div>
@@ -451,9 +451,7 @@ function dashStats() {
       <div><span class="kv">${d.answers}</span><span class="kl">${d.answers === 1 ? "answer" : "answers"}</span></div>
       <div><span class="kv">${acc == null ? '0' : acc + '<small>%</small>'}</span><span class="kl">correct</span></div>
       <div><span class="kv">${store.streak()}</span><span class="kl">day streak</span></div></div>
-    <div class="row" style="margin-top:16px"><b class="grow">This week</b><span class="muted small">${weekMin.toFixed(0)} min and ${Math.round((store.s.xp || 0))} XP</span></div>
-    <div class="wk">${wk.map((m, i) => `<div class="wkc${days[i] === t ? ' now' : ''}"><div class="wkb"><div style="height:${Math.max(4, (m / max) * 100)}%" class="${m ? '' : 'z'}"></div></div><span>${W[new Date(days[i] + 'T12:00:00').getDay()][0]}</span></div>`).join('')}</div>
-    ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))}<br>${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed in total</p>` : '<p class="muted small" style="margin:12px 0 0">Your numbers appear here after your first talk.</p>'}`;
+    ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))}. ${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed so far.</p>` : ''}`;
 }
 
 // ---------------------------------------------------------------- progress never lost: daily backup file on the phone

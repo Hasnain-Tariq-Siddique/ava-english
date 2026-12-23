@@ -307,7 +307,7 @@ function trackView(ctx, t, backTo) {
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Work talk</div><h1>${esc(t.title)}</h1>
     <p class="lead">You practise ${esc(t.focus)}.</p>
     <button class="li solo" id="kw"><span class="ic">🧠</span><span class="grow"><b>Key phrases for ${esc(t.title.toLowerCase())}</b><span class="muted small">12 phrases with meaning and an example</span></span><span class="chev">›</span></button>
-    <div class="sect">Role-plays</div><div class="list">${t.scenarios.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
+    <div class="sect">Role plays</div><div class="list">${t.scenarios.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
   $('bk').onclick = backTo;
   $('kw').onclick = () => fieldWords(ctx, () => trackView(ctx, t, backTo), `${t.title} communication`);
   ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: trackScenario(t, t.scenarios[+b.dataset.i]) })));
@@ -343,7 +343,7 @@ export function afterSession(ctx, session, next) {
 export function roleplays(ctx) {
   const mine = ctx.store.s.customScenarios || [];
   const all = [...mine, ...ctx.DATA.scenarios];
-  view(ctx, `<h1>Role-plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
+  view(ctx, `<h1>Role plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
     <div class="card"><h2>➕ Create your own</h2><p class="muted small">Describe any situation. For example “asking my landlord to fix the AC”, “explaining a server outage to my boss”.</p>
       <textarea id="desc" rows="2" placeholder="Describe the situation…"></textarea><button class="btn primary" id="mk" style="margin-top:8px">Create role-play</button></div>
     ${all.map((s, i) => `<button class="task" data-i="${i}"><span class="tick">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}</b>${s.custom ? ' <span class="pill">mine</span>' : ''}<br><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
@@ -495,7 +495,7 @@ export function wordsView(ctx) {
     ${words.map((w, i) => { const used = st.s.vocab[w.id]?.used > 0; return `<div class="card"><div class="row"><div class="grow"><span class="big">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)} · ${esc(w.level)}</span></div>${used ? '<span class="pill ok">used ✓</span>' : ''}</div>
       <p>${esc(w.meaning)}</p><p class="muted small">Stress: <b>${esc(w.stress)}</b></p>
       <p class="small">“${esc(w.example)}”</p>
-      <div class="row"><button class="btn small" data-h="${i}">🔊 Hear</button><button class="btn small primary" data-u="${i}">🎙 Use it in a sentence</button></div><div class="small" id="wr${i}"></div></div>`; }).join('')}`);
+      <div class="row"><button class="btn small" data-h="${i}">🔊 Hear</button><button class="btn small soft" data-u="${i}">🎙 Use it in a sentence</button></div><div class="small" id="wr${i}"></div></div>`; }).join('')}`);
   back(ctx);
   ctx.setCleanup(() => ctx.stopListening?.());
   ctx.view.querySelectorAll('[data-h]').forEach(b => (b.onclick = () => { const w = words[+b.dataset.h]; say(ctx, `${w.word}. ${w.example}`); }));
@@ -579,7 +579,7 @@ async function f432(ctx) {
 async function shadowing(ctx) {
   const items = [...ctx.DATA.shadowing].sort(() => Math.random() - 0.5).slice(0, 5);
   const phones = ctx.S().headphones;
-  drillShell(ctx, '🔁 Shadowing', phones ? 'Headphones on: speak along with Ava.' : 'Listen, then repeat immediately with the same rhythm. (Turn on headphones mode in Settings to speak along.) Scores are approximate, no accent scoring.');
+  drillShell(ctx, '🔁 Shadowing', phones ? 'Headphones on: speak along with Ava.' : 'Listen, then repeat at once with the same rhythm. To speak along with Ava, turn on headphones in Me. Scores are a rough guide and your accent is not scored.');
   const scores = [];
   for (let i = 0; i < items.length; i++) {
     $('n').textContent = `${i + 1} of ${items.length}`; $('q').textContent = items[i]; $('r').textContent = '';

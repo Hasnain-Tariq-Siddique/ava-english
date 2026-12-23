@@ -71,11 +71,12 @@ function view(ctx, html) { ctx.view.innerHTML = html; window.scrollTo(0, 0); }
 export function situationView(ctx) {
   const p = ctx.store.s.profile, sit = { goal: p.goal === 'job' ? 'job' : '', when: '', use: '', problem: [], minutes: String(p.goalMin >= 45 ? 45 : p.goalMin >= 30 ? 30 : p.goalMin >= 20 ? 20 : 10), ...(p.situation || {}) };
   return new Promise(done => {
-    view(ctx, `<div class="eyebrow">Level check<span class="sep"></span>Part 1 of 2</div><h1>Your situation</h1>
+    view(ctx, `<button class="back" id="lcb">‹ Back</button><div class="eyebrow">Level check<span class="sep"></span>Part 1 of 2</div><h1>Your situation</h1>
       <p class="lead">Five quick questions. Ava uses them with your test results to recommend where you should start.</p>
       ${Object.entries(Q).map(([k, q]) => `<div class="sect">${esc(q.t)}${q.multi ? ' <span class="muted small">Choose any</span>' : ''}</div><div class="chips wrap" data-k="${k}">${q.o.map(([v, l]) => `<button data-v="${v}" class="${(q.multi ? sit[k].includes(v) : sit[k] === v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`).join('')}
       <div class="sect">Your job or the job you want</div><input id="field" value="${esc(p.field || '')}" placeholder="For example Cloud Engineer">
       <button class="btn primary big" id="next" style="margin-top:18px">Next: the test</button>`);
+    ctx.view.querySelector('#lcb').onclick = () => ctx.go('home');   // leave the check without answering
     ctx.view.querySelectorAll('[data-k]').forEach(g => g.querySelectorAll('button').forEach(b => (b.onclick = () => {
       const k = g.dataset.k;
       if (Q[k].multi) { sit[k] = sit[k].includes(b.dataset.v) ? sit[k].filter(x => x !== b.dataset.v) : [...sit[k], b.dataset.v]; b.classList.toggle('on'); }

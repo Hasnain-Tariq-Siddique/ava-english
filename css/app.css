@@ -946,3 +946,67 @@ body.incall .iconbtn, body.incall .callbar button { -webkit-backdrop-filter: blu
 .bnudge .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; background: var(--tb); color: var(--tc); }
 .bnudge .grow { display: flex; flex-direction: column; gap: 2px; }
 .bnudge .btnrow .btn + .btn { margin-top: 0; }
+
+/* =================================================================== v6 calm layer
+   Less is more: one quiet icon style, no borders, soft depth, more air, colour only where it means something. */
+:root { --ink2: #3A4565; --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 20px -10px rgba(16, 24, 40, .12); --bg: #F6F7FA; --bg2: #EFF1F6; }
+:root[data-theme="dark"] { --ink2: #C8D0E6; --shadow: 0 1px 2px rgba(0, 0, 0, .3); --bg: #0E1116; --card: #161A21; --bg2: #1E232C; }
+body { background-image: none; }
+#view { padding-left: 20px; padding-right: 20px; }
+.card, .list, .li.solo, .qbtn, .tile { border-color: transparent; box-shadow: var(--shadow); }
+:root[data-theme="dark"] .card, :root[data-theme="dark"] .list, :root[data-theme="dark"] .li.solo, :root[data-theme="dark"] .qbtn { border-color: var(--line); }
+.card { padding: 20px; margin: 16px 0; }
+.list .li { border-top-color: color-mix(in srgb, var(--line) 60%, transparent); }
+
+/* one quiet icon style everywhere */
+.li .ic[data-ic], .qbtn .qi[data-ic], .qa .qi[data-ic], .tile .ic[data-ic], .bnudge .ic { background: var(--bg2); color: var(--ink2); }
+.li .ic { width: 42px; height: 42px; border-radius: 13px; }
+.li.danger .ic[data-ic] { background: var(--bad-bg); color: var(--bad); }
+.li.sel .ic[data-ic] { background: var(--fill); color: #fff; }
+
+/* calmer type */
+h1 { font-size: 26px; }
+.sect { font-size: 15px; font-weight: 700; color: var(--muted); margin: 30px 4px 10px; }
+.lead { font-size: 15px; line-height: 1.55; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; }
+
+/* buttons: solid and quiet */
+.btn.primary { background: var(--fill); box-shadow: 0 2px 6px -2px rgba(31, 95, 204, .45); }
+.btn.primary.small { box-shadow: none; }
+.btn.primary:active { box-shadow: none; }
+
+/* header */
+.avatar { background: var(--fill); box-shadow: none; }
+
+/* today: one calm blue card, no decoration */
+#todaycard { background: linear-gradient(160deg, #2B6BDD, #1D57BD); box-shadow: 0 10px 28px -16px rgba(23, 72, 156, .6); }
+#todaycard::after { display: none; }
+:root[data-theme="dark"] #todaycard { background: linear-gradient(160deg, #2659B8, #1B4796); }
+#todaycard .schitems span { background: rgba(255, 255, 255, .14); font-weight: 550; }
+.pring { width: 54px; height: 54px; }
+.pring::before { inset: 5px; background: #2462CF; }
+:root[data-theme="dark"] .pring::before { background: #2152AA; }
+#pathcard { background: var(--card); }
+
+/* quick actions: no boxes, just icon and word */
+.qrow { gap: 6px; }
+.qbtn { background: transparent; box-shadow: none; border: 0; min-height: 0; padding: 6px 2px; }
+:root[data-theme="dark"] .qbtn { border: 0; }
+.qbtn .qi { width: 54px; height: 54px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); color: var(--accent); }
+.qbtn .qi[data-ic] { background: var(--card); color: var(--accent); }
+:root[data-theme="dark"] .qbtn .qi { border: 1px solid var(--line); }
+.qbtn b, .qbtn span:not(.qi) { font-weight: 600; font-size: 13px; color: var(--ink2); }
+
+/* daily goal */
+.dash .kpis { background: transparent; padding: 4px 0 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 0; padding-top: 14px; }
+.gring { width: 80px; height: 80px; }
+
+/* tab bar: plain and light */
+.tabs { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -1px 0 color-mix(in srgb, var(--line) 70%, transparent); border-top: 0; }
+
+/* gentle motion */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* talk room: softer light */
+body.incall { background: radial-gradient(120% 50% at 50% 0%, rgba(47, 116, 234, .14), transparent 60%), #0B0F17; }
+.stage::before { opacity: .7; }

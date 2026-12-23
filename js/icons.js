@@ -131,7 +131,7 @@ export function iconize(root) {
   for (const n of hit) {
     const p = n.parentElement;
     if (!p || p.closest('script,style,textarea,input,[dir=rtl],.keep')) continue;
-    let v = plain(n.nodeValue.replace(EMOJI, '')).replace(/ {2,}/g, ' ');
+    let v = plain(n.nodeValue.replace(EMOJI, ''), true).replace(/ {2,}/g, ' ');
     if (n === p.firstChild) v = v.replace(/^ /, '');
     // write only a real change: writing the same text fires the observer again and would loop for ever (froze on "Q&A")
     if (v !== n.nodeValue) n.nodeValue = v;
@@ -142,12 +142,13 @@ export function iconize(root) {
 // separators become a clean gap (no dots, dashes or commas between label parts)
 const SYM = /[—–·→←✎✓✔✗›‹…▾▴•“”"‘’|&]/;
 const GAP = ', ';   // a separator reads as a comma, never as a blank gap
-export function plain(t) {
+// edges: a piece of text between tags keeps one space at its ends, so 'level: <b>B1</b>' never becomes 'level:B1'
+export function plain(t, edges = false) {
   return String(t)
     .replace(/(\b[A-C]?\d)\s*–\s*([A-C]?\d)/g, '$1 to $2').replace(/\s*[—–|]\s*/g, GAP).replace(/\s*·\s*/g, GAP)
     .replace(/\s*→\s*/g, ' to ').replace(/[←✎✓✔✗›‹▾▴•]/g, '').replace(/\.{3}|…/g, '')
     .replace(/\s*&\s*/g, ' and ').replace(/[“”"]/g, '').replace(/[‘’]/g, "'")
-    .replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s*,(\s*,)+/g, ',').replace(/,\s*([.!?:;])/g, '$1');
+    .replace(/^[\s,]+/, m => (edges && /\s/.test(m) ? ' ' : '')).replace(/[\s,]+$/, m => (edges && /\s/.test(m) ? ' ' : '')).replace(/\s*,(\s*,)+/g, ',').replace(/,\s*([.!?:;])/g, '$1');
 }
 
 // keep every screen clean as it renders

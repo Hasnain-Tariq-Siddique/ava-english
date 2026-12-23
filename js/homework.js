@@ -15,7 +15,7 @@ export function chooseHomework(dayIndex, topicTitle) {
     talk2: { type, title: `2-minute talk: ${THEMES[dayIndex % THEMES.length]}`, detail: 'Speak for at least 90 seconds without stopping. Record it in one go.' },
     sentences: { type, title: `10 sentences: ${topicTitle || 'today\'s lesson'}`, detail: 'Write 10 of your own sentences using today\'s lesson. Each one is checked.' },
     words: { type, title: 'Use 5 of today\'s words while speaking', detail: 'Use them in any talk, drill or homework today. Done automatically.' },
-    roleplay: { type, title: 'Do one role-play', detail: 'Any role-play in Practice → Role-plays. Done automatically.' },
+    roleplay: { type, title: 'Do one role play', detail: 'Any role play in Practice, Role plays. It is marked done by itself.' },
   }[type]);
   return [make(a), make(b)].map((h, i) => ({ id: `${h.type}${i}`, ...h, status: 'pending', result: null }));
 }
