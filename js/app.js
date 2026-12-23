@@ -18,6 +18,7 @@ import * as levels from './levels.js';
 import * as listen from './listen.js';
 import { packPlan } from './rolepacks.js';
 import * as rmap from './roadmap.js';
+import * as lpath from './langpath.js';
 import * as secure from './secure.js';
 import * as sched from './schedule.js';
 import * as rmplan from './rmplan.js';
@@ -62,7 +63,7 @@ function bindUpdate(root) {
 const MOCK = new URLSearchParams(location.search).has('mock');
 const store = new Store();
 const voice = isNative ? new NativeVoice() : new Voice();
-let currentTab = 'home';
+let currentTab = 'home', meOpen = null;   // meOpen: the settings page open inside Me
 const $view = document.getElementById('view');
 const $tabs = document.getElementById('tabs');
 let RULES = {}, QUICK = [];
@@ -71,7 +72,7 @@ let cleanup = null;           // called when leaving a view
 const STT_PROMPT = 'Umm, uh, so I go to office yesterday, and, er, he don\'t know. Like, I am thinking that...';
 const SAMPLE = { es: '¡Hola! Así sonaré cuando hablemos.', fr: 'Bonjour ! Voici ma voix quand nous parlerons.', de: 'Hallo! So klinge ich, wenn wir sprechen.',
   zh: '你好！我们聊天时我就是这个声音。', ar: 'مرحبا! هكذا سيكون صوتي عندما نتحدث.', ja: 'こんにちは！話すときはこの声です。', ko: '안녕하세요! 대화할 때 이런 목소리예요.',
-  it: 'Ciao! Questa è la mia voce quando parliamo.', pt: 'Olá! Esta é a minha voz quando conversarmos.', ru: 'Привет! Так я буду звучать, когда мы будем говорить.', tr: 'Merhaba! Konuşurken sesim böyle olacak.' };
+  it: 'Ciao! Questa è la mia voce quando parliamo.', pt: 'Olá! Esta é a minha voz quando conversarmos.', ru: 'Привет! Так я буду звучать, когда мы будем говорить.', tr: 'Merhaba! Konuşurken sesim böyle olacak.' , cs: 'Ahoj! Takhle budu znít, když spolu budeme mluvit.' };
 
 // One shared client per key. It picks working models itself and remembers them (self-healing if Groq
 // removes or restricts a model — the cause of "AI model not available").
@@ -138,6 +139,7 @@ const PROV = {
 const provOf = k => (PROV.gemini.re.test(k || '') ? 'gemini' : 'groq');
 
 function go(tab) {
+  if (tab !== 'settings' || currentTab !== 'settings') meOpen = null;
   currentTab = tab;
   cleanup?.(); cleanup = null;
   voice.stop();
@@ -336,13 +338,15 @@ function home() {
   const rm = activePlan(), n = rm.stages.length, cur = rmap.currentStage(store, rm);
   const st = cur < n ? rmap.stageState(store, rm, cur) : null;
   const part = !st ? null : !st.learned ? ['Learn', 'Key ideas phrases and a model answer'] : !st.talks ? ['Practise', 'Talk with Ava on this step'] : ['Check', `Pass the check to open step ${cur + 2 > n ? n : cur + 2}`];
-  const hero = `<section class="card hero2card">
-      <div class="row"><div class="eyebrow grow">Your goal plan</div><button class="linkbtn" id="plans">Change</button></div>
-      <h2 class="h2">${esc(rm.title)}</h2>
-      <div class="goalline"><div style="width:${(Math.min(cur, n) / n) * 100}%"></div></div>
-      <p class="muted small" style="margin:8px 0 14px">${Math.min(cur, n)} of ${n} steps done${(() => { const R = rmplan.buildRmSchedule(store, rm), d = R?.days.find(x => x.next); return R ? `. Day ${d ? d.i : R.total} of ${R.total}${R.missed ? `. ${R.missed} missed` : ''}` : ''; })()}</p>
-      ${st ? `<div class="nextstep"><span class="stepbadge">${cur + 1}</span><div class="grow"><b>${esc(rm.stages[cur].title)}</b><span class="muted small">${part[0]}: ${esc(part[1])}</span></div></div>
-      <button class="btn primary big" id="plango">Continue</button>` : `<p class="good">You finished this plan.</p><button class="btn primary big" id="plango">Choose a new plan</button>`}</section>`;
+  const pct = Math.round((Math.min(cur, n) / n) * 100), stg = st ? rm.stages[cur] : null;
+  const goLabel = !st ? 'Choose a new plan' : !st.learned && !st.talks ? `Start step ${cur + 1}` : `Continue step ${cur + 1}`;
+  // the voice hero for plans in any language: the step, then one big round button
+  const hero = `<section class="card hero2card" id="todaycard">
+      <div class="row"><div class="eyebrow grow">${stg?.lv ? `Level ${stg.lv}. ` : ''}Step ${Math.min(cur + 1, n)} of ${n}</div><button class="linkbtn" id="plans">All steps</button></div>
+      <h2 class="h2 vtitle">${esc(stg ? stg.title : rm.title)}</h2>
+      <p class="muted small vsub">${esc(rm.title)}. ${pct}% done</p>
+      ${st ? `<button class="vgo" id="plango" aria-label="${goLabel}"><span class="vring" style="--p:${pct}"><span class="vcore">${svg('mic', 34)}</span></span><b>${goLabel}</b></button>
+      <div class="schitems vitems"><span>${part[0]}: ${esc(part[1])}</span></div>` : `<p class="good">You finished this plan.</p><button class="btn primary big" id="plango">Choose a new plan</button>`}</section>`;
   // 2 quick actions
   const qb = (id, icon, label) => `<button class="qbtn" id="${id}"><span class="qi">${icon}</span><span>${label}</span></button>`;
   const quick = `<div class="qrow">${qb('free', '🎙', 'Talk now')}${qb('rnd', '🎲', 'New topic')}${qb('rev', '🔁', due ? `Mistakes ${due}` : 'Mistakes')}${qb('job', '💼', 'My job')}</div>`;
@@ -389,7 +393,7 @@ function home() {
   if ($('addkey')) $('addkey').onclick = () => onboarding(5);
   const back = () => go('home');
   if ($('plango')) $('plango').onclick = () => (cur < n ? rmap.stageView(ctx, rm, cur, () => rmap.roadmapView(ctx, rm, back)) : go('practice'));
-  if ($('plans')) $('plans').onclick = () => go('practice');
+  if ($('plans')) $('plans').onclick = () => rmap.roadmapView(ctx, rm, back);
   if ($('cando')) program.bindCando(ctx, $view, () => go('home'));
   if ($('plandone')) program.bindPlanDone(ctx, $view, () => go('home'));
   if ($('remcard')) {
@@ -420,7 +424,8 @@ function home() {
 // the learner's plan: the one opened last, or the one that fits the goal chosen at the start
 const GOAL_PLAN = { daily: 'daily', job: 'interview', office: 'business', speaking: 'present', study: 'exams', ielts: 'exams', abroad: 'travel' };
 function activePlan() {
-  const s = store.s, pr = s.profile;
+  const s = store.s, pr = s.profile, code = langs.langOf(s);
+  if (code !== 'en') { const lp = rmap.builtIn('lang|' + code); lpath.placeOnPath(store, lp, langs.langLevel(s, code)); return lp; }   // other languages: beginner to advanced
   if (s.rmActive) { const r = rmap.findRoadmap(store, s.rmActive); if (r) return r; }
   if (GOAL_PLAN[pr.goal] === 'interview') {   // a job seeker sees their interview plan first
     const mine = (s.roadmaps || []).find(r => r.app) || (pr.field && rmap.findRoadmap(store, rmap.jobPlanId(pr.field, 'interview', pr.jobExp || 'mid')));
@@ -1078,6 +1083,54 @@ function progress() {
 }
 
 // ---------------------------------------------------------------- settings
+// Me stays short: name, learning and help on the page; every group of settings opens on its own page
+
+const ME_PAGES = [
+  ['Profile', '👤', 'Name and daily goal', () => `${store.s.profile.name}. ${store.s.profile.goalMin} minutes a day`],
+  ["Ava's voice", '🔊', "Ava's voice", () => 'Voice, speed and waiting time'],
+  ['Coaching', '🎓', 'Look and coaching', () => `${{ dark: 'Night', light: 'Light', auto: 'Match phone' }[S().theme] || 'Night'} look. Corrections and beginner help`],
+  ['Daily reminder', '🔔', 'Daily reminder', () => (S().reminder ? `Every day at ${S().reminderTime || '20:00'}` : 'Off')],
+  ['AI service', '🔑', 'AI service', () => (S().apiKey ? `Using ${PROV[provOf(S().apiKey)].name}` : 'Not connected. Add a free key')],
+  ['Security', '🔒', 'Security and privacy', () => (S().lock?.hash ? 'PIN lock on' : 'PIN lock off')],
+  ['Your data', '⬇', 'Backup and restore', () => (store.s.lastExport ? `Last backup ${store.s.lastExport}` : 'Keep a copy of your progress')],
+  ["Ava's memory", '🧠', "Ava's memory", () => { const n = (store.s.memory || []).length; return n ? `${n} thing${n === 1 ? '' : 's'} Ava remembers` : 'Nothing yet'; }],
+  ['App updates', '⬆', 'App updates', () => 'Check for a new version'],
+  ['Share Ava', '💬', 'Share Ava', () => 'Send it to a friend'],
+];
+function meMenu() {
+  const kids = [...$view.children], groups = {};
+  let cur = null;
+  for (const el of kids) {
+    if (el.classList.contains('sect')) cur = ME_PAGES.some(p => p[0] === el.textContent.trim()) ? el.textContent.trim() : null;
+    if (cur) (groups[cur] ||= []).push(el);
+  }
+  const last = kids[kids.length - 1];
+  if (last?.tagName === 'P' && groups['Your data']) groups['Your data'].push(last);
+  const pages = ME_PAGES.filter(p => groups[p[0]]);
+  const rowsHtml = pages.map(([k, ic, t, sub], i) => `<button class="li" data-me="${i}"><span class="ic">${ic}</span><span class="grow"><b>${esc(t)}</b><span class="muted small">${esc(sub())}</span></span><span class="chev">›</span></button>`).join('');
+  const menu = document.createElement('div');
+  menu.innerHTML = `<div class="sect">Settings</div><div class="list">${rowsHtml}</div>`;
+  const help = kids.find(el => el.classList.contains('sect') && el.textContent.trim() === 'Help');
+  $view.insertBefore(menu, help || null);
+  const all = Object.values(groups).flat();
+  const top = [...$view.children].filter(el => !all.includes(el));
+  const open = k => {
+    meOpen = k;
+    top.forEach(el => (el.hidden = true));
+    all.forEach(el => (el.hidden = !groups[k].includes(el)));
+    const p = ME_PAGES.find(x => x[0] === k), h = groups[k][0];
+    h.hidden = true;
+    let bar = $view.querySelector('#mebar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'mebar'; $view.prepend(bar); }
+    bar.hidden = false;
+    bar.innerHTML = `<button class="back" id="meback">‹ Me</button><h1>${esc(p[2])}</h1>`;
+    bar.querySelector('#meback').onclick = () => { meOpen = null; settings(); window.scrollTo(0, 0); };
+    window.scrollTo(0, 0);
+  };
+  all.forEach(el => (el.hidden = true));
+  menu.querySelectorAll('[data-me]').forEach(b => (b.onclick = () => open(pages[+b.dataset.me][0])));
+  if (meOpen && groups[meOpen]) open(meOpen); else meOpen = null;
+}
 function settings() {
   syncVoiceLang();
   const inUse = provOf(S().apiKey), pick = PROV[S().keyProv] ? S().keyProv : inUse;
@@ -1090,8 +1143,8 @@ function settings() {
   $view.innerHTML = `<h1 class="ptitle">Me</h1>
     <section class="card profcard"><div class="row"><div class="avatar big" aria-hidden="true">${esc((pr.name || 'A').trim()[0].toUpperCase())}</div>
       <div class="grow"><h2 class="h2" style="margin:0">${esc(pr.name)}</h2><p class="muted small" style="margin:2px 0 0">${esc(code === 'en' ? `${store.level()} ${(levels.PATH[store.level()] || {}).title || ''}` : Lg.name)}${pr.field ? ` and ${esc(pr.field)}` : ''}</p></div></div>
-      <div class="tiles3"><div><b>${store.s.xp || 0}</b><span>XP</span></div><div><b>${store.streak()}</b><span>Day streak</span></div><div><b>${totalMin}</b><span>Minutes</span></div></div></section>
-    <div class="sect">Learning</div><div class="list">${row('slang', '🌐', 'Language', `${Lg.name}. Choose from 12 languages`)}${code !== 'en' ? row('slvl2', '🎯', 'Level', langs.langLevel(store.s, code)) : ''}
+      </section>
+    <div class="sect">Learning</div><div class="list">${row('slang', '🌐', 'Language', `${Lg.name}. Choose from ${Object.keys(langs.LANGS).length} languages`)}${code !== 'en' ? row('slvl2', '🎯', 'Level', langs.langLevel(store.s, code)) : ''}
     ${ctx.DATA.program && code === 'en' ? `
       ${row('slvl', lv.icon, 'Level', `${store.level()} ${(levels.PATH[store.level()] || {}).title || ''}. Open your level path`)}
       ${meMain ? row('smain', '🗺', 'Main plan', `${meMain.title}. ${tlDays(meMain.R.total)}`) : row('sgoal', '🎯', 'Goal', path.pathOf(path.currentPath(store.s)?.id)?.title || 'Choose your goal')}
@@ -1148,6 +1201,7 @@ function settings() {
       <label class="li" for="imp"><span class="ic">♻</span><span class="grow"><b>Restore from a backup</b><span class="muted small">Open a backup file</span></span><span class="chev">›</span><input type="file" id="imp" accept="application/json,.json" hidden></label>
       <button class="li danger" id="wipe"><span class="ic">🗑</span><span class="grow"><b>Delete everything</b><span class="muted small">Progress mistakes and key</span></span><span class="chev">›</span></button></div>
     <p class="muted small center" style="margin-top:18px">Progress is stored only on this phone${isNative ? ' and backed up daily to Documents/AvaEnglish' : ''}. Speech and text are sent only to the AI service of your key to be understood and answered.</p>`;
+  meMenu();
   const $ = id => document.getElementById(id);
   $('slang').onclick = () => langs.langPicker(ctx, () => go('settings'));
   if ($('slvl2')) $('slvl2').onclick = () => langs.levelPick(ctx, code, () => go('settings'), () => go('settings'));

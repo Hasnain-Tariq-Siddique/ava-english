@@ -116,6 +116,8 @@ export function hub(ctx) {
   // with a plan running, the other plans fold into one row so the page stays short
   const groupsHtml = (mine.length && nNew ? `<details class="card morepl"><summary><span class="grow schwh"><b>Start another plan</b><span class="muted small">${nNew} plans for work, life and study</span></span></summary>${planGroups.map(grp).join('')}</details>` : planGroups.map(grp).join('')) + freeGroups.map(grp).join('');
   view(ctx, `<h1>Practice</h1><p class="lead">Pick a plan and follow it day by day. Or practise anything freely.</p>
+    ${!en ? (() => { const lp = rmap.builtIn('lang|' + code), c = rmap.currentStage(st, lp), lv = lp.stages[Math.min(c, lp.stages.length - 1)].lv;
+      return `<div class="sect">Your path</div><div class="list">${row('lpath', '🌍', `${L.name} from beginner to advanced`, c >= lp.stages.length ? 'Every step done' : `Level ${lv}. Step ${c + 1} of ${lp.stages.length}`)}</div>`; })() : ''}
     ${mine.length ? `<div class="sect">My plans</div><div class="list">${mine.map(planRow).join('')}</div>` : en ? `<section class="card aicard"><div class="eyebrow">Start here</div><h2 class="h2">Choose a plan below</h2>
       <p class="muted small">Tap any plan, choose your timeline and start today. Every day has its own topic. Ava shows what you finished and what you missed.</p>
       <button class="btn primary" id="chpath">Help me choose</button></section>` : ''}
@@ -140,11 +142,12 @@ export function hub(ctx) {
       ${row('il', '🎧', 'Listening', 'Four parts with answer key')}</div>` : ''}
     ${easy && locked.length ? `<div class="card note lockcard"><b>🔒 Opens at level B1</b><p class="muted small">${esc(locked.join(' and '))}</p>
       <button class="btn small ghost" id="all">Show everything now</button></div>` : ''}`
-    : `<div class="card note"><b>Lessons and IELTS are in English only.</b><p class="muted small">In ${esc(L.name)} you can talk and play roles and get instant corrections.</p></div>`}`);
+    : `<div class="card note"><b>Grammar lessons, drills and IELTS are in English only.</b><p class="muted small">In ${esc(L.name)} you have the full path from beginner to advanced, talks, role plays and instant corrections.</p></div>`}`);
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   for (const c of cats) on('cat_' + c.id, () => c.go(ctx, () => hub(ctx)));
   if ($('chpath')) $('chpath').onclick = () => path.choosePath(ctx, () => hub(ctx));
   ctx.view.querySelectorAll('[data-mine]').forEach(b => (b.onclick = () => path.openMine(ctx, mine[+b.dataset.mine], () => hub(ctx))));
+  on('lpath', () => rmap.roadmapView(ctx, rmap.builtIn('lang|' + code), () => hub(ctx)));
   on('due', () => ctx.practiceCards());
   on('duep', () => reviewPhrases(ctx, () => ctx.go('practice')));
   on('myans', () => myAnswersView(ctx, () => ctx.go('practice')));

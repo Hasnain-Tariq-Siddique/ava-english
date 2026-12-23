@@ -7,6 +7,7 @@ import { escapeHtml as esc, safeTag } from './check.js';
 import { celebrate } from './celebrate.js';
 import { track, trackScenario } from './comms.js';
 import { LANGS, langOf } from './langs.js';
+import { langPath, isLangPath, levelUpAfter, LV_NAME } from './langpath.js';
 import { GOALS, EXPS } from './career.js';
 import { packPlan } from './rolepacks.js';
 import { appSummary } from './interview.js';
@@ -71,6 +72,7 @@ const TRACKED = {
 };
 
 export function builtIn(id) {
+  if (isLangPath(id)) return langPath(id.slice(5));
   if (STATIC[id]) return { id, ...STATIC[id], stages: STATIC[id].stages.map((s, i) => ({ id: 's' + i, ...s, ...(id === 'pro' ? PRO_PACK[i] : {}) })) };
   const t = TRACKED[id];
   if (!t) return null;
@@ -223,13 +225,15 @@ export function packLesson(stage) {
     check: stage.topics[0]?.q || `Tell me what you learned about ${stage.title.toLowerCase()}.` };
 }
 // the ready lesson is used for beginners to intermediate learners: tested phrases with their meaning, no waiting
+// lessons are kept per language: the same plan in Spanish must not reuse the English lesson
+const lkey = (st, rm, stage) => (langOf(st.s) === 'en' || isLangPath(rm.id) ? '' : langOf(st.s) + '|') + rm.id + '|' + stage.id;
 function lessonPhrases(st, rm, stage) {
-  const src = usePack(stage, st.level()) ? stage.phrases : ((st.s.rmLessons || {})[rm.id + '|' + stage.id]?.phrases || []);
+  const src = usePack(stage, st.level()) ? stage.phrases : ((st.s.rmLessons || {})[lkey(st, rm, stage)]?.phrases || []);
   return src.map(asPhrase).map(p => p.text).filter(Boolean).slice(0, 6);
 }
 const usePack = (stage, level) => !!stage.phrases?.length && stage.know?.length && ['A1', 'A2', 'B1'].includes(level);
 async function lessonFor(ctx, rm, stage) {
-  const st = ctx.store, key = rm.id + '|' + stage.id, cache = (st.s.rmLessons ||= {});
+  const st = ctx.store, key = lkey(st, rm, stage), cache = (st.s.rmLessons ||= {});
   if (usePack(stage, st.level()) && langOf(st.s) === 'en') return packLesson(stage);
   if (cache[key]) return { ...cache[key], phrases: (cache[key].phrases || []).map(asPhrase) };
   const lang = LANGS[langOf(st.s)].name, mean = langOf(st.s) === 'en' && showMeaning(st.level());
@@ -282,7 +286,7 @@ export function roadmapView(ctx, rm, backTo, opts = {}) {
     ${trendCard(rm)}${rmPlanCard(st, rm)}
     <div class="list rmsteps">${rm.stages.map((s, i) => { const x = stageState(st, rm, i);
       return `<button class="li ${x.open ? '' : 'locked'} ${i === cur ? 'sel' : ''}" data-i="${i}"><span class="ic stepn ${x.passed ? 'ok' : ''}">${x.passed ? '<span class="tickc">✓</span>' : x.open ? i + 1 : '🔒'}</span>
-        <span class="grow"><b>${esc(s.title)}${s.gap ? ' <span class="pill gapp">Gap</span>' : ''}</b><span class="muted small">${esc(s.goal)}</span>${x.score != null ? `<span class="small">Check score ${x.score}</span>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div>
+        <span class="grow"><b>${s.lv ? `<span class="pill lvp">${s.lv}</span> ` : ''}${esc(s.title)}${s.gap ? ' <span class="pill gapp">Gap</span>' : ''}</b><span class="muted small">${esc(s.goal)}</span>${x.score != null ? `<span class="small">Check score ${x.score}</span>` : ''}</span><span class="chev">›</span></button>`; }).join('')}</div>
     ${opts.free ? `<button class="btn ghost" id="free" style="margin-top:14px">${esc(opts.freeLabel || 'Free practice')}</button>` : ''}
     ${rm.mine || rm.job ? '<button class="btn ghost" id="del" style="margin-top:8px">Remove this plan</button>' : ''}`);
   const again = () => roadmapView(ctx, rm, backTo, opts);
@@ -427,6 +431,8 @@ async function checkView(ctx, rm, i, backTo) {
       if (!$('res')) return;
       $('status').textContent = '';
       if (r.passed) celebrate();
+      const up = r.passed && isLangPath(rm.id) ? levelUpAfter(st, rm, s.id) : null;
+      if (up) setTimeout(() => ctx.toast(`Level up. Your ${lang} is now ${up}, ${LV_NAME[up].toLowerCase()}`, 5000), 600);
       $('res').innerHTML = `<div class="card ${r.passed ? 'passcard' : 'failcard'}"><div class="row"><b class="grow">${r.passed ? 'Passed. The next step is open' : 'Not yet. Learn this and try again'}</b><span class="pill">${r.score}</span></div>
         <p class="muted small">You said: ${esc(text)}</p>
         ${r.good ? `<div class="lbl2">Good</div><p>${esc(r.good)}</p>` : ''}

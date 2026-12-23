@@ -158,3 +158,20 @@ test('cleaning text between tags keeps the space next to bold words and quotes',
   assert.equal(plain(' “Yesterday I go”', true), ' Yesterday I go');
   assert.equal(plain(' · x · '), 'x');   // plain strings are still trimmed
 });
+
+test('every other language has a beginner to advanced path that places and levels up', async () => {
+  const { langPath, placeOnPath, levelUpAfter } = await import('../js/langpath.js');
+  assert.equal(langPath('en'), null);
+  const rm = langPath('es');
+  assert.equal(rm.id, 'lang|es'); assert.equal(rm.stages.length, 20);
+  assert.deepEqual([...new Set(rm.stages.map(s => s.lv))], ['A1', 'A2', 'B1', 'B2', 'C1']);
+  const st = { s: { profile: { langLevels: { es: 'B1' } }, rmProgress: {} }, save() {} };
+  assert.equal(placeOnPath(st, rm, 'B1'), true);
+  assert.equal(placeOnPath(st, rm, 'B1'), false);   // only once
+  const p = st.s.rmProgress['lang|es'];
+  assert.equal(p.s7.passed, true); assert.equal(p.s8, undefined);   // A1 and A2 done, B1 starts
+  assert.equal(levelUpAfter(st, rm, 's8'), null);                    // not the last B1 step
+  assert.equal(levelUpAfter(st, rm, 's11'), 'B2');                   // last B1 step moves up
+  assert.equal(st.s.profile.langLevels.es, 'B2');
+  assert.equal(levelUpAfter(st, rm, 's15'), 'C1'); assert.equal(levelUpAfter(st, rm, 's19'), null);   // C1 is the top
+});

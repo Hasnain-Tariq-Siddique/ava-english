@@ -19,8 +19,8 @@ test('words in every script: Latin, Arabic, Cyrillic; Chinese and Japanese per c
   assert.equal(verifyMistake({ original: 'ich habe gegeht', correct: 'ich bin gegangen', category: 'verb_form' }, 'Gestern ich habe gegeht'), null);
 });
 
-test('twelve languages, each with speech and voice codes; levels per language', () => {
-  assert.equal(Object.keys(LANGS).length, 12);
+test('thirteen languages, each with speech and voice codes; levels per language', () => {
+  assert.equal(Object.keys(LANGS).length, 13); assert.equal(LANGS.cs.tag, 'cs-CZ');
   for (const [k, l] of Object.entries(LANGS)) { assert.equal(k.length, 2); assert.match(l.tag, /^[a-z]{2}-[A-Z]{2}$/); }
   const s = { profile: { lang: 'xx', startLevel: 'B2' } };
   assert.equal(langOf(s), 'en');

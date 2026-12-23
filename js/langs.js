@@ -14,6 +14,7 @@ export const LANGS = {
   pt: { name: 'Portuguese', native: 'Português', tag: 'pt-BR', short: 'PT' },
   ru: { name: 'Russian', native: 'Русский', tag: 'ru-RU', short: 'RU' },
   tr: { name: 'Turkish', native: 'Türkçe', tag: 'tr-TR', short: 'TR' },
+  cs: { name: 'Czech', native: 'Čeština', tag: 'cs-CZ', short: 'CS' },
 };
 
 export function langOf(s) { const c = s?.profile?.lang; return LANGS[c] ? c : 'en'; }

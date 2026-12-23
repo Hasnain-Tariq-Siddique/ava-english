@@ -85,7 +85,7 @@ const E = {
   '🎙': 'mic', '▶': 'play', '🔊': 'volume', '♾': 'infinity', '🔁': 'repeat', '🔄': 'repeat', '🎭': 'users', '🎓': 'cap', '🗣': 'message',
   '💬': 'message', '🎯': 'target', '🎧': 'headphones', '🚀': 'rocket', '📅': 'calendar', '🗓': 'calendar', '🔥': 'flame', '🧑‍💼': 'briefcase',
   '🎉': 'star', '🌟': 'star', '💡': 'bulb', '⚡': 'zap', '📘': 'book', '📍': 'pin', '💼': 'briefcase', '🇵🇰': 'languages', '🇬🇧': 'languages',
-  '🌐': 'languages', '⏱': 'clock', '✅': 'checkCircle', '🔤': 'type', '📊': 'chart', '📝': 'pen', '✍️': 'pen', '🤝': 'users', '🩺': 'heart',
+  '🌐': 'languages', '🌍': 'globe', '👤': 'user', '⏱': 'clock', '✅': 'checkCircle', '🔤': 'type', '📊': 'chart', '📝': 'pen', '✍️': 'pen', '🤝': 'users', '🩺': 'heart',
   '📞': 'phone', '☎️': 'phone', '🧩': 'puzzle', '⬆': 'arrowUp', '⬇': 'download', '♻': 'refresh', '🔑': 'key', '⏸': 'pause', '🐢': 'leaf',
   '🗺': 'map', '🧭': 'compass', '📱': 'smartphone', '🏆': 'trophy', '😟': 'alert', '🐞': 'alert', '🍽': 'utensils', '🏫': 'building', '🏢': 'building',
   '💰': 'wallet', '🎤': 'mic', '✈️': 'plane', '🏦': 'bank', '⚖️': 'scale', '🔒': 'lock', '⌨': 'keyboard', '☀️': 'sun', '🌙': 'moon',
