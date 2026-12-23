@@ -568,7 +568,7 @@ async function f432(ctx) {
     const t0 = performance.now();
     const tick = setInterval(() => { if (!$('t')) return clearInterval(tick); const left = Math.max(0, secs - (performance.now() - t0) / 1000); $('t').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`; if (left <= 0) { clearInterval(tick); ctx.finishListening?.(); } }, 250);
     const r = await ctx.listenOnce({ status: $('s'), maxS: secs + 5, pauseMs: 4000 });
-    clearInterval(tick); $('done').hidden = true;
+    clearInterval(tick); if ($('done')) $('done').hidden = true;   // the learner may have left the screen
     if (!r || !$('q')) return;
     res.push(fluency(r.words || []));
   }
@@ -614,7 +614,7 @@ export async function benchmark(ctx) {
     if (!$('q')) return;
     $('done').hidden = false; $('done').onclick = () => ctx.finishListening?.();
     const r = await ctx.listenOnce({ status: $('s'), maxS: 100, pauseMs: 3500 });
-    $('done').hidden = true;
+    if ($('done')) $('done').hidden = true;
     if (!r || !$('q')) return;
     if (!(r.text || '').trim()) { $('r').textContent = 'I did not hear an answer, so nothing was saved. Try again later.'; await sleep(1500); continue; }
     const f = fluency(r.words || []);
