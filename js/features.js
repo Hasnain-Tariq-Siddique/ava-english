@@ -1,6 +1,7 @@
 // Features added after comparing with leading speaking apps: hints, meaning help, translation, custom role-plays,
 // tutor memory, session reports + history, XP / levels / badges, pronunciation drill, native file save.
 import { escapeHtml as esc, fluency, normWords, safeTag } from './check.js';
+import { celebrate } from './celebrate.js';
 import { today } from './store.js';
 import { plugin } from './native.js';
 
@@ -101,7 +102,7 @@ export function checkBadges(ctx) {
   const s = ctx.store.s; s.badges ||= {};
   const fresh = BADGES.filter(b => !s.badges[b.id] && b.test(s, ctx.store));
   for (const b of fresh) s.badges[b.id] = today();
-  if (fresh.length) { ctx.store.save(); ctx.toast(`${fresh[0].icon} Badge earned: ${fresh[0].title}`, 3500); }
+  if (fresh.length) { ctx.store.save(); ctx.toast(`${fresh[0].icon} Badge earned: ${fresh[0].title}`, 3500); celebrate(); }
 }
 
 export function levelOf(xp) {

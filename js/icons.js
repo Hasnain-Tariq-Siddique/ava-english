@@ -114,7 +114,8 @@ export function iconize(root) {
     if (el.querySelector('svg')) return;
     const t = el.textContent.trim(), m = t.match(HAS);
     if (!m || t.replace(EMOJI, '').trim()) return;   // a letter, number or ✓ stays as text
-    el.innerHTML = svg(iconFor(m[0]) || iconFor(m[0].replace(/️/g, '')) || 'dot');
+    const name = iconFor(m[0]) || iconFor(m[0].replace(/️/g, '')) || 'dot';
+    el.innerHTML = svg(name); el.dataset.ic = name;   // the name picks the colour of the chip
   });
   // arrows and ticks become real icons
   root.querySelectorAll('.chev, .tickc, .back').forEach(el => {

@@ -56,6 +56,8 @@ export function niceTitle(t) {
   x = x.replace(/\s*\b(6 Minute English|BBC Learning English|English Class with Sian)$/i, '');
   x = x.replace(/\s*:\s*$/, '').replace(/!+$/, '').trim();
   if (x.length > 8 && x === x.toUpperCase()) x = x.charAt(0) + x.slice(1).toLowerCase();
+  // a shouted word inside a normal title: FOOD becomes Food (short ones like BBC or IELTS stay)
+  else x = x.replace(/\b[A-Z]{4,}\b/g, w => (/^(IELTS|TOEFL|NASA|UNESCO)$/.test(w) ? w : w[0] + w.slice(1).toLowerCase()));
   return x || String(t || '');
 }
 

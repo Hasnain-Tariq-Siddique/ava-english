@@ -1,4 +1,5 @@
 import { escapeHtml as esc, drillTarget, fixWords, fluency, normWords, repeatMatches, safeTag, stripFillers } from './check.js';
+import { celebrate } from './celebrate.js';
 import { makeClient } from './groq.js';
 import { Mic } from './mic.js';
 import { Store, addDays, today } from './store.js';
@@ -139,6 +140,8 @@ function go(tab) {
   [...$tabs.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   ({ home, talk: () => more.talkStart(ctx), practice: () => more.hub(ctx), progress, settings }[tab] || home)();
   window.scrollTo(0, 0);
+  $view.classList.remove('enter'); void $view.offsetWidth; $view.classList.add('enter');   // cards rise in, one after another
+  clearTimeout(go.t); go.t = setTimeout(() => $view.classList.remove('enter'), 700);
 }
 
 // One spoken answer → transcript. Shared by lessons, drills, placement, IELTS.
@@ -359,7 +362,7 @@ function home() {
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((p.name || 'A').trim()[0].toUpperCase())}</div>
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
-      <span class="badgechip" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
+      <span class="badgechip${store.streak() ? ' hot' : ''}" aria-label="Streak ${store.streak()} days">${svg('flame', 18)}<b>${store.streak()}</b></span></header>
     ${banners}
     ${sc && path.currentPath(store.s)?.id === 'daily' ? program.planDoneCard(ctx) : ''}
     ${en ? path.homeCard(ctx) : hero}${others}${quick}
@@ -436,12 +439,13 @@ function dashStats() {
   const fixedTotal = store.s.mistakes.filter(m => m.fixed).length;
   const ago = at => { const m = Math.round((Date.now() - new Date(at)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  return `<div class="kpis">
-      <div><span class="kv">${Math.floor(mins)}</span><span class="kl">of ${p.goalMin} min</span></div>
+  const gp = Math.min(100, Math.round((mins / p.goalMin) * 100));
+  return `<div class="dashtop"><div class="gring" style="--p:${gp}" role="img" aria-label="${Math.floor(mins)} of ${p.goalMin} minutes today"><div><b>${Math.floor(mins)}</b><span>of ${p.goalMin} min</span></div></div>
+    <div class="grow"><b class="dashh">${gp >= 100 ? 'Daily goal reached' : mins >= 1 ? 'Keep going' : 'Today’s speaking goal'}</b><span class="muted small">${gp >= 100 ? 'Great work. Every extra minute helps.' : `${Math.max(0, Math.ceil(p.goalMin - mins))} minutes left to reach your goal`}</span></div></div>
+    <div class="kpis">
       <div><span class="kv">${d.answers}</span><span class="kl">${d.answers === 1 ? "answer" : "answers"}</span></div>
       <div><span class="kv">${acc == null ? '0' : acc + '<small>%</small>'}</span><span class="kl">correct</span></div>
       <div><span class="kv">${store.streak()}</span><span class="kl">day streak</span></div></div>
-    <div class="goalline"><div style="width:${Math.min(100, (mins / p.goalMin) * 100)}%"></div></div>
     <div class="row" style="margin-top:16px"><b class="grow">This week</b><span class="muted small">${weekMin.toFixed(0)} min and ${Math.round((store.s.xp || 0))} XP</span></div>
     <div class="wk">${wk.map((m, i) => `<div class="wkc${days[i] === t ? ' now' : ''}"><div class="wkb"><div style="height:${Math.max(4, (m / max) * 100)}%" class="${m ? '' : 'z'}"></div></div><span>${W[new Date(days[i] + 'T12:00:00').getDay()][0]}</span></div>`).join('')}</div>
     ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))}<br>${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed in total</p>` : '<p class="muted small" style="margin:12px 0 0">Your numbers appear here after your first talk.</p>'}`;
@@ -671,7 +675,9 @@ async function talk(opts = {}) {
       m.textContent = `${Math.round(f.wpm)} words a minute, ${(speechMs / 1000).toFixed(0)} seconds`; me.appendChild(m);
       session.wpmSum += f.wpm; session.wpmN++;
     }
+    const before = store.day().speakS / 60;
     const turn = store.addTurn({ text, reply: '', speakS: speechMs / 1000, wpm: f?.wpm });
+    if (before < store.s.profile.goalMin && store.day().speakS / 60 >= store.s.profile.goalMin) { celebrate(); toast('Daily goal reached. Great work!', 3000); }
     session.speakS += speechMs / 1000; session.answers++;
     feat.addXp(ctx, 2 + speechMs / 10000, 'answer');
     const q = lastQuestion();

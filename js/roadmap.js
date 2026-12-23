@@ -4,6 +4,7 @@
 //   3 Check     one spoken answer, scored; below the pass mark Ava teaches what was missing and the step stays open
 // The next step opens only when the check is passed, so nobody moves on without the knowledge they need.
 import { escapeHtml as esc, safeTag } from './check.js';
+import { celebrate } from './celebrate.js';
 import { track, trackScenario } from './comms.js';
 import { LANGS, langOf } from './langs.js';
 import { GOALS, EXPS } from './career.js';
@@ -425,6 +426,7 @@ async function checkView(ctx, rm, i, backTo) {
       mark(st, { id: rm.id, stage: s.id }, { score: r.score, passed: r.passed || !!stageState(st, rm, i).passed });
       if (!$('res')) return;
       $('status').textContent = '';
+      if (r.passed) celebrate();
       $('res').innerHTML = `<div class="card ${r.passed ? 'passcard' : 'failcard'}"><div class="row"><b class="grow">${r.passed ? 'Passed. The next step is open' : 'Not yet. Learn this and try again'}</b><span class="pill">${r.score}</span></div>
         <p class="muted small">You said: ${esc(text)}</p>
         ${r.good ? `<div class="lbl2">Good</div><p>${esc(r.good)}</p>` : ''}

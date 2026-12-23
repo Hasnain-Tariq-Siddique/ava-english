@@ -176,8 +176,9 @@ export function homeCard(ctx) {
   let d, R;
   if (S.rm) { R = buildRmSchedule(st, S.rm); d = R.days.find(x => x.next); }
   else { R = buildSchedule({ ...ctx.DATA, drills: ctx.more?.DRILLS }, st.s); d = R.days.find(x => x.next); }
+  const pct = Math.round((R.done / R.total) * 100);
   return `<section class="card hero2card" id="todaycard"><div class="row"><div class="eyebrow grow">Today</div><button class="linkbtn" id="pathchange">Change goal</button></div>
-    <h2 class="h2">${esc(title)}</h2>
+    <div class="row thead"><h2 class="h2 grow">${esc(title)}</h2><div class="pring" style="--p:${pct}" aria-label="${pct} percent of the plan done"><b>${pct}%</b></div></div>
     <p class="muted small" style="margin:2px 0 8px">${d ? `Day ${d.i} of ${R.total}` : 'Every day done'}${R.done ? `. ${R.done} ${R.done === 1 ? 'day' : 'days'} done` : ''}${R.missed ? `. ${R.missed} missed` : ''}</p>
     <div class="schbar"><i style="width:${Math.round((R.done / R.total) * 100)}%"></i></div>
     ${d ? `<div class="schnext"><b>${esc(d.topic)}</b><span class="schitems">${d.items.map((x, k) => `<span class="${d.itemDone?.[k] ? 'idone' : ''}">${esc(x)}</span>`).join('')}</span></div>
