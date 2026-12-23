@@ -131,6 +131,12 @@ async function ensureMic() {
   return mic;
 }
 
+// the free AI services a learner can connect; the key itself tells the app which one it is
+const PROV = {
+  groq: { name: 'Groq', tag: 'Recommended. Fastest voice', url: 'https://console.groq.com/keys', make: 'Create API Key', ph: 'gsk_...', re: /^gsk_/ },
+  gemini: { name: 'Google Gemini', tag: 'Second free option', url: 'https://aistudio.google.com/apikey', make: 'Create API key', ph: 'AIza...', re: /^AIza/ } };
+const provOf = k => (PROV.gemini.re.test(k || '') ? 'gemini' : 'groq');
+
 function go(tab) {
   currentTab = tab;
   cleanup?.(); cleanup = null;
@@ -254,9 +260,6 @@ function onboarding(step = 0) {
     $view.querySelectorAll('#pc [data-v]').forEach(b => (b.onclick = () => { pace = b.dataset.v; $view.querySelectorAll('#pc [data-v]').forEach(x => x.classList.toggle('sel', x === b)); }));
     $('n').onclick = () => { p.obDays = days; program.setPace(ctx, pace); store.save(); onboarding(MOCK || S().apiKey ? 6 : 5); };
   } else if (step === 5) {
-    const PROV = {
-      groq: { name: 'Groq', tag: 'Recommended. Fastest voice', url: 'https://console.groq.com/keys', make: 'Create API Key', ph: 'gsk_...' },
-      gemini: { name: 'Google Gemini', tag: 'Second free option', url: 'https://aistudio.google.com/apikey', make: 'Create API key', ph: 'AIza...' } };
     const pv = PROV[p.obProv] ? p.obProv : 'groq', P = PROV[pv];
     $view.innerHTML = `${dots(5)}${backBtn()}<p class="eyebrow">One-time setup</p><h1>Connect the smart coach</h1>
       <p class="lead">Ava's smart replies run on a free AI service. Choose one, make a free key once. About 2 minutes, no card needed.</p>
@@ -1057,6 +1060,7 @@ function progress() {
 // ---------------------------------------------------------------- settings
 function settings() {
   syncVoiceLang();
+  const inUse = provOf(S().apiKey), pick = PROV[S().keyProv] ? S().keyProv : inUse;
   const s = S(), pr = store.s.profile, vs = voice.voices(), code = langs.langOf(store.s), Lg = langs.LANGS[code];
   const row = (id, icon, title, sub) => `<button class="li" id="${id}"><span class="ic">${icon}</span><span class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></span><span class="chev">›</span></button>`;
   const P = program, lv = P.LEVELS[pr.startLevel] || P.LEVELS.B1, gl = P.GOALS[pr.goal] || P.GOALS.daily, pc = P.PACES[pr.pace] || P.PACES.standard;
@@ -1096,11 +1100,14 @@ function settings() {
     <div class="card form"><label class="switch" style="margin-top:0"><span class="grow">App lock with PIN<small>${s.lock?.hash ? 'Ava asks for your PIN when it opens' : 'Anyone with your phone can open Ava'}</small></span><input type="checkbox" id="lockon" ${s.lock?.hash ? 'checked' : ''}><i></i></label>
       ${s.lock?.hash ? `${isNative ? `<label class="switch"><span class="grow">Private screen<small>No screenshots and hidden in recent apps</small></span><input type="checkbox" id="privon" ${s.lock.private !== false ? 'checked' : ''}><i></i></label>` : ''}<div id="bioslot"></div><div class="btnrow"><button class="btn" id="chpin">Change PIN</button><button class="btn" id="locknow">Lock now</button></div>` : ''}
       <p class="muted small" style="margin-bottom:0">${s.keySealed ? 'Your key is encrypted on this phone.' : 'Add your key below. It is encrypted on this phone.'} Nothing you say or write is stored anywhere except this phone and the AI service you chose.</p></div>
-    <div class="sect">Smart coach key</div>
-    <div class="card form"><div class="row"><b class="grow">${/^AIza/.test(s.apiKey || '') ? 'Google Gemini' : 'Groq'} connection</b>${s.models?.chat ? '<span class="pill okp">Connected</span>' : '<span class="pill badp">Not checked</span>'}</div>
-      <label for="key">API key</label><input id="key" class="keybox" value="${s.apiKey ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="gsk_... or AIza..." autocomplete="off" autocapitalize="off" spellcheck="false">
-      <p class="muted small" style="margin:6px 0 0">Works with a free Groq key or a free Google Gemini key. If one stops working, paste a key from the other one. <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Groq key</a>. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google key</a>.</p>
-      <div class="btnrow"><button class="btn primary" id="savekey">Save key</button><button class="btn" id="recheck">Check again</button></div>
+    <div class="sect">AI service</div>
+    <div class="card form"><div class="row"><b class="grow">${s.apiKey ? `Using ${PROV[inUse].name}` : 'No service connected'}</b>${s.apiKey ? (s.models?.chat ? '<span class="pill okp">Connected</span>' : '<span class="pill badp">Not checked</span>') : ''}</div>
+      <p class="muted small" style="margin:4px 0 10px">Two free services work with Ava. If one stops working or reaches its limit, switch to the other one here.</p>
+      <div class="provs">${Object.entries(PROV).map(([k, v]) => `<button class="prov${k === pick ? ' on' : ''}" data-kp="${k}"><b>${v.name}</b><span>${s.apiKey && k === inUse ? 'In use now' : v.tag}</span></button>`).join('')}</div>
+      ${pick !== inUse || !s.apiKey ? `<ol class="steps small"><li>Tap <b>Get a free ${PROV[pick].name} key</b> and sign in with Google.</li><li>Tap <b>${PROV[pick].make}</b>, then copy the key.</li><li>Come back, tap <b>Paste</b> and then <b>Save key</b>.</li></ol>
+      <a class="btn soft" href="${PROV[pick].url}" target="_blank" rel="noopener noreferrer">🔑 Get a free ${PROV[pick].name} key</a>` : ''}
+      <label for="key">${pick === inUse && s.apiKey ? 'Your key' : `Your ${PROV[pick].name} key`}</label><div class="row"><input id="key" class="keybox grow" value="${s.apiKey && pick === inUse ? s.apiKey.slice(0, 7) + '…' + s.apiKey.slice(-4) : ''}" placeholder="${PROV[pick].ph}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn small" id="kpaste">Paste</button></div>
+      <div class="btnrow"><button class="btn primary" id="savekey">Save key</button>${s.apiKey ? '<button class="btn" id="recheck">Check again</button>' : ''}</div>
       <details class="small" style="margin-top:12px"><summary class="muted">Technical details</summary><p class="muted">Talking ${esc(s.models?.chat || 'not set')}<br>Checking ${esc(s.models?.check || 'not set')}<br>Listening ${esc(s.models?.stt || 'not set')}</p></details></div>
     ${isNative ? `<div class="sect">App updates</div><div class="card form"><p class="small" id="verinfo" style="margin-top:0">Checking…</p>
       <button class="btn" id="chkupd">Check for updates</button><div id="updslot"></div>
@@ -1192,10 +1199,12 @@ function settings() {
     const k = $('key').value.trim();
     if (!secure.looksLikeKey(k)) return toast('Paste the full key. A Groq key starts with gsk_ and a Google key with AIza', 4000);
     $('savekey').disabled = true;
-    try { s.models = {}; await newClient(k).testKey(); await secure.saveKey(store, k); _api = null; toast('Key saved and locked on this phone'); settings(); }
+    try { s.models = {}; await newClient(k).testKey(); await secure.saveKey(store, k); _api = null; s.keyProv = provOf(k); store.save(); toast(`${PROV[provOf(k)].name} connected and locked on this phone`); settings(); }
     catch (e) { toast(e.message, 5000); $('savekey').disabled = false; }
   };
-  $('recheck').onclick = async () => {
+  $view.querySelectorAll('[data-kp]').forEach(b => (b.onclick = () => { s.keyProv = b.dataset.kp; store.save(); const y = scrollY; settings(); scrollTo(0, y); }));
+  $('kpaste').onclick = async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (t) $('key').value = t; else toast('Copy the key first', 2500); } catch { toast('Long press in the box and choose Paste', 3000); } };
+  if ($('recheck')) $('recheck').onclick = async () => {
     $('recheck').disabled = true; $('recheck').textContent = 'Checking…';
     try { _api = null; s.models = {}; await api().testKey(); toast('Connected ✓'); settings(); }
     catch (e) { fail(e); $('recheck').disabled = false; $('recheck').textContent = 'Re-check'; }

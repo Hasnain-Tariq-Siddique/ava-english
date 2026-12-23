@@ -11,7 +11,7 @@ export class ApiError extends Error {
 
 function friendly(status, body) {
   if (status === 401) return 'Your API key was not accepted. Open Settings and paste the key again.';
-  if (status === 429) return 'Free limit reached for a moment. Wait a minute and try again.';
+  if (status === 429) return 'Free limit reached for now. Wait a minute, or switch to the other free AI service in Me.';
   if (status === 413) return 'That recording was too long. Try a shorter answer.';
   if (status >= 500) return 'The AI service is busy. Trying again usually works.';
   try { return JSON.parse(body).error.message; } catch { return `Request failed (${status}).`; }
