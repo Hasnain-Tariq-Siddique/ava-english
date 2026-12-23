@@ -197,7 +197,7 @@ function onboarding(step = 0) {
   const bindBack = to => { const b = $('obk'); if (b) b.onclick = () => onboarding(to); };
   window.scrollTo(0, 0);
   if (step === 0) {
-    $view.innerHTML = `<div class="welcome"><div class="wlogo">${svg('message', 40)}</div>
+    $view.innerHTML = `<div class="welcome"><img class="wlogo" src="icons/icon.svg" alt="" width="76" height="76">
       <p class="wbrand">Ava English</p><h1>Speak English with confidence</h1>
       <p class="lead">Your personal speaking coach. You talk, Ava listens, answers in voice and helps you fix each mistake.</p></div>
       <div class="wfeat">${[['mic', 'Speak from day one', 'Real talks, not only reading'], ['check', 'Fix mistakes as you go', 'Short clear corrections'], ['map', 'A plan for your goal', 'Job, interview or daily life']].map(([i, t, d]) => `<div class="wf"><span class="wfi">${svg(i, 20)}</span><span><b>${t}</b><span>${d}</span></span></div>`).join('')}</div>
@@ -668,7 +668,7 @@ async function talk(opts = {}) {
     const f = words?.length ? fluency(words) : null;
     if (f && f.words) {
       const m = document.createElement('div'); m.className = 'meta'; m.style.color = '#fff9';
-      m.textContent = `${Math.round(f.wpm)} words/min · ${(speechMs / 1000).toFixed(0)}s`; me.appendChild(m);
+      m.textContent = `${Math.round(f.wpm)} words a minute, ${(speechMs / 1000).toFixed(0)} seconds`; me.appendChild(m);
       session.wpmSum += f.wpm; session.wpmN++;
     }
     const turn = store.addTurn({ text, reply: '', speakS: speechMs / 1000, wpm: f?.wpm });
@@ -889,15 +889,15 @@ function practice(fromSession = false) {
     const target = stripFillers(m.corrected || m.correct);
     const req = fixWords(m.original, m.correct);
     $view.innerHTML = `<p class="muted">Correction ${i + 1} of ${items.length} · <span class="pill">${esc(rule.title)}</span></p>
-      <div class="card"><div class="lbl2">1 · You said</div><div class="big">${esc(stripFillers(m.source || m.original))}</div>
-      <div class="lbl2">2 · Correct</div><div><span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span></div>
-      <div class="lbl2">3 · Say it like this</div><div class="big">${esc(target)}</div>
-      <div class="lbl2">4 · Why</div><div>${esc(rule.rule)}</div>${m.explanation ? `<div class="muted small">${esc(m.explanation)}</div>` : ''}
+      <div class="card"><div class="lbl2">1. You said</div><div class="big">${esc(stripFillers(m.source || m.original))}</div>
+      <div class="lbl2">2. Correct</div><div><span class="strike">${esc(m.original)}</span>&nbsp; <span class="good">${esc(m.correct)}</span></div>
+      <div class="lbl2">3. Say it like this</div><div class="big">${esc(target)}</div>
+      <div class="lbl2">4. Why</div><div>${esc(rule.rule)}</div>${m.explanation ? `<div class="muted small">${esc(m.explanation)}</div>` : ''}
 
       <button class="btn small" id="listen" style="margin-top:10px">🔊 Listen</button></div>
-      <div class="card"><div class="lbl2">5 · Repeat the sentence above</div><div class="state" id="rs">Tap and speak</div><div id="rr" class="small"></div>
+      <div class="card"><div class="lbl2">5. Repeat the sentence above</div><div class="state" id="rs">Tap and speak</div><div id="rr" class="small"></div>
         <button class="btn primary" id="rep">🎙 Say it</button><button class="btn ghost" id="rskip">Skip</button></div>
-      <div class="card" id="pc" style="opacity:.5"><div class="lbl2">6 · Practise: make a NEW sentence with the same rule</div>
+      <div class="card" id="pc" style="opacity:.5"><div class="lbl2">6. Practise: make a new sentence with the same rule</div>
         <div class="muted small">Example: ${esc(rule.example || m.correct)}</div><div class="state" id="ps"></div><div id="pr" class="small"></div>
         <button class="btn primary" id="prac" disabled>🎙 Say my sentence</button>
         <div class="typebar"><input id="pt" placeholder="…or type it" disabled><button class="btn small" id="pts" disabled>Check</button></div>
@@ -996,7 +996,7 @@ async function quickFire() {
     const under = lats.filter(x => x < 3).length;
     store.addDrill('quick_fire', under, { rows: rows.map(r => ({ lat: r.lat, wpm: r.wpm })) });
     cleanup?.(); cleanup = null;
-    $view.innerHTML = `<h1>Quick fire results</h1><div class="grid2"><div class="card"><div class="muted small">Started in 3 s</div><div class="stat">${under} of ${rows.length}</div></div>
+    $view.innerHTML = `<h1>Quick fire results</h1><div class="grid2"><div class="card"><div class="muted small">Started within 3 seconds</div><div class="stat">${under} of ${rows.length}</div></div>
       <div class="card"><div class="muted small">Average start</div><div class="stat">${lats.length ? (lats.reduce((a, b) => a + b, 0) / lats.length).toFixed(1) + 's' : '—'}</div></div></div>
       <div class="card">${rows.map(r => `<p class="small"><b>${esc(r.q)}</b><br>${esc(r.text || '—')} <span class="muted">· ${r.lat != null ? r.lat.toFixed(1) + 's' : '—'}</span></p>`).join('')}</div>
       <button class="btn primary" id="p">Practise mistakes from this round</button><button class="btn" id="h">Home</button>`;
@@ -1207,7 +1207,7 @@ function settings() {
   $('exp').onclick = async () => {
     const name = `ava-progress-${today()}.json`;
     if (isNative) {
-      try { await feat.saveNativeFile(name, store.exportJson()); toast(`Saved to Documents/${name}`, 4000); }
+      try { await feat.saveNativeFile(name, store.exportJson()); toast(`Saved in your Documents folder as ${name}`, 4000); }
       catch (e) { toast('Could not save: ' + e.message, 4000); }
       return;
     }

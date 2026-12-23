@@ -71,7 +71,7 @@ export async function hashPin(pin, salt, iter = PIN_ITER) {
 }
 export async function makeLock(pin) {
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-  return { salt, iter: PIN_ITER, hash: await hashPin(pin, salt), fails: 0, until: 0, private: true };
+  return { salt, iter: PIN_ITER, hash: await hashPin(pin, salt), len: pin.length, fails: 0, until: 0, private: true };
 }
 export const validPin = p => /^\d{4,8}$/.test(p) && !/^(\d)\1+$/.test(p) && !['1234', '12345', '123456', '1234567', '12345678', '0123', '4321', '2580'].includes(p);
 // wait after wrong PINs: none for the first 4, then 30 s, 1 min, 2 min... up to 30 min
@@ -92,19 +92,26 @@ export async function bioUnlock(title = 'Unlock Ava') { try { return (await nati
 export async function setPrivate(on) { try { await native()?.setPrivate({ on: !!on }); } catch {} }
 
 // ---------------------------------------------------------------- lock screen
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const AWAY_MS = 60e3;
 let shown = false, hiddenAt = 0;
-function pinPad(title, sub) {
-  return `<div class="lockbox"><div class="lockic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-    <h1 id="lt">${title}</h1><p class="muted" id="ls">${sub}</p><div class="dots" id="dots"></div>
-    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button data-x="ok" class="padok">OK</button><button data-n="0">0</button><button data-x="del" aria-label="Delete">Del</button></div></div>`;
+const LOCK_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const DEL_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m16 9-5 6M11 9l5 6"/></svg>';
+const BIO_SVG = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3a8 8 0 0 1-1.5 4.7M8.5 13.5v.5a4 4 0 0 1-.8 2.4M15.5 13v1.5c0 1.5-.3 3-.9 4.3M6 9.5A6.5 6.5 0 0 1 18 11v2.5M4.5 15.5c.3-.8.5-1.6.5-2.5v-1a7 7 0 0 1 1.5-4.3M9 4.6A7 7 0 0 1 19 11"/></svg>';
+// hero: a welcome block shown above the pad instead of the plain lock icon
+// left: what fills the bottom left key: 'ok' (a button), 'bio' (fingerprint) or '' (empty)
+function pinPad(title, sub, hero, left) {
+  const leftKey = left === 'ok' ? '<button data-x="ok" class="padok">OK</button>' : left === 'bio' ? `<button data-x="bio" class="padbio" aria-label="Use fingerprint">${BIO_SVG}</button>` : '<span></span>';
+  return `${hero || ''}<div class="lockbox">${hero ? '' : `<div class="lockic">${LOCK_SVG}</div>`}
+    <h1 id="lt">${title}</h1><p class="muted" id="ls" aria-live="polite">${sub}</p><div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}${leftKey}<button data-n="0">0</button><button data-x="del" aria-label="Delete">${DEL_SVG}</button></div></div>`;
 }
 // asks for a PIN on a full screen pad; onPin returns true to close, or a message to show
-export function pinScreen({ title, sub, onPin, extra = '', onExtra, closable }) {
-  const el = document.createElement('div'); el.className = 'lockscr'; el.innerHTML = pinPad(title, sub) + extra + (closable ? '<button class="btn ghost" id="lcancel">Cancel</button>' : '');
+export function pinScreen({ title, sub, onPin, extra = '', onExtra, closable, hero, len, onBio }) {
+  const el = document.createElement('div'); el.className = 'lockscr' + (hero ? ' welcome2' : ''); el.innerHTML = pinPad(title, sub, hero, len ? (onBio ? 'bio' : '') : 'ok') + extra + (closable ? '<button class="btn ghost" id="lcancel">Cancel</button>' : '');
   document.body.appendChild(el);
   let pin = '', busy = false;
-  const dots = () => (el.querySelector('#dots').innerHTML = Array.from({ length: Math.max(4, pin.length) }, (_, i) => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join(''));
+  const dots = () => (el.querySelector('#dots').innerHTML = Array.from({ length: len || Math.max(4, pin.length) }, (_, i) => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join(''));
   const msg = t => (el.querySelector('#ls').textContent = t);
   const submit = async () => {
     if (busy || pin.length < 4) return;
@@ -113,9 +120,11 @@ export function pinScreen({ title, sub, onPin, extra = '', onExtra, closable }) 
     if (r === true) { el.remove(); return; }
     msg(r || 'Try again'); el.querySelector('.lockbox').classList.add('shake'); setTimeout(() => el.querySelector('.lockbox')?.classList.remove('shake'), 400);
   };
-  el.querySelectorAll('[data-n]').forEach(b => (b.onclick = () => { if (pin.length < 8) { pin += b.dataset.n; dots(); } }));
-  el.querySelector('[data-x="del"]').onclick = () => { pin = pin.slice(0, -1); dots(); };
-  el.querySelector('[data-x="ok"]').onclick = submit;
+  // with a known PIN length the screen opens by itself on the last digit, like a phone lock
+  el.querySelectorAll('[data-n]').forEach(b => (b.onclick = () => { if (busy) return; if (pin.length < (len || 8)) { pin += b.dataset.n; dots(); navigator.vibrate?.(8); if (len && pin.length === len) setTimeout(submit, 120); } }));
+  el.querySelector('[data-x="del"]').onclick = () => { if (!busy) { pin = pin.slice(0, -1); dots(); } };
+  el.querySelector('[data-x="ok"]')?.addEventListener('click', submit);
+  el.querySelector('[data-x="bio"]')?.addEventListener('click', () => onBio(el));
   if (closable) el.querySelector('#lcancel').onclick = () => { el.remove(); closable(); };
   onExtra?.(el);
   dots();
@@ -129,15 +138,22 @@ export function lockNow(store) {
   return new Promise(done => {
     const finish = el => { L.fails = 0; L.until = 0; store.save(); el.remove(); shown = false; done(); };
     const bio = async el => { if (await bioUnlock()) finish(el); };
-    pinScreen({ title: 'Ava is locked', sub: L.bio ? 'Use your fingerprint or enter your PIN' : 'Enter your PIN',
-      extra: `${L.bio ? '<button class="btn primary" id="usebio">Use fingerprint</button>' : ''}<button class="btn ghost" id="forgot">Forgot PIN</button>`,
+    const name = (store.s.profile?.name || '').trim(), hr = new Date().getHours();
+    const hi = hr < 5 ? 'Welcome back' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+    const streak = store.streak?.() || 0;
+    const hero = `<div class="lockhero"><img class="lockapp" src="icons/icon.svg" alt="" width="76" height="76"><p class="lockbrand">Ava English</p>
+      <h2 class="lockhi">${hi}${name ? `, ${esc(name)}` : ''}</h2><p class="locksub">${streak > 1 ? `${streak} day streak. Keep it going today.` : 'Ready for today’s English practice?'}</p></div>`;
+    const bioKey = L.bio && L.len;
+    pinScreen({ title: 'Enter your PIN', sub: L.bio ? 'Or use your fingerprint' : 'Your progress stays private on this phone', hero, len: L.len, onBio: bioKey ? bio : null,
+      extra: `${L.bio && !bioKey ? '<button class="btn primary" id="usebio">Use fingerprint</button>' : ''}<button class="linkbtn lockforgot" id="forgot">Forgot PIN</button>`,
       onExtra: el => {
         el.querySelector('#forgot').onclick = () => forgot(store);
-        if (L.bio) { el.querySelector('#usebio').onclick = () => bio(el); setTimeout(() => bio(el), 300); }   // the fingerprint prompt opens by itself
+        el.querySelector('#usebio')?.addEventListener('click', () => bio(el));
+        if (L.bio) setTimeout(() => bio(el), 300);   // the fingerprint prompt opens by itself
       },
       onPin: async pin => {
         const r = await checkPin(L, pin); store.save();
-        if (r.ok) { shown = false; done(); return true; }
+        if (r.ok) { if (!L.len) { L.len = pin.length; store.save(); } shown = false; done(); return true; }   // older locks learn the length for next time
         if (r.wait) return `Wrong PIN. Wait ${fmt(r.wait)} and try again.`;
         return `Wrong PIN. ${r.left} tries before a wait.`;
       } });

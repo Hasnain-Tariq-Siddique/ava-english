@@ -404,6 +404,7 @@ test('security: PIN hash, wrong PIN waits, easy PINs refused, key never saved in
   assert.ok(sec.validPin('4826') && !sec.validPin('1234') && !sec.validPin('1111') && !sec.validPin('12a4') && !sec.validPin('123'));
   const L = await sec.makeLock('4826');
   assert.ok(!JSON.stringify(L).includes('4826') && L.salt && L.hash.length > 20);
+  assert.equal(L.len, 4);                                              // the lock screen opens on the last digit
   assert.ok((await sec.checkPin(L, '4826')).ok);
   for (let i = 0; i < 4; i++) assert.ok(!(await sec.checkPin(L, '0000', 1000)).wait);
   const r = await sec.checkPin(L, '0000', 1000);

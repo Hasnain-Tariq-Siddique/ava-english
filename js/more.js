@@ -458,7 +458,7 @@ export function lesson(ctx, t) {
       $('gr' + i).innerHTML = good ? '<span class="good">✓</span>' : `<span class="bad">✗</span> <span class="small">${esc(e.key)}</span>`;
     });
     gapScore = Math.round((ok / gaps.length) * 100);
-    $('gsum').innerHTML = `<p><b>${ok}/${gaps.length}</b> correct (${gapScore}%).</p>`;
+    $('gsum').innerHTML = `<p><b>${ok} of ${gaps.length}</b> correct (${gapScore}%).</p>`;
   };
   ctx.setCleanup(() => ctx.stopListening?.());
   ctx.view.querySelectorAll('[data-s]').forEach(b => (b.onclick = async () => {
@@ -549,7 +549,7 @@ async function chunksDrill(ctx) {
     if (!$('q')) return;   // the learner left this screen
   }
   st.addDrill('chunks', ok, { n: items.length });
-  $('q').textContent = `Done: ${ok}/${items.length} chunks used.`; $('s').textContent = ''; $('n').textContent = '';
+  $('q').textContent = `Done: ${ok} of ${items.length} chunks used.`; $('s').textContent = ''; $('n').textContent = '';
 }
 
 async function f432(ctx) {
@@ -704,7 +704,7 @@ export async function placement(ctx) {
 // ---------------------------------------------------------------- IELTS speaking mock
 async function ielts(ctx) {
   const I = ctx.DATA.ielts, k = Math.floor(Math.random() * I.part2.length);
-  view(ctx, `<h1>IELTS speaking mock</h1><div class="card"><p>Part 1: 4 short questions · Part 2: 1 minute to prepare, up to 2 minutes to talk · Part 3: 3 discussion questions. About 12 minutes.</p>
+  view(ctx, `<h1>IELTS speaking mock</h1><div class="card"><p>Part 1: 4 short questions. Part 2: 1 minute to prepare, up to 2 minutes to talk. Part 3: 3 discussion questions. About 12 minutes.</p>
     <p class="muted small">Practice estimate only, not an official IELTS result. Pronunciation is not scored (it needs audio analysis this app does not do). Questions are original practice questions.</p></div>
     <button class="btn primary" id="go">Start</button>`);
   back(ctx);
@@ -736,7 +736,7 @@ async function ielts(ctx) {
   const words = all.flatMap(a => a.words || []);
   const f = fluency(words);
   const starts = all.map(a => a.startS).filter(x => x != null);
-  const note = `${Math.round(f.wpm)} words a minute, ${f.longPauses} pauses over 2 s, ${f.fillersPerMin.toFixed(1)} fillers a minute, average start ${starts.length ? (starts.reduce((a, b) => a + b, 0) / starts.length).toFixed(1) : '?'} s`;
+  const note = `${Math.round(f.wpm)} words a minute, ${f.longPauses} pauses over 2 seconds, ${f.fillersPerMin.toFixed(1)} fillers a minute, average start ${starts.length ? (starts.reduce((a, b) => a + b, 0) / starts.length).toFixed(1) : '?'} seconds`;
   const transcript = all.map(a => `Q: ${a.q}\nA: ${a.text}`).join('\n');
   try {
     const r = await scoreIelts(ctx.api(), ctx.S().checkModel, all.map(a => a.text).join(' '), note);

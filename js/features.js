@@ -159,7 +159,7 @@ export function reportView(ctx, rec, { onPractise, onHome }) {
   ctx.view.innerHTML = `<h1>Session report</h1><p class="muted">${esc(when(rec.end || rec.at))}${rec.scenario ? ' · ' + esc(rec.scenario) : ''}</p>
     <div class="grid2"><div class="card"><div class="muted small">You spoke</div><div class="stat">${rec.minutes.toFixed(1)} min</div></div>
       <div class="card"><div class="muted small">Answers</div><div class="stat">${rec.answers}</div></div>
-      <div class="card"><div class="muted small">Speed</div><div class="stat">${rec.wpm ? Math.round(rec.wpm) : 0}</div><div class="muted small">words/min</div></div>
+      <div class="card"><div class="muted small">Speed</div><div class="stat">${rec.wpm ? Math.round(rec.wpm) : 0}</div><div class="muted small">words a minute</div></div>
       <div class="card"><div class="muted small">Corrections</div><div class="stat">${rec.fixes.length}</div></div></div>
     <div class="card"><h2>Tips for next time</h2>${tipsFor(rec, rules).map(t => `<p class="small">• ${esc(t)}</p>`).join('')}</div>
     ${rec.fixes.length ? `<div class="card"><h2>Your corrections</h2>${rec.fixes.map(f => `<p class="small"><span class="strike">${esc(f.original)}</span>&nbsp; <span class="good">${esc(f.correct)}</span><br><span class="muted">${esc((rules[f.category] || rules.other).title)}</span></p>`).join('')}
@@ -259,7 +259,7 @@ async function runSet(ctx, set, back) {
     await new Promise(r2 => setTimeout(r2, 1800));
   }
   ctx.store.addDrill('pronunciation', total ? Math.round((hit / total) * 100) : 0, { set: set.id });  // +XP via addDrill
-  if ($('q')) { $('q').textContent = `${hit}/${total} target words recognised`; $('s').textContent = ''; }
+  if ($('q')) { $('q').textContent = `${hit} of ${total} target words heard clearly`; $('s').textContent = ''; }
 }
 
 // ---------------------------------------------------------------- Android: save a file to Documents

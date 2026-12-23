@@ -16,7 +16,7 @@ export function listeningBand(correct, total) {
   return { raw, band: raw > 0 ? 2 : 0 };
 }
 
-const CRIT = { task: 'Task response / achievement', coherence: 'Coherence and cohesion', lexical: 'Vocabulary (lexical resource)', grammar: 'Grammar range and accuracy' };
+const CRIT = { task: 'Task response or achievement', coherence: 'Coherence and cohesion', lexical: 'Vocabulary (lexical resource)', grammar: 'Grammar range and accuracy' };
 
 export function verifyWritingScores(j, text) {
   const tw = normWords(text).join(' ');
@@ -80,7 +80,7 @@ function compose(ctx, task, prompt, minutes, minWords, back) {
       ctx.store.save(); localStorage.removeItem(key); ctx.addXp?.(30);
       ctx.view.innerHTML = `<button class="back" id="bk">‹ Writing</button><h1>Estimated band: ${r.estimate ?? '—'}</h1>
         <p class="muted">Likely range ${r.range ? r.range.join('–') : '—'} · ${NOTE} Not yet checked against human-rated essays, treat as rough.</p>
-        ${short ? `<div class="card"><b class="bad">Under length: ${n}/${minWords} words.</b> <span class="small">Real examiners lower the task score for short answers.</span></div>` : `<p class="muted small">${n} words</p>`}
+        ${short ? `<div class="card"><b class="bad">Under length: ${n} of ${minWords} words.</b> <span class="small">Real examiners lower the task score for short answers.</span></div>` : `<p class="muted small">${n} words</p>`}
         ${Object.entries(r.criteria).map(([k, c]) => `<div class="card"><div class="row"><b class="grow">${esc(CRIT[k])}</b><span class="stat" style="font-size:22px">${c.band ?? '—'}</span></div><p class="small">${esc(c.reason)}</p>${c.quotes.map(q => `<p class="small muted">“${esc(q)}”</p>`).join('')}</div>`).join('')}
         ${Array.isArray(j.tips) && j.tips.length ? `<div class="card"><b>How to improve</b>${j.tips.slice(0, 3).map(t => `<p class="small">• ${esc(String(t))}</p>`).join('')}</div>` : ''}
         ${j.better_intro ? `<div class="card"><b>A stronger first paragraph</b><p class="small">${esc(String(j.better_intro))}</p></div>` : ''}
@@ -109,8 +109,8 @@ function runListening(ctx, sets, back) {
     if (part >= sets.length) {
       const b = listeningBand(correct, total);
       ctx.store.addDrill('ielts_listening', correct, { total, band: b.band });
-      ctx.view.innerHTML = `<button class="back" id="bk">‹ Listening</button><h1>${correct}/${total} correct</h1>
-        <div class="card"><p>Approximate band: <b class="stat" style="font-size:24px">${b.band}</b></p><p class="muted small">Scaled to the 40-question test (${b.raw}/40). Our practice sets are short, so this is rough. ${NOTE}</p></div>`;
+      ctx.view.innerHTML = `<button class="back" id="bk">‹ Listening</button><h1>${correct} of ${total} correct</h1>
+        <div class="card"><p>Approximate band: <b class="stat" style="font-size:24px">${b.band}</b></p><p class="muted small">Scaled to the 40-question test (${b.raw} of 40). Our practice sets are short, so this is rough. ${NOTE}</p></div>`;
       $('bk').onclick = () => listening(ctx, ctx.DATA.ielts2, back);
       return;
     }
@@ -140,7 +140,7 @@ function runListening(ctx, sets, back) {
         });
       });
       correct += c; total += s.questions.length;
-      $('chk').textContent = `${c}/${s.questions.length}, ${part + 1 < sets.length ? 'Next part →' : 'See result →'}`;
+      $('chk').textContent = `${c} of ${s.questions.length} right. ${part + 1 < sets.length ? 'Next part' : 'See result'}`;
       $('chk').onclick = () => { part++; show(); window.scrollTo(0, 0); };
       ctx.view.insertAdjacentHTML('beforeend', `<details class="card"><summary>Show the transcript</summary><p class="small">${esc(s.script)}</p></details>`);
     };

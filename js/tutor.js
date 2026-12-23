@@ -226,7 +226,7 @@ export class MockApi {
       return { fluency_coherence: { band: 6, reason: 'Speaks at length with some hesitation.', quotes: [q] },
         lexical_resource: { band: 5.5, reason: 'Adequate range, some repetition.', quotes: [q] },
         grammar_range_accuracy: { band: 5, reason: 'Frequent tense errors.', quotes: ['invented quote not in text'] },
-        tips: ['Use past tense for finished actions.', 'Link ideas with because / so / however.'] };
+        tips: ['Use past tense for finished actions.', 'Link ideas with because, so and however.'] };
     }
     if (user.includes('Grammar point'))
       return { uses_structure: true, is_correct: true, corrected: 'Last week I visited my aunt.', feedback: 'Correct past tense.' };
