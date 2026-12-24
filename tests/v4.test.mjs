@@ -33,7 +33,7 @@ test('Ava speaks the chosen language, helps beginners with meanings, keeps the t
   const p = systemPrompt({ name: 'Ali', lang: 'German', level: 'A1', topic: { title: 'Food I love' } });
   assert.match(p, /German speaking coach/);
   assert.match(p, /Always speak German/);
-  assert.match(p, /English meaning in brackets/);
+  assert.match(p, /meaning in simple English in brackets/);
   assert.match(p, /TODAY'S TOPIC: "Food I love"/);
   assert.doesNotMatch(systemPrompt({ lang: 'English', level: 'A1' }), /brackets/);
   assert.match(openerPrompt({ lang: 'French', resume: true }), /continue this conversation/);

@@ -19,7 +19,7 @@ export const LEVEL_STYLE = {
   C1: 'The learner is advanced. Talk like an educated native speaker: nuance, idioms, humour. Challenge their opinions, ask for precise vocabulary and well-structured longer answers.',
 };
 
-export function systemPrompt({ name, focus, mode = 'partner', scenario = null, level = '', field = '', lang = 'English', topic = null }) {
+export function systemPrompt({ name, focus, mode = 'partner', scenario = null, level = '', field = '', lang = 'English', topic = null, mean = 'English' }) {
   const L = lang || 'English', en = L === 'English';
   const role = scenario
     ? `ROLE-PLAY: You play ${scenario.role}. Stay in this role the whole time. The learner's goal: ${scenario.goal}`
@@ -37,7 +37,7 @@ export function systemPrompt({ name, focus, mode = 'partner', scenario = null, l
     'Do NOT correct grammar in your reply — the app shows verified corrections separately.',
     en ? 'If the learner speaks Urdu or Roman Urdu, understand it, reply in English, and invite them to try saying it in English.'
       : `If the learner speaks Urdu, Hindi or English, understand it, reply in ${L}, and invite them to try saying it in ${L}.`,
-    !en && ['A1', 'A2'].includes(level) ? `Because the learner is a beginner, after each ${L} sentence add its short English meaning in brackets, like this: (= meaning).` : '',
+    !en ? `The learner is still learning ${L}, so after EVERY ${L} sentence add its meaning in simple ${mean || 'English'} in brackets, like this: (= meaning). Never skip it.` : '',
     'If you don\'t understand, say so kindly and ask them to say it another way. You know a lot about the world; for very recent news, say you may not know the latest.',
     LEVEL_STYLE[level] || '',
     field ? `The learner works or studies in: ${field}. When it fits, bring in situations and vocabulary from this field so they can speak about their own work.` : '',
@@ -56,6 +56,13 @@ export function openerPrompt({ lang = 'English', resume = false, question = '', 
   return `(Start the call now in ${lang}: a short friendly greeting${question ? ` and then ask, in ${lang}, this question: "${question}"` : ' and one easy question'}.)`;
 }
 
+// split Ava's line into what she says and the meaning in brackets; a meaning still being written is hidden
+export function splitMeaning(text) {
+  const mean = [];
+  const say = String(text || '').replace(/\s*\((?:=|meaning:?)\s*([^)]*)\)/gi, (_, m) => { if (m.trim()) mean.push(m.trim()); return ''; })
+    .replace(/\s*\((?:=|meaning)[^)]*$/i, '').replace(/\s{2,}/g, ' ').trim();
+  return { say, mean: mean.join(' ') };
+}
 // remove "(= meaning)" helper text before speaking, so the voice reads only the target language
 export function speakable(text) { return String(text || '').replace(/\s*\((?:=|meaning:?)[^)]*\)/gi, '').replace(/\s{2,}/g, ' ').trim(); }
 
@@ -169,7 +176,9 @@ export class MockApi {
   async testKey() { return ['mock']; }
   async transcribe() { return { text: globalThis.__mockSay || 'Yesterday I go to office and meet my manager.', words: [], ms: 300 }; }
   async chatStream(_m, { onDelta } = {}) {
-    const parts = ['Oh, that sounds ', 'busy! ', 'What did you ', 'talk about with ', 'your manager?'];
+    const parts = String(_m?.[0]?.content || '').includes('(= meaning)')   // another language: a line with its meaning, as a real model writes it
+      ? ['To zní ', 'rušně! ', '(= That sounds ', 'busy!) ', 'O čem jste mluvili ', 's manažerem? ', '(= What did you talk about ', 'with your manager?)']
+      : ['Oh, that sounds ', 'busy! ', 'What did you ', 'talk about with ', 'your manager?'];
     let full = '';
     for (const p of parts) { await new Promise(r => setTimeout(r, 120)); full += p; onDelta?.(p, full); }
     return full;
@@ -178,6 +187,10 @@ export class MockApi {
   async chatJson(messages) {
     const user = messages[messages.length - 1].content;
     const sys = messages[0].content;
+    if (sys.includes('modelMean')) return { points: ['Say Dobrý den to greet politely.', 'Say Jmenuji se and then your name.'],
+      phrases: [{ text: 'Dobrý den.', meaning: 'Good day.' }, { text: 'Jmenuji se Ali.', meaning: 'My name is Ali.' }, { text: 'Jsem z Pákistánu.', meaning: 'I am from Pakistan.' }],
+      model: { q: 'Jak se jmenujete?', a: 'Dobrý den. Jmenuji se Ali. Jsem z Pákistánu.' }, modelMean: 'Good day. My name is Ali. I am from Pakistan.',
+      mistakes: ['Saying Ahoj to a stranger. Use Dobrý den.'], check: 'Představte se, prosím.', checkMean: 'Please introduce yourself.' };
     if (sys.includes('before they practise this step')) return { points: ['Start with a short clear answer.', 'Add one detail or example.', 'End with a reason.'],
       phrases: ['First of all', 'For example', 'The reason is', 'On the other hand', 'To be honest', 'In short'], model: { q: 'Tell me about yourself.', a: 'I am a software engineer from Lahore. I build mobile apps and I enjoy solving problems for real users.' },
       mistakes: ['Answers that are too short.', 'Forgetting the past tense.'], check: 'Tell me about yourself and your work in a few sentences.' };
@@ -208,6 +221,7 @@ export class MockApi {
     if (sys.includes('field vocabulary')) return { words: ['deadline', 'follow up', 'stakeholder', 'workload', 'handover', 'escalate'].map(w => ({ word: w, ur: `${w} ka matlab`, example: `I need to ${w} today.` })) };
     if (sys.includes('help a learner')) return { answers: ['Yesterday I went to the market with my brother.', 'I stayed at home and watched a film.'], phrases: ['To be honest,', 'The thing is,', 'For example,'] };
     if (sys.includes('Translate what the learner said')) return { english: 'I want to improve my speaking.' };
+    if (sys.includes('important words')) return { english: 'How was your day?', words: [{ w: 'Jaký', m: 'how' }, { w: 'byl', m: 'was' }, { w: 'tvůj', m: 'your' }, { w: 'den', m: 'day' }] };
     if (sys.includes('very simple English') || sys.includes('into simple English')) return { english: 'How was your day?' };
     if (sys.includes('role-play')) return { title: 'Landlord and the AC', icon: '🏠', role: 'a busy landlord', goal: 'Ask politely and firmly for a repair.', opener: 'Hello, what can I do for you?' };
     if (sys.includes('personal facts')) return { facts: ['Works in an office', 'Has a brother'] };

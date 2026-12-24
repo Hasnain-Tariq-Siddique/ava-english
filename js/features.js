@@ -1,6 +1,7 @@
 // Features added after comparing with leading speaking apps: hints, meaning help, translation, custom role-plays,
 // tutor memory, session reports + history, XP / levels / badges, pronunciation drill, native file save.
 import { escapeHtml as esc, fluency, normWords, safeTag } from './check.js';
+import { meanLang } from './langs.js';
 import { celebrate } from './celebrate.js';
 import { today } from './store.js';
 import { plugin } from './native.js';
@@ -23,14 +24,20 @@ export async function urduToEnglish(ctx, text, lang = 'English') {
 }
 
 const trCache = new Map();
+const MEANS = new Map();
 export async function meaning(ctx, text, lang = 'English') {
-  const en = lang === 'English';
+  const en = lang === 'English', ml = meanLang(ctx.store.s), key = lang + '|' + ml + '|' + text;
+  if (MEANS.has(key)) return MEANS.get(key);
   const j = await ctx.api().chatJson([
     { role: 'system', content: en ? 'Rewrite the English text in very simple English that a beginner understands: short sentences and the most common words. Return JSON only: {"english":"..."}'
-      : `Translate the ${lang} text into simple English. Return JSON only: {"english":"..."}` },
+      : `Translate the ${lang} text into simple ${ml}. Then list its important words (up to 8, skip very small words) with the meaning of each in ${ml}. Return JSON only: {"english":"the full meaning","words":[{"w":"word as written in the text","m":"its meaning"}]}` },
     { role: 'user', content: `<text>${safeTag(text)}</text>` }], { model: ctx.S().chatModel, temperature: 0.2, maxTokens: 300 });
-  return { english: String(j.english || '') };
+  const r = { english: String(j.english || ''), words: (Array.isArray(j.words) ? j.words : []).map(x => ({ w: String(x?.w || ''), m: String(x?.m || '') })).filter(x => x.w && x.m).slice(0, 8) };
+  if (r.english) { if (MEANS.size > 200) MEANS.clear(); MEANS.set(key, r); }
+  return r;
 }
+// word by word meanings as small pairs
+export const wordsHtml = (words, esc) => (words?.length ? `<div class="wmean">${words.map(x => `<span><b>${esc(x.w)}</b>${esc(x.m)}</span>`).join('')}</div>` : '');
 
 export async function makeScenario(ctx, description) {
   const j = await ctx.api().chatJson([

@@ -3,7 +3,7 @@ import { celebrate } from './celebrate.js';
 import { makeClient } from './groq.js';
 import { Mic } from './mic.js';
 import { Store, addDays, today } from './store.js';
-import { MODES, MockApi, checkAnswer, checkPractice, openerPrompt, speakable, systemPrompt } from './tutor.js';
+import { MODES, MockApi, checkAnswer, checkPractice, openerPrompt, speakable, splitMeaning, systemPrompt } from './tutor.js';
 import { Voice, splitSentences } from './tts.js';
 import * as more from './more.js';
 import * as feat from './features.js';
@@ -546,7 +546,7 @@ async function talk(opts = {}) {
   const history = session.lines.slice(-24).map(l => l.who === 'me' ? { role: 'user', content: `<learner>${safeTag(l.text)}</learner>` } : { role: 'assistant', content: l.text });
   const focus = store.categoryCounts()[0]?.[0];
   const level = () => (code === store.lang ? store.level() : langs.langLevel(store.s, code));
-  const sysPrompt = () => [systemPrompt({ name: store.s.profile.name, focus, mode, scenario: scen, level: level(), field: store.s.profile.field, lang: L.name, topic }),
+  const sysPrompt = () => [systemPrompt({ name: store.s.profile.name, focus, mode, scenario: scen, level: level(), field: store.s.profile.field, lang: L.name, topic, mean: langs.meanLang(store.s) }),
     feat.memoryPrompt(ctx)].filter(Boolean).join('\n');
   const sttOpts = en ? { prompt: STT_PROMPT } : { language: code };
   const persist = () => {
@@ -564,16 +564,24 @@ async function talk(opts = {}) {
   $('chip').onclick = () => { if (scen || topic) return card(`<b>${esc(scen ? scen.title : topic.title)}</b><br><span class="muted small">${esc(scen ? scen.goal : topic.q)}</span>`); cleanup?.(); cleanup = null; more.talkStart(ctx, true); };
 
   const scroll = () => (feed.scrollTop = feed.scrollHeight);
-  const setAva = (d, text) => { d.textContent = text; d.dataset.full = text; capAva.textContent = text; capAva.dataset.full = text; if (!text) $('capUr').hidden = true; };
+  // other languages: what Ava says, with its meaning right under it
+  const putMean = (d, mean) => { d.querySelector('.mean')?.remove(); if (!mean) return; const m = document.createElement('span'); m.className = 'mean'; m.textContent = mean; d.appendChild(m); };
+  const setAva = (d, text) => {
+    const { say, mean } = en ? { say: text, mean: '' } : splitMeaning(text);
+    d.textContent = say; d.dataset.full = text; putMean(d, mean); capAva.textContent = say; capAva.dataset.full = text;
+    const box = $('capUr'); if (!en) { box.textContent = mean; box.hidden = !mean; } else if (!text) box.hidden = true;
+  };
   // beginners in another language: the English meaning of what Ava said appears by itself
   let urN = 0;
   const autoMeaning = async text => {
-    if (!ez || en || !text) return;
+    if (en || !text) return;
+    const { say, mean } = splitMeaning(text); if (mean || !say) return;   // Ava already gave the meaning
     const n = ++urN, box = $('capUr');
     try {
-      const u = await feat.meaning(ctx, text, L.name);
+      const u = await feat.meaning(ctx, say, L.name);
       if (!alive || n !== urN) return;
       box.textContent = u.english; box.hidden = !box.textContent;
+      const last = [...feed.querySelectorAll('.msg.ava')].pop(); if (last && (last.dataset.full || '') === text) putMean(last, u.english);
     } catch { /* help only, never blocks the talk */ }
   };
   const bubble = (who, text) => {
@@ -583,7 +591,7 @@ async function talk(opts = {}) {
     return d;
   };
   // a resumed talk shows what was said before
-  for (const l of session.lines) { const d = document.createElement('div'); d.className = `msg ${l.who === 'me' ? 'me' : 'ava'} old`; d.textContent = l.text; feed.appendChild(d); }
+  for (const l of session.lines) { const d = document.createElement('div'); d.className = `msg ${l.who === 'me' ? 'me' : 'ava'} old`; if (l.who !== 'me' && !en) { const x = splitMeaning(l.text); d.textContent = x.say; putMean(d, x.mean); } else d.textContent = l.text; feed.appendChild(d); }
   const card = html => { sheet.innerHTML = `<button class="x" aria-label="Close">✕</button>${html}`; sheet.hidden = false; sheet.querySelector('.x').onclick = () => (sheet.hidden = true); return sheet; };
   const STATES = {
     listening: ['Listening…', 'Speak now. Pause when you are done.'],
@@ -599,7 +607,7 @@ async function talk(opts = {}) {
     if (mic) { mic.onEnd = onUtterance; mic.setPause(S().pauseMs); mic.setMax(90); setTimeout(() => alive && state === 'listening' && mic.listen(), 200); }
   };
   const lastQuestion = () => history.filter(h => h.role === 'assistant').slice(-1)[0]?.content || '';
-  const sayAva = t => voice.say(speakable(t));
+  const sayAva = t => { const x = speakable(t); if (x) voice.say(x); };
 
   // tap what Ava said: repeat, slow, meaning
   function avaActions(d) {
@@ -607,7 +615,7 @@ async function talk(opts = {}) {
     const text = d.dataset.full || d.textContent;
     if (!text) return;
     const row = document.createElement('div'); row.className = 'acts';
-    row.innerHTML = `<button data-a="re">🔁 Repeat</button><button data-a="slow">🐢 Slow</button><button data-a="ur">💡 ${en ? 'Simpler' : 'Meaning'}</button><div class="tr small"></div>`;
+    row.innerHTML = `<button data-a="re">🔁 Repeat</button><button data-a="slow">🐢 Slow</button><button data-a="ur">💡 ${en ? 'Simpler' : 'Word by word'}</button><div class="tr small"></div>`;
     d.after(row);
     row.onclick = async e => {
       const a = e.target.closest('button')?.dataset.a; if (!a) return;
@@ -616,8 +624,8 @@ async function talk(opts = {}) {
       if (a === 'ur') {
         const tr = row.querySelector('.tr'); tr.textContent = 'Translating…';
         try {
-          const u = await feat.meaning(ctx, text, L.name);
-          tr.textContent = u.english;
+          const u = await feat.meaning(ctx, en ? text : splitMeaning(text).say, L.name);
+          tr.innerHTML = esc(u.english) + feat.wordsHtml(u.words, esc);
         } catch (err) { tr.textContent = err.message; }
         if (state !== 'speaking') listen();
       }

@@ -6,7 +6,7 @@
 import { escapeHtml as esc, safeTag } from './check.js';
 import { celebrate } from './celebrate.js';
 import { track, trackScenario } from './comms.js';
-import { LANGS, langOf } from './langs.js';
+import { LANGS, langOf, meanLang } from './langs.js';
 import { openLink } from './native.js';
 import { langPath, isLangPath, levelUpAfter, LV_NAME } from './langpath.js';
 import { GOALS, EXPS } from './career.js';
@@ -236,16 +236,19 @@ const usePack = (stage, level) => !!stage.phrases?.length && stage.know?.length 
 async function lessonFor(ctx, rm, stage) {
   const st = ctx.store, key = lkey(st, rm, stage), cache = (st.s.rmLessons ||= {});
   if (usePack(stage, st.level()) && langOf(st.s) === 'en') return packLesson(stage);
-  if (cache[key]) return { ...cache[key], phrases: (cache[key].phrases || []).map(asPhrase) };
-  const lang = LANGS[langOf(st.s)].name, mean = langOf(st.s) === 'en' && showMeaning(st.level());
+  const en = langOf(st.s) === 'en', ml = en ? (showMeaning(st.level()) ? 'simple Roman Urdu' : '') : 'simple ' + meanLang(st.s);
+  if (cache[key] && (en || cache[key].ml === ml)) return { ...cache[key], phrases: (cache[key].phrases || []).map(asPhrase) };   // another language: made again when the meaning language changes
+  const lang = LANGS[langOf(st.s)].name, mean = !!ml;
   let api; try { api = ctx.api(); } catch (e) { if (stage.know?.length) return packLesson(stage); throw e; }
   const j = await api.chatJson([
-    { role: 'system', content: `You are an expert speaking coach. Teach a learner of spoken ${lang} at level ${st.level()} what they need to know before they practise this step. Return JSON only: {"points":["3 to 6 key ideas or facts, one short correct sentence each"],"phrases":[{"text":"a full short sentence people really say in this situation","meaning":"${mean ? 'its meaning in simple Roman Urdu' : 'empty'}"}] (exactly 6),"model":{"q":"a typical question for this step","a":"a strong model answer of 50 to 90 words at the learner level"},"mistakes":["2 common mistakes to avoid, one short sentence each"],"check":"one open question the learner must answer out loud to show they are ready"}. Write everything in ${lang}, except keep explanations simple.` },
+    { role: 'system', content: `You are an expert speaking coach. Teach a learner of spoken ${lang} at level ${st.level()} what they need to know before they practise this step. Return JSON only: {"points":["3 to 6 key ideas or facts, one short correct sentence each"],"phrases":[{"text":"a full short sentence people really say in this situation","meaning":"${mean ? `its meaning in ${ml}` : 'empty'}"}] (exactly 6),"model":{"q":"a typical question for this step","a":"a strong model answer of 50 to 90 words at the learner level"},"mistakes":["2 common mistakes to avoid, one short sentence each"],"check":"one open question the learner must answer out loud to show they are ready"}. ${en ? `Write everything in ${lang}, except keep explanations simple.` : `Write the phrases, the model answer and the check question in ${lang}. Write the points and the mistakes in ${ml}, because the learner is still learning ${lang}. Also add "modelMean": the meaning of the model answer in ${ml}, and "checkMean": the meaning of the check question in ${ml}.`}` },
     { role: 'user', content: `Plan: ${rm.title}\nStep: ${stage.title}\nGoal of the step: ${stage.goal}${rm.job ? `\nJob: ${safeTag(rm.job.field)}` : ''}${stage.know?.length ? `\nThe key ideas must teach these facts correctly and simply: ${stage.know.join(' ')}` : ''}${stage.model ? `\nYou may base the model answer on: ${stage.model}` : ''}${appContext(rm)}` }],
   { model: ctx.S().chatModel, temperature: 0.4, maxTokens: 1600 });
   const L = { points: (j.points || []).map(String).slice(0, 6), phrases: (j.phrases || []).map(asPhrase).filter(p => p.text).slice(0, 8),
     model: { q: String(j.model?.q || stage.topics[0]?.q || ''), a: String(j.model?.a || '') }, mistakes: (j.mistakes || []).map(String).slice(0, 3),
-    check: String(j.check || stage.topics[0]?.q || `Tell me what you learned about ${stage.title.toLowerCase()}.`) };
+    check: String(j.check || stage.topics[0]?.q || `Tell me what you learned about ${stage.title.toLowerCase()}.`),
+    checkMean: en ? '' : String(j.checkMean || ''), ml };
+  if (!en) L.model.mean = String(j.modelMean || '');
   if (!L.points.length) throw new Error('Could not prepare the lesson right now. Please try again.');
   cache[key] = L;
   const keys = Object.keys(cache); if (keys.length > 80) delete cache[keys[0]];
@@ -364,7 +367,7 @@ export function stageView(ctx, rm, i, backTo) {
 
 async function learnView(ctx, rm, i, backTo) {
   const st = ctx.store, s = rm.stages[i];
-  const mean = langOf(st.s) === 'en' && showMeaning(st.level());
+  const mean = langOf(st.s) !== 'en' || showMeaning(st.level());
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Learn<span class="sep"></span>Step ${i + 1}</div><h1>${esc(s.title)}</h1><div id="lv"><div class="card center muted">Preparing your lesson…</div></div>`);
   $('bk').onclick = backTo;
   let L;
@@ -373,7 +376,7 @@ async function learnView(ctx, rm, i, backTo) {
   if (!$('lv')) return;
   $('lv').innerHTML = `<div class="card"><div class="lbl2">Key ideas</div>${L.points.map(p => `<p>${esc(p)}</p>`).join('')}</div>
     <div class="card"><div class="lbl2">Useful phrases</div><p class="muted small" style="margin:-4px 0 4px">Tap a phrase to hear it.</p>${L.phrases.map((p, k) => `<button class="ex" data-p="${k}">🔊 ${esc(p.text)}${mean && p.meaning ? `<span class="exm">${esc(p.meaning)}</span>` : ''}</button>`).join('')}</div>
-    <div class="card"><div class="lbl2">Model answer</div><p class="muted">${esc(L.model.q)}</p><p>${esc(L.model.a)}</p><button class="btn small" id="hear">🔊 Hear it</button></div>
+    <div class="card"><div class="lbl2">Model answer</div><p class="muted">${esc(L.model.q)}</p><p>${esc(L.model.a)}</p>${L.model.mean ? `<p class="mmean">${esc(L.model.mean)}</p>` : ''}<button class="btn small" id="hear">🔊 Hear it</button></div>
     ${L.mistakes.length ? `<div class="card"><div class="lbl2">Avoid these mistakes</div>${L.mistakes.map(m => `<p class="small">${esc(m)}</p>`).join('')}</div>` : ''}
     <div id="xm"></div>
     <button class="btn soft" id="explain">I do not understand. Explain more simply</button>
@@ -416,7 +419,7 @@ async function checkView(ctx, rm, i, backTo) {
   const st = ctx.store, s = rm.stages[i], lang = LANGS[langOf(st.s)].name;
   let L; try { L = await lessonFor(ctx, rm, s); } catch (e) { return ctx.toast(e.message, 4000); }
   view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Check<span class="sep"></span>Step ${i + 1}</div><h1>${esc(s.title)}</h1>
-    <div class="card"><p class="lead" style="margin:0">${esc(L.check)}</p><button class="btn small" id="hq" style="margin-top:10px">🔊 Hear the question</button></div>
+    <div class="card"><p class="lead" style="margin:0">${esc(L.check)}</p>${L.checkMean ? `<p class="mmean">${esc(L.checkMean)}</p>` : ''}<button class="btn small" id="hq" style="margin-top:10px">🔊 Hear the question</button></div>
     <p class="muted small">Speak for at least 30 seconds. Pass mark ${PASS}. If you do not pass, Ava teaches what was missing and you try again.</p>
     <button class="btn primary big" id="rec">🎙 Answer now</button><button class="btn ghost" id="typ">Type instead</button>
     <div id="tbx" hidden><textarea id="ta" rows="4" placeholder="Type your answer"></textarea><button class="btn" id="tsend">Send</button></div>

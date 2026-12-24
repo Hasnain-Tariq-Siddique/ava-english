@@ -1,9 +1,16 @@
 // Speech output with the phone's built-in voices (free, on-device). Sentence queue + interrupt.
 
+// never splits inside brackets, so a "(= meaning)" stays whole and is never read out half
 export function splitSentences(buf) {
-  const parts = buf.split(/(?<=[.!?])\s+/);
-  if (parts.length === 1) return [[], buf];
-  return [parts.slice(0, -1).filter(s => s.trim()), parts[parts.length - 1]];
+  const parts = []; let depth = 0, from = 0;
+  for (let i = 0; i < buf.length - 1; i++) {
+    const c = buf[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && /[.!?)]/.test(c) && /\s/.test(buf[i + 1])) { parts.push(buf.slice(from, i + 1).trim()); from = i + 1; }
+  }
+  if (!parts.length) return [[], buf];
+  return [parts.filter(Boolean), buf.slice(from).replace(/^\s+/, '')];
 }
 
 export class Voice {

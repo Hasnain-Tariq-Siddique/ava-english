@@ -4,10 +4,12 @@
 import { escapeHtml as esc, safeTag, normWords } from './check.js';
 import { today } from './store.js';
 import { addPhrases, sayDrill, showMeaning } from './phrases.js';
+import { LANGS, langOf, meanLang } from './langs.js';
 
-export async function ownVersion(api, { question, said, level, job = '', model }) {
+export async function ownVersion(api, { question, said, level, job = '', model, lang = 'English', mean = 'Roman Urdu' }) {
+  const L = lang || 'English';
   const j = await api.chatJson([
-    { role: 'system', content: `You help an English learner (first language Urdu) build their own answer about their real life. They spoke in Urdu, Roman Urdu, English or a mix (a speech transcript). Write their answer to the question in simple, correct, natural spoken English for level ${level}: 3 to 6 short sentences, at most 14 words each. Keep their real facts. Never invent jobs, years, places or skills they did not say; if a detail is missing, leave it out. Return JSON only: {"sentences":[{"text":"one English sentence","meaning":"its meaning in simple Roman Urdu"}],"tip":"one short tip in simple English about how they can make the answer better next time, or empty"}` },
+    { role: 'system', content: `You help a ${L} learner (first language Urdu, may know English) build their own answer about their real life. They spoke in Urdu, Roman Urdu, English, ${L} or a mix (a speech transcript). Write their answer to the question in simple, correct, natural spoken ${L} for level ${level}: 3 to 6 short sentences, at most 14 words each. Keep their real facts. Never invent jobs, years, places or skills they did not say; if a detail is missing, leave it out. Return JSON only: {"sentences":[{"text":"one ${L} sentence","meaning":"its meaning in simple ${mean}"}],"tip":"one short tip in simple English about how they can make the answer better next time, or empty"}` },
     { role: 'user', content: `Question: ${question}${job ? `\nThe learner's job: ${safeTag(job)}` : ''}\nWhat the learner said: <said>${safeTag(said)}</said>` }],
   { model, temperature: 0.3, maxTokens: 700 });
   const sentences = (j.sentences || []).map(x => ({ text: String(x?.text || x || '').trim(), meaning: String(x?.meaning || '').trim() }))
@@ -23,14 +25,14 @@ export function saveAnswer(s, { key, q, sentences, from = {} }) {
 
 // the screen after a lesson: answer the step's question about yourself
 export function ownAnswerView(ctx, { key, question, example = '', from = {}, onDone, back }) {
-  const st = ctx.store, mean = showMeaning(st.level());
+  const st = ctx.store, code = langOf(st.s), en = code === 'en', lang = LANGS[code].name, ml = en ? 'Roman Urdu' : meanLang(st.s), mean = !en || showMeaning(st.level());
   const q = s => ctx.view.querySelector(s);
   let hasKey = true; try { ctx.api(); } catch { hasKey = false; }
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Your own answer</div><h1>${esc(question)}</h1>
-    <p class="lead">Now answer about your real life. Speak in English, or mix in Urdu where you do not know the words. Ava writes it in simple correct English, then you practise saying it.</p>
+    <p class="lead">${en ? 'Now answer about your real life. Speak in English, or mix in Urdu where you do not know the words. Ava writes it in simple correct English, then you practise saying it.' : `Now answer about your real life. Speak in ${esc(lang)}, English or Urdu. Ava writes it in simple correct ${esc(lang)} with its meaning in ${esc(ml)}, then you practise saying it.`}</p>
     ${example ? `<details class="card small"><summary class="muted">See the model answer again</summary><p>${esc(example)}</p></details>` : ''}
     ${hasKey ? `<button class="btn primary big" id="rec">🎙 Answer now</button><button class="btn ghost" id="typ">Type instead</button>
-      <div id="tbx" hidden><textarea id="ta" rows="4" placeholder="Write in English, Urdu or both"></textarea><button class="btn" id="tsend">Make my answer</button></div>`
+      <div id="tbx" hidden><textarea id="ta" rows="4" placeholder="${en ? 'Write in English, Urdu or both' : `Write in ${esc(lang)}, English or Urdu`}"></textarea><button class="btn" id="tsend">Make my answer</button></div>`
       : '<div class="card"><p class="small" style="margin:0">Add your free key in Me to get your own answer written for you. You can do this part later from Practice.</p></div>'}
     <p class="muted center" id="status"></p><div id="res"></div>
     <button class="btn ghost" id="later">${hasKey ? 'Do this later' : 'Continue'}</button>`;
@@ -41,10 +43,10 @@ export function ownAnswerView(ctx, { key, question, example = '', from = {}, onD
     if (!said || normWords(said).length < 4) { q('#status').textContent = 'Please say a little more about yourself and try again.'; return; }
     q('#status').textContent = 'Ava is writing your answer…';
     try {
-      const r = await ownVersion(ctx.api(), { question, said, level: st.level(), job: st.s.profile.field || '', model: ctx.S().chatModel });
+      const r = await ownVersion(ctx.api(), { question, said, level: st.level(), job: st.s.profile.field || '', model: ctx.S().chatModel, lang, mean: ml });
       if (!q('#res')) return;
       q('#status').textContent = '';
-      q('#res').innerHTML = `<div class="card passcard"><div class="lbl2">Your answer in English</div>${r.sentences.map(x => `<p>${esc(x.text)}${mean && x.meaning ? `<span class="muted small" style="display:block">${esc(x.meaning)}</span>` : ''}</p>`).join('')}
+      q('#res').innerHTML = `<div class="card passcard"><div class="lbl2">Your answer in ${esc(lang)}</div>${r.sentences.map(x => `<p>${esc(x.text)}${mean && x.meaning ? `<span class="muted small" style="display:block">${esc(x.meaning)}</span>` : ''}</p>`).join('')}
         ${r.tip ? `<p class="muted small">${esc(r.tip)}</p>` : ''}</div>
         <button class="btn primary" id="sayit">Say it sentence by sentence</button><button class="btn" id="redo">Answer again</button>`;
       q('#redo').onclick = () => ownAnswerView(ctx, { key, question, example, from, onDone, back });

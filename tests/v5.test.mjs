@@ -202,3 +202,25 @@ test('every code file minifies cleanly for the phone build', async () => {
   }
   assert.ok(transformSync(readFileSync('css/app.css', 'utf8'), { loader: 'css', minify: true, target: 'chrome90' }).code.length > 1000);
 });
+
+test('another language: every Ava line comes with its meaning, and the meaning is never spoken', async () => {
+  const { splitMeaning, speakable, systemPrompt } = await import('../js/tutor.js');
+  const { splitSentences } = await import('../js/tts.js');
+  const line = 'Ahoj! Jak se máš? (= Hi! How are you?) Já jsem Ava. (= I am Ava.)';
+  assert.deepEqual(splitMeaning(line), { say: 'Ahoj! Jak se máš? Já jsem Ava.', mean: 'Hi! How are you? I am Ava.' });
+  assert.equal(splitMeaning('Dobrý den. (= Good da').say, 'Dobrý den.');   // a meaning still being written is hidden
+  const [done, rest] = splitSentences('Ahoj! (= Hi! How are you?) Jak se máš? ');
+  assert.ok(done.every(p => !/^\(=[^)]*$/.test(p)), 'never cuts a meaning in half');
+  assert.ok([...done, rest].map(speakable).join(' ').indexOf('How are') < 0);
+  for (const level of ['A1', 'B2', 'C1']) assert.match(systemPrompt({ lang: 'Czech', level, mean: 'English' }), /after EVERY Czech sentence add its meaning in simple English/);
+  assert.match(systemPrompt({ lang: 'Arabic', level: 'B1', mean: 'Roman Urdu' }), /meaning in simple Roman Urdu/);
+  assert.doesNotMatch(systemPrompt({ lang: 'English', level: 'A1' }), /\(= meaning\)/);
+});
+
+test('meaning language: English by default, the learner can choose another', async () => {
+  const { meanLang, MEAN_LANGS } = await import('../js/langs.js');
+  assert.equal(meanLang({ settings: {} }), 'English');
+  assert.equal(meanLang({ settings: { meanLang: 'Roman Urdu' } }), 'Roman Urdu');
+  assert.equal(meanLang({ settings: { meanLang: '<img>' } }), 'English');
+  assert.ok(MEAN_LANGS.includes('Arabic'));
+});
