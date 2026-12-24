@@ -175,3 +175,20 @@ test('every other language has a beginner to advanced path that places and level
   assert.equal(st.s.profile.langLevels.es, 'B2');
   assert.equal(levelUpAfter(st, rm, 's15'), 'C1'); assert.equal(levelUpAfter(st, rm, 's19'), null);   // C1 is the top
 });
+
+test('PIN wait cannot be skipped by changing the phone time or restarting the app', async () => {
+  const sec = await import('../js/secure.js');
+  const L = await sec.makeLock('4826');
+  for (let i = 0; i < 5; i++) await sec.checkPin(L, '0000', 1000);
+  const realNow = Date.now;
+  try {
+    Date.now = () => realNow() + 365 * 864e5;                          // the phone clock moved a year ahead
+    assert.ok(!(await sec.checkPin(L, '4826', 1500)).ok);              // still waiting
+  } finally { Date.now = realNow; }
+  const saved = JSON.parse(JSON.stringify(L));                         // the app closes and opens again
+  assert.ok(saved.waitMs > 25e3 && !('until' in saved));
+  assert.ok(!(await sec.checkPin(saved, '4826', 5)).ok);               // a new run starts the rest of the wait again
+  assert.ok((await sec.checkPin(saved, '4826', 5 + saved.waitMs + 1)).ok);
+  const old = { ...(await sec.makeLock('4826')), until: Date.now() + 60e3 }; delete old.waitMs;   // a lock saved by an older build
+  assert.ok(!(await sec.checkPin(old, '4826', 0)).ok && !('until' in old));
+});

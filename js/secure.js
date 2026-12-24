@@ -71,18 +71,32 @@ export async function hashPin(pin, salt, iter = PIN_ITER) {
 }
 export async function makeLock(pin) {
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-  return { salt, iter: PIN_ITER, hash: await hashPin(pin, salt), len: pin.length, fails: 0, until: 0, private: true };
+  return { salt, iter: PIN_ITER, hash: await hashPin(pin, salt), len: pin.length, fails: 0, waitMs: 0, private: true };
 }
 export const validPin = p => /^\d{4,8}$/.test(p) && !/^(\d)\1+$/.test(p) && !['1234', '12345', '123456', '1234567', '12345678', '0123', '4321', '2580'].includes(p);
 // wait after wrong PINs: none for the first 4, then 30 s, 1 min, 2 min... up to 30 min
 export const waitAfter = fails => (fails < 5 ? 0 : Math.min(30 * 60e3, 30e3 * 2 ** (fails - 5)));
 function same(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
-export async function checkPin(lock, pin, now = Date.now()) {
-  if (lock.until > now) return { ok: false, wait: lock.until - now };
+// The wait counts only while Ava is open, on a clock the phone's time setting cannot move.
+// Changing the date or time, or closing the app, never shortens it; a restart keeps the rest of the wait.
+const RUN = new WeakMap();   // lock -> { at, left } for this run of the app
+const mono = () => globalThis.performance?.now?.() ?? Date.now();
+export function waitLeft(lock, now = mono()) {
+  if (lock.until) { lock.waitMs = Math.min(30 * 60e3, Math.max(0, lock.until - Date.now())); delete lock.until; }   // older locks kept a clock time
+  let r = RUN.get(lock);
+  if (!r) { r = { at: now, left: lock.waitMs || 0 }; RUN.set(lock, r); }
+  const left = Math.max(0, r.left - Math.max(0, now - r.at));
+  lock.waitMs = left;   // saved with the app data
+  return left;
+}
+export async function checkPin(lock, pin, now = mono()) {
+  const w = waitLeft(lock, now);
+  if (w > 0) return { ok: false, wait: w };
   const ok = same(await hashPin(pin, lock.salt, lock.iter || PIN_ITER), lock.hash);
-  if (ok) { lock.fails = 0; lock.until = 0; return { ok: true }; }
-  lock.fails = (lock.fails || 0) + 1; lock.until = now + waitAfter(lock.fails);
-  return { ok: false, wait: lock.until - now, left: Math.max(0, 5 - lock.fails) };
+  if (ok) { lock.fails = 0; lock.waitMs = 0; RUN.set(lock, { at: now, left: 0 }); return { ok: true }; }
+  lock.fails = (lock.fails || 0) + 1;
+  const ms = waitAfter(lock.fails); lock.waitMs = ms; RUN.set(lock, { at: now, left: ms });
+  return { ok: false, wait: ms, left: Math.max(0, 5 - lock.fails) };
 }
 
 // fingerprint (or face): only on the phone; the PIN always stays as the backup way in
@@ -136,7 +150,7 @@ export function lockNow(store) {
   if (!L?.hash || shown) return Promise.resolve();
   shown = true;
   return new Promise(done => {
-    const finish = el => { L.fails = 0; L.until = 0; store.save(); el.remove(); shown = false; done(); };
+    const finish = el => { L.fails = 0; L.waitMs = 0; delete L.until; RUN.delete(L); store.save(); el.remove(); shown = false; done(); };
     const bio = async el => { if (await bioUnlock()) finish(el); };
     const name = (store.s.profile?.name || '').trim(), hr = new Date().getHours();
     const hi = hr < 5 ? 'Welcome back' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
@@ -154,6 +168,7 @@ export function lockNow(store) {
       onPin: async pin => {
         const r = await checkPin(L, pin); store.save();
         if (r.ok) { if (!L.len) { L.len = pin.length; store.save(); } shown = false; done(); return true; }   // older locks learn the length for next time
+        if (r.wait && r.left === undefined) return `Too many tries. Wait ${fmt(r.wait)}, then enter your PIN again.`;   // waiting: no PIN is checked
         if (r.wait) return `Wrong PIN. Wait ${fmt(r.wait)} and try again.`;
         return `Wrong PIN. ${r.left} tries before a wait.`;
       } });
