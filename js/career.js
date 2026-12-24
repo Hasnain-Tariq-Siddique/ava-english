@@ -126,7 +126,7 @@ export function careerView(ctx, backTo, opts = {}) {
       if (!items.length) {
         const ready = fieldScenarios(f);
         $('tl').innerHTML = `<div class="card"><p>${esc(e.message || 'Could not make topics right now.')}</p></div>
-          <div class="sect">Ready role-plays</div><div class="list">${ready.map((x, i) => `<button class="li" data-r="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>`;
+          <div class="sect">Ready role plays</div><div class="list">${ready.map((x, i) => `<button class="li" data-r="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>`;
         $('tl').querySelectorAll('[data-r]').forEach(r => (r.onclick = () => ctx.talk({ scenario: ready[+r.dataset.r] })));
       } else ctx.toast(e.message || 'Could not make more topics');
     } finally {

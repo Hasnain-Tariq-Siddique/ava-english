@@ -231,3 +231,17 @@ test('the phone build joins all code into one file without errors', async () => 
   assert.equal(r.errors.length, 0);
   assert.ok(r.outputFiles[0].text.length > 100000);
 });
+
+test('every ready role play has a group, 3 tasks and 4 phrases; the prompt carries tasks and how hard Ava acts', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { systemPrompt, ROLE_MOOD } = await import('../js/tutor.js');
+  const { scenarios } = JSON.parse(readFileSync('data/scenarios.json', 'utf8'));
+  for (const s of scenarios) {
+    assert.ok(s.cat, s.id); assert.equal(s.tasks.length, 3, s.id); assert.equal(s.phrases.length, 4, s.id);
+    assert.doesNotMatch(s.goal + s.title, /[–&]/, s.id);
+  }
+  const p = systemPrompt({ scenario: { ...scenarios[0], mood: 'hard' }, level: 'B1' });
+  assert.match(p, /trying to: Introduce yourself/);
+  assert.ok(p.includes(ROLE_MOOD.hard));
+  assert.ok(!systemPrompt({ scenario: scenarios[0], level: 'B1' }).includes(ROLE_MOOD.hard));
+});

@@ -19,10 +19,19 @@ export const LEVEL_STYLE = {
   C1: 'The learner is advanced. Talk like an educated native speaker: nuance, idioms, humour. Challenge their opinions, ask for precise vocabulary and well-structured longer answers.',
 };
 
+// how hard the other person in a role play is
+export const ROLE_MOOD = {
+  easy: 'Be patient and friendly. Use short simple sentences and help a little when they get stuck.',
+  normal: 'Act like a real person in this situation would.',
+  hard: 'Be a tough, busy person: push back, ask hard follow-up questions and agree only when the learner gives good reasons. Stay polite.',
+};
+
 export function systemPrompt({ name, focus, mode = 'partner', scenario = null, level = '', field = '', lang = 'English', topic = null, mean = 'English' }) {
   const L = lang || 'English', en = L === 'English';
   const role = scenario
-    ? `ROLE-PLAY: You play ${scenario.role}. Stay in this role the whole time. The learner's goal: ${scenario.goal}`
+    ? [`ROLE-PLAY: You play ${scenario.role}. Stay in this role the whole time. The learner's goal: ${scenario.goal}`,
+      scenario.tasks?.length ? `The learner is trying to: ${scenario.tasks.join('; ')}. Give them the chance to do each one; never do them for them. If they get stuck, give a short hint while staying in your role.` : '',
+      ROLE_MOOD[scenario.mood] || ''].filter(Boolean).join(' ')
     : `You are Ava, a warm, sharp ${L} speaking coach. ${(MODES[mode] || MODES.partner).text}`;
   return [
     role,
@@ -225,7 +234,8 @@ export class MockApi {
     if (sys.includes('Translate what the learner said')) return { english: 'I want to improve my speaking.' };
     if (sys.includes('important words')) return { english: 'How was your day?', words: [{ w: 'Jaký', m: 'how' }, { w: 'byl', m: 'was' }, { w: 'tvůj', m: 'your' }, { w: 'den', m: 'day' }] };
     if (sys.includes('very simple English') || sys.includes('into simple English')) return { english: 'How was your day?' };
-    if (sys.includes('role-play')) return { title: 'Landlord and the AC', icon: '🏠', role: 'a busy landlord', goal: 'Ask politely and firmly for a repair.', opener: 'Hello, what can I do for you?' };
+    if (sys.includes('You check a speaking role play')) return { done: [true, false, true], good: 'You explained the problem clearly and stayed polite.', better: [{ said: 'I want you fix it.', say: 'Could you fix it, please?' }] };
+    if (sys.includes('role-play')) return { title: 'Landlord and the AC', icon: '🏠', role: 'a busy landlord', goal: 'Ask politely and firmly for a repair.', opener: 'Hello, what can I do for you?', tasks: ['Explain the problem', 'Ask for a repair date', 'Stay polite'], phrases: ['The AC is not working', 'Could you send someone?', 'When can it be fixed?', 'Thank you for your help'] };
     if (sys.includes('personal facts')) return { facts: ['Works in an office', 'Has a brother'] };
     if (sys.includes('IELTS writing examiner')) {
       const ans = (user.match(/<answer>([\s\S]*)<\/answer>/) || [])[1] || '';

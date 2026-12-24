@@ -1,4 +1,4 @@
-// Features added after comparing with leading speaking apps: hints, meaning help, translation, custom role-plays,
+// Features added after comparing with leading speaking apps: hints, meaning help, translation, custom role plays,
 // tutor memory, session reports + history, XP / levels / badges, pronunciation drill, native file save.
 import { escapeHtml as esc, fluency, normWords, safeTag } from './check.js';
 import { meanLang } from './langs.js';
@@ -44,11 +44,24 @@ export const wordsHtml = (words, esc) => (words?.length ? `<div class="wmean">${
 
 export async function makeScenario(ctx, description) {
   const j = await ctx.api().chatJson([
-    { role: 'system', content: 'Turn the learner\'s description into an English speaking role-play. Return JSON only: {"title":"short title","icon":"one emoji","role":"who the AI plays, with attitude and what they want","goal":"what the learner should practise, one sentence","opener":"the AI character\'s first line, one or two sentences ending with a question"}' },
+    { role: 'system', content: 'Turn the learner\'s description into an English speaking role-play. Return JSON only: {"title":"short title","icon":"one emoji","role":"who the AI plays, with attitude and what they want","goal":"what the learner should practise, one sentence","opener":"the AI character\'s first line, one or two sentences ending with a question","tasks":["exactly 3 short things the learner should do in this talk"],"phrases":["4 short useful phrases the learner can say"]}' },
     { role: 'user', content: `<description>${safeTag(description)}</description>` }], { model: ctx.S().chatModel, temperature: 0.5, maxTokens: 300 });
-  if (!j.role || !j.opener) throw new Error('Could not create the role-play. Try describing it differently.');
-  return { id: 'custom_' + Date.now(), title: String(j.title || 'My role-play'), icon: String(j.icon || '🎬').slice(0, 4),
-    role: String(j.role), goal: String(j.goal || 'Speak clearly and naturally.'), opener: String(j.opener), custom: true };
+  if (!j.role || !j.opener) throw new Error('Could not create the role play. Try describing it differently.');
+  return { id: 'custom_' + Date.now(), title: String(j.title || 'My role play'), icon: String(j.icon || '🎬').slice(0, 4),
+    role: String(j.role), goal: String(j.goal || 'Speak clearly and naturally.'), opener: String(j.opener), custom: true,
+    tasks: (Array.isArray(j.tasks) ? j.tasks : []).map(String).filter(Boolean).slice(0, 3), phrases: (Array.isArray(j.phrases) ? j.phrases : []).map(String).filter(Boolean).slice(0, 4) };
+}
+
+// after a role play: which of the tasks the learner really did, and two lines said better
+export async function goalCheck(ctx, rec) {
+  const tasks = rec.sc?.tasks || [];
+  const talk = (rec.lines || []).slice(-40).map(l => `${l.who === 'me' ? 'Learner' : 'Other person'}: ${splitMeaning(l.text).say}`).join('\n');
+  const j = await ctx.api().chatJson([
+    { role: 'system', content: `You check a speaking role play. Decide for each task if the learner really did it in the conversation (true or false); be fair, not strict about grammar. Return JSON only: {"done":[true or false for each task, in order],"good":"one short sentence in simple English about what went well","better":[{"said":"a sentence the learner said","say":"a more natural way to say it"}] (0 to 2 items)}` },
+    { role: 'user', content: `Role play: ${safeTag(rec.sc?.title || '')}\nTasks:\n${tasks.map((t, i) => `${i + 1}. ${t}`).join('\n')}\nConversation:\n<talk>${safeTag(talk)}</talk>` }],
+  { model: ctx.S().chatModel, temperature: 0.2, maxTokens: 500 });
+  return { done: tasks.map((_, i) => !!(j.done || [])[i]), good: String(j.good || ''),
+    better: (Array.isArray(j.better) ? j.better : []).map(x => ({ said: String(x?.said || ''), say: String(x?.say || '') })).filter(x => x.said && x.say).slice(0, 2) };
 }
 
 // the words a learner needs to talk about their own field (any profession or subject)
@@ -91,7 +104,7 @@ export const BADGES = [
   { id: 'fixed10', icon: '✅', title: '10 mistakes fixed', test: s => s.mistakes.filter(m => m.fixed).length >= 10 },
   { id: 'lessons5', icon: '📘', title: '5 lessons completed', test: s => Object.values(s.lessons).filter(l => l.done).length >= 5 },
   { id: 'words25', icon: '🔤', title: '25 words used in speech', test: s => Object.values(s.vocab).filter(v => v.kind === 'word' && v.used > 0).length >= 25 },
-  { id: 'roleplay', icon: '🎭', title: 'First role-play', test: s => s.sessions.some(x => x.scenario) },
+  { id: 'roleplay', icon: '🎭', title: 'First role play', test: s => s.sessions.some(x => x.scenario) },
   { id: 'ielts', icon: '🎓', title: 'IELTS mock done', test: s => s.assessments.some(a => a.kind === 'ielts') },
   { id: 'placement', icon: '📊', title: 'Level tested', test: s => s.assessments.some(a => a.kind === 'placement') },
   { id: 'hour', icon: '💬', title: '60 minutes spoken in total', test: s => Object.values(s.days).reduce((a, d) => a + d.speakS, 0) >= 3600 },
@@ -161,22 +174,45 @@ export function tipsFor(rec, rules) {
   for (const f of rec.fixes) cats[f.category] = (cats[f.category] || 0) + 1;
   const top = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
   if (top) tips.push(`Most common fix today: ${(rules[top[0]] || rules.other).title}. ${(rules[top[0]] || rules.other).rule}`);
-  if (!tips.length) tips.push('Great flow today. Next time try a role-play or a strict-teacher session.');
+  if (!tips.length) tips.push('Great flow today. Next time try a role play or a strict-teacher session.');
   return tips;
 }
 
-export function reportView(ctx, rec, { onPractise, onHome }) {
-  const rules = ctx.DATA.RULES;
-  ctx.view.innerHTML = `<h1>Session report</h1><p class="muted">${esc(when(rec.end || rec.at))}${rec.scenario ? ' · ' + esc(rec.scenario) : ''}</p>
-    <div class="grid2"><div class="card"><div class="muted small">You spoke</div><div class="stat">${rec.minutes.toFixed(1)} min</div></div>
+// the role play goal: each task ticked or not, what went well, two lines said better
+async function showGoal(ctx, rec) {
+  const box = () => document.getElementById('goalb');
+  const paint = g => {
+    if (!box()) return;
+    const n = g.done.filter(Boolean).length, tasks = rec.sc.tasks;
+    box().innerHTML = `<div class="goalscore"><b>${n} of ${tasks.length}</b><span class="muted small">${n === tasks.length ? 'Goal reached. Well done' : n ? 'Good start. Try again to finish every task' : 'Try again and do each task'}</span></div>
+      <ol class="tasks">${tasks.map((t, i) => `<li class="${g.done[i] ? 'ok' : 'no'}"><span class="tk" aria-label="${g.done[i] ? 'Done' : 'Not yet'}">${g.done[i] ? '✓' : ''}</span>${esc(t)}</li>`).join('')}</ol>
+      ${g.good ? `<p class="small">${esc(g.good)}</p>` : ''}
+      ${g.better.length ? `<div class="lbl2">Say it better</div>${g.better.map(b => `<p class="small"><span class="strike">${esc(b.said)}</span><br><span class="good">${esc(b.say)}</span></p>`).join('')}` : ''}`;
+  };
+  if (rec.goal) return paint(rec.goal);
+  if (!(rec.lines || []).some(l => l.who === 'me')) { box().innerHTML = '<p class="muted small">Say a few things in the role play and Ava checks your goal.</p>'; return; }
+  try {
+    const g = await goalCheck(ctx, rec);
+    rec.goal = g; const s = (ctx.store.s.sessions || []).find(x => x.id === rec.id); if (s) s.goal = g; ctx.store.save();
+    paint(g);
+  } catch (e) { if (box()) box().innerHTML = `<p class="muted small">Could not check your goal right now. ${esc(e.message || '')}</p>`; }
+}
+
+export function reportView(ctx, rec, { onPractise, onHome, onAgain }) {
+  const rules = ctx.DATA.RULES, tasks = rec.sc?.tasks || [];
+  ctx.view.innerHTML = `<h1>${rec.scenario ? 'Role play report' : 'Session report'}</h1><p class="muted">${esc(when(rec.end || rec.at))}${rec.scenario ? '. ' + esc(rec.scenario) : ''}</p>
+    ${tasks.length ? `<div class="card goalcard" id="goal"><h2>Your goal</h2><div id="goalb"><p class="muted small">Ava is checking what you did…</p></div></div>` : ''}
+    <div class="grid2"><div class="card"><div class="muted small">You spoke</div><div class="stat">${rec.minutes >= 1 ? rec.minutes.toFixed(1) + ' min' : rec.minutes > 0 ? Math.max(1, Math.round(rec.minutes * 60)) + ' sec' : 'Typed'}</div></div>
       <div class="card"><div class="muted small">Answers</div><div class="stat">${rec.answers}</div></div>
-      <div class="card"><div class="muted small">Speed</div><div class="stat">${rec.wpm ? Math.round(rec.wpm) : 0}</div><div class="muted small">words a minute</div></div>
+      <div class="card"><div class="muted small">Speed</div>${rec.wpm ? `<div class="stat">${Math.round(rec.wpm)}</div><div class="muted small">words a minute</div>` : '<div class="stat">None</div><div class="muted small">Speak to see your speed</div>'}</div>
       <div class="card"><div class="muted small">Corrections</div><div class="stat">${rec.fixes.length}</div></div></div>
-    <div class="card"><h2>Tips for next time</h2>${tipsFor(rec, rules).map(t => `<p class="small">• ${esc(t)}</p>`).join('')}</div>
+    <div class="card"><h2>Tips for next time</h2>${tipsFor(rec, rules).map(t => `<p class="small">${esc(t)}</p>`).join('')}</div>
     ${rec.fixes.length ? `<div class="card"><h2>Your corrections</h2>${rec.fixes.map(f => `<p class="small"><span class="strike">${esc(f.original)}</span>&nbsp; <span class="good">${esc(f.correct)}</span><br><span class="muted">${esc((rules[f.category] || rules.other).title)}</span></p>`).join('')}
       ${onPractise ? '<button class="btn primary" id="rp">Practise them now</button>' : ''}</div>` : ''}
     <details class="card"><summary>Full conversation</summary>${rec.lines.map(l => `<p class="small"><b>${l.who === 'me' ? 'You' : 'Ava'}:</b> ${l.who === 'me' ? esc(l.text) : avaLine(l.text)}</p>`).join('')}</details>
-    <button class="btn" id="hm">Done</button>`;
+    ${onAgain ? '<button class="btn primary" id="again">Try this role play again</button>' : ''}<button class="btn" id="hm">Done</button>`;
+  if (onAgain) $('again').onclick = onAgain;
+  if (tasks.length) showGoal(ctx, rec);
   if (onPractise && $('rp')) $('rp').onclick = onPractise;
   $('hm').onclick = onHome;
   window.scrollTo(0, 0);

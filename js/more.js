@@ -1,4 +1,4 @@
-// Feature screens: daily plan, lessons, words, drills, role-plays, placement, IELTS, ratings, weekly report.
+// Feature screens: daily plan, lessons, words, drills, role plays, placement, IELTS, ratings, weekly report.
 import { escapeHtml as esc, fluency, normWords, repeatMatches, similarity } from './check.js';
 import { addDays, today } from './store.js';
 import { programDay, checkpointFor, nextCheckpoint, fieldScenarios, fieldPicker, setLevel } from './program.js';
@@ -275,7 +275,7 @@ function travelView(ctx, backTo) {
     <div class="sect">Role plays</div><div class="list">${t.scenarios.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
     <div class="sect">Topics</div><div class="list">${list.map((x, i) => `<button class="li" data-t="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.q)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
   $('bk').onclick = backTo;
-  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: trackScenario(t, t.scenarios[+b.dataset.i]) })));
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => roleBrief(ctx, trackScenario(t, t.scenarios[+b.dataset.i]), () => travelView(ctx, backTo))));
   ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => ctx.talk({ topic: list[+b.dataset.t] })));
 }
 
@@ -313,7 +313,7 @@ function trackView(ctx, t, backTo) {
     <div class="sect">Role plays</div><div class="list">${t.scenarios.map((x, i) => `<button class="li" data-i="${i}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>`);
   $('bk').onclick = backTo;
   $('kw').onclick = () => fieldWords(ctx, () => trackView(ctx, t, backTo), `${t.title} communication`);
-  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: trackScenario(t, t.scenarios[+b.dataset.i]) })));
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => roleBrief(ctx, trackScenario(t, t.scenarios[+b.dataset.i]), () => trackView(ctx, t, backTo))));
 }
 
 // ---------------------------------------------------------------- talk start: mode picker
@@ -342,26 +342,57 @@ export function afterSession(ctx, session, next) {
   $('sk').onclick = next;
 }
 
-// ---------------------------------------------------------------- role-plays
+// ---------------------------------------------------------------- role plays
+const CATS = ['Interviews', 'Work', 'Daily life', 'Travel and abroad', 'Social', 'Debates', 'Exams'];
+// best result so far for a role play, from saved goal checks
+function bestOf(ctx, title) {
+  let best = null;
+  for (const x of ctx.store.s.sessions || []) if (x.scenario === title && x.goal) { const n = x.goal.done.filter(Boolean).length; if (!best || n > best.n) best = { n, of: x.goal.done.length }; }
+  return best;
+}
+const rpRow = (ctx, s, attr) => { const b = bestOf(ctx, s.title); return `<button class="li" ${attr}><span class="ic">${esc(s.icon || '🎬')}</span><span class="grow"><b>${esc(s.title)}${s.custom ? ' <span class="pill">Mine</span>' : ''}</b><span class="muted small">${esc(s.goal)}</span></span>${b ? `<span class="pill ${b.n === b.of ? 'okp' : ''}">${b.n} of ${b.of}</span>` : '<span class="chev">›</span>'}</button>`; };
+
 export function roleplays(ctx) {
   const mine = ctx.store.s.customScenarios || [];
   const all = [...mine, ...ctx.DATA.scenarios];
-  view(ctx, `<h1>Role plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
+  const groups = [mine.length ? ['Your role plays', mine] : null, ...CATS.map(c => [c, ctx.DATA.scenarios.filter(x => (x.cat || 'Daily life') === c)])].filter(g => g && g[1].length);
+  view(ctx, `<h1>Role plays</h1><p class="lead">Practise real situations. Ava plays the other person. Each role play has 3 tasks, and Ava checks them at the end.</p>
     <div class="card"><h2>Create your own</h2><p class="muted small">Describe any situation, for example asking your landlord to fix the AC.</p>
-      <textarea id="desc" rows="2" placeholder="Describe the situation"></textarea><button class="btn primary" id="mk" style="margin-top:10px">Create role play</button></div>
-    <div class="sect">Ready role plays</div><div class="list">${all.map((s, i) => `<button class="li" data-i="${i}"><span class="ic">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}${s.custom ? ' <span class="pill">Mine</span>' : ''}</b><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
+      <textarea id="desc" rows="2" maxlength="300" placeholder="Describe the situation"></textarea><button class="btn primary" id="mk" style="margin-top:10px">Create role play</button></div>
+    ${groups.map(([name, list]) => `<div class="sect">${esc(name)}</div><div class="list">${list.map(x => rpRow(ctx, x, `data-i="${all.indexOf(x)}"`)).join('')}</div>`).join('')}`);
   back(ctx);
-  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: all[+b.dataset.i] })));
+  ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => roleBrief(ctx, all[+b.dataset.i], () => roleplays(ctx))));
   $('mk').onclick = async () => {
     const d = $('desc').value.trim();
-    if (d.length < 8) return ctx.toast('Describe the situation in a few words first');
+    if (d.length < 8) { $('desc').focus(); return ctx.toast('Describe the situation in a few words first'); }
     $('mk').disabled = true; $('mk').textContent = 'Creating…';
     try {
       const sc = await ctx.feat.makeScenario(ctx, d);
       ctx.store.s.customScenarios = [sc, ...mine].slice(0, 20); ctx.store.save();
-      ctx.talk({ scenario: sc });
-    } catch (e) { ctx.toast(e.message, 4000); $('mk').disabled = false; $('mk').textContent = 'Create role play'; }
+      roleBrief(ctx, sc, () => roleplays(ctx));
+    } catch (e) { ctx.toast(e.message, 4000); if ($('mk')) { $('mk').disabled = false; $('mk').textContent = 'Create role play'; } }
   };
+}
+
+// before a role play: who Ava plays, your goal and tasks, phrases to use, and how hard it should be
+export function roleBrief(ctx, sc, backTo = () => roleplays(ctx)) {
+  const S = ctx.S(), en = (ctx.store.s.profile.lang || 'en') === 'en';
+  const mood = ['easy', 'normal', 'hard'].includes(S.rpMood) ? S.rpMood : 'normal';
+  const who = String(sc.role || '').split(/[.;]/)[0].trim();
+  const best = bestOf(ctx, sc.title);
+  view(ctx, `<button class="back" id="bk">‹ Back</button><div class="eyebrow">Role play${sc.cat ? `<span class="sep"></span>${esc(sc.cat)}` : ''}</div><h1>${esc(sc.title)}</h1>
+    <div class="card brief"><div class="lbl2">Ava plays</div><p>${esc(who.charAt(0).toUpperCase() + who.slice(1))}</p>
+      <div class="lbl2">Your goal</div><p>${esc(sc.goal)}</p>
+      ${sc.tasks?.length ? `<div class="lbl2">Your tasks</div><ol class="tasks">${sc.tasks.map(t => `<li><span class="tk"></span>${esc(t)}</li>`).join('')}</ol>` : ''}
+      ${best ? `<p class="muted small" style="margin:8px 0 0">Your best so far: ${best.n} of ${best.of} tasks</p>` : ''}</div>
+    ${en && sc.phrases?.length ? `<div class="card"><div class="lbl2">Useful phrases</div><p class="muted small" style="margin:-4px 0 4px">Tap one to hear it.</p>${sc.phrases.map((p, k) => `<button class="ex" data-p="${k}">${esc(p)}</button>`).join('')}</div>` : ''}
+    <div class="card form"><label style="margin-top:0">How should Ava act</label>
+      <div class="seg" id="mood">${[['easy', 'Easy', 'Patient and slow'], ['normal', 'Normal', 'Like real life'], ['hard', 'Hard', 'Tough questions']].map(([k, l, d]) => `<button data-v="${k}" class="${mood === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</div></div>
+    <button class="btn primary big" id="go">Start the role play</button>`);
+  $('bk').onclick = backTo;
+  ctx.view.querySelectorAll('[data-p]').forEach(b => (b.onclick = () => say(ctx, sc.phrases[+b.dataset.p])));
+  ctx.view.querySelectorAll('#mood button').forEach(b => (b.onclick = () => { S.rpMood = b.dataset.v; ctx.store.save(); ctx.view.querySelectorAll('#mood button').forEach(x => x.classList.toggle('on', x === b)); }));
+  $('go').onclick = () => ctx.talk({ scenario: { ...sc, mood: ['easy', 'normal', 'hard'].includes(S.rpMood) ? S.rpMood : 'normal' } });
 }
 
 // ---------------------------------------------------------------- practise anything: any situation, any kind of speaking
@@ -375,11 +406,11 @@ export function anything(ctx, backTo = () => hub(ctx)) {
     <p class="lead">Tell Ava any situation. She becomes the other person and helps you speak.</p>
     <div class="card anything"><label for="desc" style="margin-top:0">What do you want to practise?</label>
       <textarea id="desc" rows="3" maxlength="300" placeholder="For example: I have a visa interview at the embassy tomorrow"></textarea>
-      <button class="btn primary" id="mk" style="margin-top:12px">▶ Start role-play</button></div>
+      <button class="btn primary" id="mk" style="margin-top:12px">Start role play</button></div>
     <div class="sect">Ideas</div><div class="chips">${IDEAS.map(([i, t], k) => `<button data-i="${k}">${i} ${esc(t)}</button>`).join('')}</div>
-    ${mine.length ? `<div class="sect">Your role-plays</div><div class="list">${mine.map((x, i) => `<button class="li" data-m="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
+    ${mine.length ? `<div class="sect">Your role plays</div><div class="list">${mine.map((x, i) => `<button class="li" data-m="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
     <div class="sect">Ready-made</div><div class="list">${ctx.DATA.scenarios.slice(0, 12).map((x, i) => `<button class="li" data-s="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
-    <button class="btn" id="allrp" style="margin-top:12px">See all role-plays</button>`);
+    <button class="btn" id="allrp" style="margin-top:12px">See all role plays</button>`);
   $('bk').onclick = backTo;
   const create = async d => {
     if (d.length < 6) { $('desc').focus(); return ctx.toast('Describe the situation in a few words'); }
@@ -387,13 +418,13 @@ export function anything(ctx, backTo = () => hub(ctx)) {
     try {
       const sc = await ctx.feat.makeScenario(ctx, d);
       ctx.store.s.customScenarios = [sc, ...(ctx.store.s.customScenarios || [])].slice(0, 20); ctx.store.save();
-      ctx.talk({ scenario: sc });
-    } catch (e) { ctx.fail(e, () => create(d)); b.disabled = false; b.textContent = '▶ Start role-play'; }
+      roleBrief(ctx, sc, () => anything(ctx, backTo));
+    } catch (e) { ctx.fail(e, () => create(d)); b.disabled = false; b.textContent = 'Start role play'; }
   };
   $('mk').onclick = () => create($('desc').value.trim());
   ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => { $('desc').value = IDEAS[+b.dataset.i][1]; create(IDEAS[+b.dataset.i][1]); }));
-  ctx.view.querySelectorAll('[data-m]').forEach(b => (b.onclick = () => ctx.talk({ scenario: mine[+b.dataset.m] })));
-  ctx.view.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => ctx.talk({ scenario: ctx.DATA.scenarios[+b.dataset.s] })));
+  ctx.view.querySelectorAll('[data-m]').forEach(b => (b.onclick = () => roleBrief(ctx, mine[+b.dataset.m], () => anything(ctx, backTo))));
+  ctx.view.querySelectorAll('[data-s]').forEach(b => (b.onclick = () => roleBrief(ctx, ctx.DATA.scenarios[+b.dataset.s], () => anything(ctx, backTo))));
   $('allrp').onclick = () => roleplays(ctx);
 }
 

@@ -290,7 +290,7 @@ function onboarding(step = 0) {
   } else {
     $view.innerHTML = `${dots(6)}<div class="hero"><div class="logo">${svg('message', 44)}</div><h1>All set, ${esc(p.name)}!</h1>
       <p class="lead">Allow the microphone, then just speak. When you pause, Ava answers in voice. No typing needed.</p></div>
-      ${langs.langOf(store.s) !== 'en' ? `<div class="card"><b>${esc(langs.lang(store.s).name)}</b><p class="muted small" style="margin:4px 0 0">Level ${esc(langs.langLevel(store.s))} · talks, topics, role-plays and instant corrections. Switch language any time from Home.</p></div>` : ''}
+      ${langs.langOf(store.s) !== 'en' ? `<div class="card"><b>${esc(langs.lang(store.s).name)}</b><p class="muted small" style="margin:4px 0 0">Level ${esc(langs.langLevel(store.s))} · talks, topics, role plays and instant corrections. Switch language any time from Home.</p></div>` : ''}
       <div class="card"${langs.langOf(store.s) !== 'en' ? ' hidden' : ''}><b>Your plan</b><div class="obsum">${[['Goal', (path.pathOf(p.obPath) || path.pathOf('pro')).title], ['Level', `${p.startLevel || 'B1'} ${(program.LEVELS[p.startLevel] || program.LEVELS.B1).title}`], ['Timeline', rmplan.tlLabel(p.obDays || 90)], ['Each day', program.PACES[p.pace || 'standard'].sub]].map(([k, v]) => `<div class="obrow"><span class="muted">${k}</span><b>${esc(v)}</b></div>`).join('')}</div></div>
       ${isNative ? `<div class="card"><b>Remind me every day</b>
         <div class="chips" id="remc" style="margin-top:10px">${[['09:00', 'Morning 9 am'], ['13:00', 'Afternoon 1 pm'], ['20:00', 'Evening 8 pm'], ['22:00', 'Night 10 pm'], ['', 'No thanks']].map(([v, l]) => `<button data-t="${v}" class="${v === '20:00' ? 'on' : ''}">${l}</button>`).join('')}</div></div>` : ''}
@@ -540,7 +540,7 @@ async function talk(opts = {}) {
     id: rec?.id || 's' + Date.now().toString(36), startedAt: rec?.at || new Date().toISOString(), t0: Date.now(),
     speakS: rec ? (rec.speakS ?? (+rec.minutes || 0) * 60) : 0, answers: rec?.answers || 0, mistakes: rec?.mistakes || 0,
     lines: rec ? [...(rec.lines || [])] : [], fixes: rec ? [...(rec.fixes || [])] : [], wpmSum: rec?.wpmSum || 0, wpmN: rec?.wpmN || 0,
-    scenario: scen?.title || null, sc: scen ? { title: scen.title, icon: scen.icon, role: scen.role, goal: scen.goal, opener: scen.opener } : null,
+    scenario: scen?.title || null, sc: scen ? { title: scen.title, icon: scen.icon, role: scen.role, goal: scen.goal, opener: scen.opener, tasks: scen.tasks || [], phrases: scen.phrases || [], mood: scen.mood || '', cat: scen.cat || '', id: scen.id || '' } : null,
     topic, lang: code, mode, rm: scen?.rm || null };
   // what Ava remembers of this talk (the last lines of a resumed one too)
   const history = session.lines.slice(-24).map(l => l.who === 'me' ? { role: 'user', content: `<learner>${safeTag(l.text)}</learner>` } : { role: 'assistant', content: l.text });
@@ -874,7 +874,8 @@ async function talk(opts = {}) {
     feat.addXp(ctx, 10, 'session');
     autoBackup(true);
     more.afterSession(ctx, session, () => feat.reportView(ctx, r, {
-      onPractise: r.fixes.length ? () => practice(true) : null, onHome: () => go('home') }));
+      onPractise: r.fixes.length ? () => practice(true) : null, onHome: () => go('home'),
+      onAgain: r.sc?.tasks?.length ? () => more.roleBrief(ctx, r.sc, () => go('home')) : null }));
   };
 
   // leaving the call any way (End, back button, another tab) keeps the conversation

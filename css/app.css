@@ -1123,3 +1123,16 @@ div.li { cursor: default; }
 .chip .chipt { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
 .chip small { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.15; margin-top: 1px; }
 .chip:has(small) { padding-top: 6px; padding-bottom: 6px; text-align: start; }
+
+/* role plays: tasks, goal score */
+.brief p { margin: 0 0 12px; }
+.tasks { list-style: none; padding: 0; margin: 4px 0 6px; counter-reset: t; }
+.tasks li { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; line-height: 1.4; }
+.tasks .tk { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 13px; font-weight: 800; margin-top: 1px; }
+.brief .tasks .tk { counter-increment: t; border-color: var(--accent); color: var(--accent); }
+.brief .tasks .tk::before { content: counter(t); font-size: 12px; }
+.tasks li.ok .tk { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tasks li.no { color: var(--muted); }
+.goalscore { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; flex-wrap: wrap; }
+.goalscore b { font-size: 28px; font-weight: 800; }
+.pill.okp { background: var(--ok-bg); color: var(--ok); }

@@ -63,7 +63,7 @@ function autoComplete(ctx) {
       if (used >= Math.min(5, ids.length || 5)) { t.status = 'done'; t.result = `${used} words used`; changed = true; }
     }
     if (t.type === 'roleplay' && (s.sessions || []).some(x => x.scenario && x.at.slice(0, 10) === today())) {
-      t.status = 'done'; t.result = 'role-play done'; changed = true;
+      t.status = 'done'; t.result = 'role play done'; changed = true;
     }
   }
   if (changed) { ctx.store.save(); ctx.addXp?.(20); }

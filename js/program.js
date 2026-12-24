@@ -82,7 +82,7 @@ export function weekAt(P, k, profile = {}) {
   return { ...P.beyond[i % L], week: k, kind: 'beyond', phase: phaseBeyond(round), round };
 }
 
-// Role-plays for ANY field or profession the learner types — built from templates, so they work offline
+// Role plays for ANY field or profession the learner types — built from templates, so they work offline
 // and instantly; the AI plays the part with real field knowledge.
 export function fieldScenarios(field) {
   const f = String(field || '').trim() || 'your work';
@@ -134,12 +134,12 @@ export function buildSteps({ n, week, goal = 'daily', hasPlacement = true, due =
     if (ex) add('drill2', 'drill', null, null, 3, null, ex);
   }
   const talkMin = { light: 5, standard: 6, intensive: 8 }[pace] || 6;
-  // role-plays: the goal's scenario mid-week; the learner's own field at the end of the week (and both
+  // role plays: the goal's scenario mid-week; the learner's own field at the end of the week (and both
   // days once past the core weeks)
   const fieldRef = i => `F${(week.week * 2 + i) % 8}`;
   if (di === 6) add('check', 'check', `Weekly check: ${week.title}`, week.canDo, 5, '✅');
-  else if (di === 2) add('roleplay', 'roleplay', null, 'Role-play', 5, '🎭', field && week.kind === 'beyond' ? fieldRef(0) : sc[0]);
-  else if (di === 5) add('roleplay', 'roleplay', null, field ? `Your field · ${field}` : 'Role-play', 5, '🎭', field ? fieldRef(1) : sc[1 % sc.length]);
+  else if (di === 2) add('roleplay', 'roleplay', null, 'Role play', 5, '🎭', field && week.kind === 'beyond' ? fieldRef(0) : sc[0]);
+  else if (di === 5) add('roleplay', 'roleplay', null, field ? `Your field · ${field}` : 'Role play', 5, '🎭', field ? fieldRef(1) : sc[1 % sc.length]);
   else add('talk', 'talk', `Talk: ${week.title}`, week.talks[di], talkMin, '🗣');
   return steps;
 }
@@ -205,7 +205,7 @@ function decorate(ctx, st, week, n) {
     }
     case 'roleplay': {
       const sc = scenarioFor(ctx, st.ref);
-      o.title = `Role-play: ${sc.title}`; o.icon = sc.icon; o.done = talkedAs(sc.title); o.go = () => ctx.talk({ scenario: sc }); break;
+      o.title = `Role play: ${sc.title}`; o.icon = sc.icon; o.done = talkedAs(sc.title); o.go = () => ctx.talk({ scenario: sc }); break;
     }
     case 'talk': { const sc = talkScenario(week, n, s.profile.field); o.done = talkedAs(sc.title); o.go = () => ctx.talk({ scenario: sc }); break; }
     case 'check': { const sc = checkScenario(week); o.done = talkedAs(sc.title); o.go = () => ctx.talk({ scenario: sc }); break; }
@@ -340,7 +340,7 @@ export function pacePicker(ctx, onDone) {
     onPick: k => { setPace(ctx, k); onDone(); } });
 }
 export function goalPicker(ctx, onDone, back = onDone) {
-  picker(ctx, { title: 'What is your goal?', sub: 'Your role-plays and daily talks follow this.', back: ctx.store.s.profile.goal ? back : null,
+  picker(ctx, { title: 'What is your goal?', sub: 'Your role plays and daily talks follow this.', back: ctx.store.s.profile.goal ? back : null,
     items: Object.entries(GOALS).map(([k, g]) => [k, g.icon, g.title, g.sub || '']), cur: ctx.store.s.profile.goal,
     onPick: k => { setGoal(ctx, k); onDone(); } });
 }
@@ -403,7 +403,7 @@ export function roadmap(ctx, back) {
       <div class="card stat-c"><div class="muted small">Level now</div><div class="stat">${esc(ctx.store.level())}</div></div></div>
     <div class="sect">Make it yours</div><div class="list">
       ${row((LEVELS[pr.startLevel] || LEVELS.B1).icon, 'lvl', `Level: ${(LEVELS[pr.startLevel] || LEVELS.B1).title}`, 'How Ava speaks to you')}
-      ${row((GOALS[pr.goal] || GOALS.daily).icon, 'goal', `Goal: ${(GOALS[pr.goal] || GOALS.daily).title}`, 'Your role-plays follow this')}
+      ${row((GOALS[pr.goal] || GOALS.daily).icon, 'goal', `Goal: ${(GOALS[pr.goal] || GOALS.daily).title}`, 'Your role plays follow this')}
       ${row('🧑‍💼', 'field', pr.field ? `Field: ${pr.field}` : 'Add your field or job', 'Real situations from your work or studies')}
       ${row((PACES[pr.pace] || PACES.standard).icon, 'pace', `Pace: ${(PACES[pr.pace] || PACES.standard).title}`, (PACES[pr.pace] || PACES.standard).sub)}
       ${row(pr.planWeeks === 0 ? '♾' : '📅', 'len', `Plan: ${lengthTitle(pr.planWeeks ?? 12)}`, 'Your target, extend any time')}</div>
