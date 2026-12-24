@@ -1083,3 +1083,22 @@ body.incall { background: radial-gradient(110% 55% at 50% 0%, rgba(76, 111, 255,
 :root[data-theme="dark"] .welcome2 .pad button { background: var(--bg2); border-color: transparent; }
 :root[data-theme="dark"] .welcome2 .pad [data-x="del"], :root[data-theme="dark"] .welcome2 .pad .padbio { background: transparent; }
 :root[data-theme="dark"] .welcome { background: radial-gradient(110% 100% at 50% 0%, rgba(76, 111, 255, .5), transparent 75%); }
+
+/* =================================================================== v8 professional details */
+/* back: a clear pill, not a loose link */
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 14px 0 10px; margin: 0 0 14px; border-radius: 999px;
+  background: var(--bg2); color: var(--fg); font-size: 14.5px; font-weight: 650; }
+.back:active { transform: scale(.96); }
+/* empty states: an invitation, not a dead end */
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 34px 20px 26px; margin: 16px 0;
+  border: 1px dashed var(--line); border-radius: var(--radius); }
+.empty .ic { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 6px; }
+.empty b { font-size: 17px; }
+.empty p { max-width: 300px; margin: 0 0 8px; }
+.empty .btn { width: auto; min-width: 180px; }
+/* section labels inside cards: sentence case, quiet */
+.lbl2 { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 700; color: var(--fg); }
+.lbl2 .muted { font-weight: 500; margin-left: 6px; }
+/* numbered rows */
+.li .ic.stepn { font-weight: 800; font-size: 15px; background: var(--accent-soft); color: var(--accent); }
+div.li { cursor: default; }

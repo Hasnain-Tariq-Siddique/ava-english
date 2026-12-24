@@ -7,6 +7,7 @@ import { escapeHtml as esc, safeTag } from './check.js';
 import { celebrate } from './celebrate.js';
 import { track, trackScenario } from './comms.js';
 import { LANGS, langOf } from './langs.js';
+import { openLink } from './native.js';
 import { langPath, isLangPath, levelUpAfter, LV_NAME } from './langpath.js';
 import { GOALS, EXPS } from './career.js';
 import { packPlan } from './rolepacks.js';
@@ -358,7 +359,7 @@ export function stageView(ctx, rm, i, backTo) {
     checkView(ctx, rm, i, again);
   };
   ctx.view.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => talkOn(tops[+b.dataset.t])));
-  ctx.view.querySelectorAll('[data-src]').forEach(b => (b.onclick = () => { const u = s.trend.sources[+b.dataset.src]?.url; if (u && u.startsWith('https://')) location.href = u; }));
+  ctx.view.querySelectorAll('[data-src]').forEach(b => (b.onclick = () => { const u = s.trend.sources[+b.dataset.src]?.url; if (u && u.startsWith('https://')) openLink(u); }));   // opens outside the app, never inside it
 }
 
 async function learnView(ctx, rm, i, backTo) {

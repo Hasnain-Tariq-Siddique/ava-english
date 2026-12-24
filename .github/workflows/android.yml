@@ -57,6 +57,7 @@ jobs:
             ls -la "$AVA_KEYSTORE_PATH"
             ./gradlew --no-daemon assembleRelease
             cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Ava-English.apk"
+            rm -f "$AVA_KEYSTORE_PATH"   # the signing key never stays on the runner
             echo "SIGNED=release" >> "$GITHUB_ENV"
           else
             ./gradlew --no-daemon assembleDebug

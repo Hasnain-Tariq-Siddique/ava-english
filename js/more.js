@@ -347,9 +347,9 @@ export function roleplays(ctx) {
   const mine = ctx.store.s.customScenarios || [];
   const all = [...mine, ...ctx.DATA.scenarios];
   view(ctx, `<h1>Role plays</h1><p class="muted">Practise real situations. Ava plays the other person and corrects you as you go.</p>
-    <div class="card"><h2>➕ Create your own</h2><p class="muted small">Describe any situation. For example “asking my landlord to fix the AC”, “explaining a server outage to my boss”.</p>
-      <textarea id="desc" rows="2" placeholder="Describe the situation…"></textarea><button class="btn primary" id="mk" style="margin-top:8px">Create role-play</button></div>
-    ${all.map((s, i) => `<button class="task" data-i="${i}"><span class="tick">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}</b>${s.custom ? ' <span class="pill">mine</span>' : ''}<br><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
+    <div class="card"><h2>Create your own</h2><p class="muted small">Describe any situation, for example asking your landlord to fix the AC.</p>
+      <textarea id="desc" rows="2" placeholder="Describe the situation"></textarea><button class="btn primary" id="mk" style="margin-top:10px">Create role play</button></div>
+    <div class="sect">Ready role plays</div><div class="list">${all.map((s, i) => `<button class="li" data-i="${i}"><span class="ic">${esc(s.icon)}</span><span class="grow"><b>${esc(s.title)}${s.custom ? ' <span class="pill">Mine</span>' : ''}</b><span class="muted small">${esc(s.goal)}</span></span><span class="muted">›</span></button>`).join('')}`);
   back(ctx);
   ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => ctx.talk({ scenario: all[+b.dataset.i] })));
   $('mk').onclick = async () => {
@@ -360,7 +360,7 @@ export function roleplays(ctx) {
       const sc = await ctx.feat.makeScenario(ctx, d);
       ctx.store.s.customScenarios = [sc, ...mine].slice(0, 20); ctx.store.save();
       ctx.talk({ scenario: sc });
-    } catch (e) { ctx.toast(e.message, 4000); $('mk').disabled = false; $('mk').textContent = 'Create role-play'; }
+    } catch (e) { ctx.toast(e.message, 4000); $('mk').disabled = false; $('mk').textContent = 'Create role play'; }
   };
 }
 
@@ -445,7 +445,7 @@ export function lesson(ctx, t) {
   view(ctx, `<p class="muted"><span class="pill">${esc(t.cefr)}</span> Lesson</p><h1>${esc(t.title)}</h1>
     <div class="card"><div class="lbl2">Goal</div><p>${esc(t.objective)}</p>
       <div class="lbl2">Explanation</div><p>${esc(t.explanation)}</p></div>
-    <div class="card"><div class="lbl2">Examples (tap to hear)</div>${t.examples.map((e, i) => `<button class="ex" data-i="${i}">🔊 ${esc(e)}</button>`).join('')}
+    <div class="card"><div class="lbl2">Examples <span class="muted small">Tap one to hear it</span></div>${t.examples.map((e, i) => `<button class="ex" data-i="${i}">🔊 ${esc(e)}</button>`).join('')}
       <div class="lbl2">Common mistakes</div>${t.common_mistakes.map(m => `<p class="small"><span class="strike">${esc(m.wrong)}</span>&nbsp; <span class="good">${esc(m.right)}</span></p>`).join('')}</div>
     <div class="card"><div class="lbl2">Exercises</div>${gaps.map((e, i) => `<div class="exq"><div class="small">${i + 1}. ${esc(e.q)}</div><div class="typebar"><input data-g="${i}" autocomplete="off" autocapitalize="off"><span class="res" id="gr${i}"></span></div></div>`).join('')}
       <button class="btn primary" id="chk" style="margin-top:12px">Check answers</button><div id="gsum" class="small"></div></div>
@@ -707,9 +707,12 @@ export async function placement(ctx) {
 // ---------------------------------------------------------------- IELTS speaking mock
 async function ielts(ctx) {
   const I = ctx.DATA.ielts, k = Math.floor(Math.random() * I.part2.length);
-  view(ctx, `<h1>IELTS speaking mock</h1><div class="card"><p>Part 1: 4 short questions. Part 2: 1 minute to prepare, up to 2 minutes to talk. Part 3: 3 discussion questions. About 12 minutes.</p>
-    <p class="muted small">Practice estimate only, not an official IELTS result. Pronunciation is not scored (it needs audio analysis this app does not do). Questions are original practice questions.</p></div>
-    <button class="btn primary" id="go">Start</button>`);
+  view(ctx, `<div class="eyebrow">IELTS<span class="sep"></span>About 12 minutes</div><h1>Speaking mock test</h1><p class="lead">The same three parts as the real test. You get a band estimate at the end.</p>
+    <div class="list"><div class="li"><span class="ic stepn">1</span><span class="grow"><b>Short questions</b><span class="muted small">4 questions about you and your life</span></span></div>
+      <div class="li"><span class="ic stepn">2</span><span class="grow"><b>Long turn</b><span class="muted small">1 minute to prepare, then up to 2 minutes to talk</span></span></div>
+      <div class="li"><span class="ic stepn">3</span><span class="grow"><b>Discussion</b><span class="muted small">3 deeper questions on the same topic</span></span></div></div>
+    <p class="muted small" style="margin:14px 4px">A practice estimate, not an official IELTS result. Pronunciation is not scored. All questions are original.</p>
+    <button class="btn primary big" id="go">Start the test</button>`);
   back(ctx);
   await new Promise(r => ($('go').onclick = r));
   const all = [];

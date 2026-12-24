@@ -203,11 +203,12 @@ export function bindHistory(ctx, el, back) {
 
 export function conversations(ctx, back) {
   const ss = talked(ctx);
-  ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>Conversations</h1>
+  ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>Past conversations</h1>
     <p class="lead">Every talk is saved. Open one to read or continue it.</p>
-    ${ss.length ? `<div class="list">${ss.map(convRow).join('')}</div>` : '<div class="card"><p>No conversations yet.</p><p class="muted small">Start a talk, it is saved automatically after every answer.</p></div>'}`;
+    ${ss.length ? `<div class="list">${ss.map(convRow).join('')}</div>` : '<div class="empty"><span class="ic">💬</span><b>No conversations yet</b><p class="muted small">Every talk with Ava is saved here after each answer, so you can read it or continue later.</p><button class="btn primary" id="emptygo">Start a talk</button></div>'}`;
   window.scrollTo(0, 0);
   $('bk').onclick = back;
+  if ($('emptygo')) $('emptygo').onclick = () => ctx.go('talk');
   ctx.view.querySelectorAll('[data-sess]').forEach(b => (b.onclick = () => conversationView(ctx, ss[+b.dataset.sess], () => conversations(ctx, back))));
 }
 

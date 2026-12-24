@@ -75,7 +75,7 @@ export function myAnswersView(ctx, back) {
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>My answers</h1>
     <p class="lead">Your own answers about your life and work, in simple correct English. Say them again before an interview or a new job.</p>
     ${all.length ? `<div class="list">${all.map(([k, a], n) => `<button class="li" data-a="${n}"><span class="ic">🗣</span><span class="grow"><b>${esc(a.q)}</b><span class="muted small clamp">${esc(a.sentences.map(x => x.text).join(' '))}</span><span class="small">Said ${a.said || 0} time${a.said === 1 ? '' : 's'}</span></span><span class="chev">›</span></button>`).join('')}</div>`
-      : '<div class="card"><p style="margin:0">No answers yet. Finish the lesson of a Professional English step and answer its question about yourself.</p></div>'}`;
+      : '<div class="empty"><span class="ic">📄</span><b>No answers yet</b><p class="muted small">Finish the lesson of a Professional English step and answer its question about yourself. Your answers are kept here.</p></div>'}`;
   ctx.view.querySelector('#bk').onclick = back;
   ctx.view.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => {
     const [k, a] = all[+b.dataset.a];
