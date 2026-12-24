@@ -2,6 +2,9 @@
 // tutor memory, session reports + history, XP / levels / badges, pronunciation drill, native file save.
 import { escapeHtml as esc, fluency, normWords, safeTag } from './check.js';
 import { meanLang } from './langs.js';
+import { splitMeaning } from './tutor.js';
+// an Ava line in another language: what she said, with its meaning under it
+const avaLine = t => { const x = splitMeaning(t); return esc(x.say) + (x.mean ? `<span class="mean">${esc(x.mean)}</span>` : ''); };
 import { celebrate } from './celebrate.js';
 import { today } from './store.js';
 import { plugin } from './native.js';
@@ -172,7 +175,7 @@ export function reportView(ctx, rec, { onPractise, onHome }) {
     <div class="card"><h2>Tips for next time</h2>${tipsFor(rec, rules).map(t => `<p class="small">• ${esc(t)}</p>`).join('')}</div>
     ${rec.fixes.length ? `<div class="card"><h2>Your corrections</h2>${rec.fixes.map(f => `<p class="small"><span class="strike">${esc(f.original)}</span>&nbsp; <span class="good">${esc(f.correct)}</span><br><span class="muted">${esc((rules[f.category] || rules.other).title)}</span></p>`).join('')}
       ${onPractise ? '<button class="btn primary" id="rp">Practise them now</button>' : ''}</div>` : ''}
-    <details class="card"><summary>Full conversation</summary>${rec.lines.map(l => `<p class="small"><b>${l.who === 'me' ? 'You' : 'Ava'}:</b> ${esc(l.text)}</p>`).join('')}</details>
+    <details class="card"><summary>Full conversation</summary>${rec.lines.map(l => `<p class="small"><b>${l.who === 'me' ? 'You' : 'Ava'}:</b> ${l.who === 'me' ? esc(l.text) : avaLine(l.text)}</p>`).join('')}</details>
     <button class="btn" id="hm">Done</button>`;
   if (onPractise && $('rp')) $('rp').onclick = onPractise;
   $('hm').onclick = onHome;
@@ -224,7 +227,7 @@ export function conversationView(ctx, rec, back) {
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${esc(when(rec.end || rec.at))}</div><h1>${esc(sessionTitle(rec))}</h1>
     <p class="muted">${(+rec.minutes || 0).toFixed(1)} min spoken · ${rec.answers} answer${rec.answers === 1 ? '' : 's'} · ${(rec.fixes || []).length} correction${(rec.fixes || []).length === 1 ? '' : 's'}</p>
     <button class="btn primary" id="cont">▶ Continue this conversation</button>
-    <div class="card transcript">${(rec.lines || []).map(l => `<div class="msg ${l.who === 'me' ? 'me' : 'ava'}">${esc(l.text)}</div>`).join('')}</div>
+    <div class="card transcript">${(rec.lines || []).map(l => `<div class="msg ${l.who === 'me' ? 'me' : 'ava'}">${l.who === 'me' ? esc(l.text) : avaLine(l.text)}</div>`).join('')}</div>
     ${(rec.fixes || []).length ? `<div class="sect">Corrections</div><div class="card">${rec.fixes.map(f => `<p class="small"><span class="strike">${esc(f.original)}</span>&nbsp; <span class="good">${esc(f.correct)}</span><br><span class="muted">${esc(f.explanation || (rules[f.category] || rules.other || {}).title || '')}</span></p>`).join('')}</div>` : ''}
     <button class="btn ghost" id="del" style="color:var(--bad)">Delete this conversation</button>`;
   window.scrollTo(0, 0);

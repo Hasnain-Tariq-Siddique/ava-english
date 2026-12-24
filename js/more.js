@@ -495,7 +495,7 @@ export function lesson(ctx, t) {
 export function wordsView(ctx) {
   const st = ctx.store, words = st.pickDaily('word', ctx.DATA.words, 8, st.level());
   view(ctx, `<h1>Words of the day</h1><p class="muted">Learn them, then use each one in your own spoken sentence. A word counts as learned only when you use it while speaking.</p>
-    ${words.map((w, i) => { const used = st.s.vocab[w.id]?.used > 0; return `<div class="card"><div class="row"><div class="grow"><span class="big">${esc(w.word)}</span> <span class="muted small">${esc(w.pos)} · ${esc(w.level)}</span></div>${used ? '<span class="pill ok">used ✓</span>' : ''}</div>
+    ${words.map((w, i) => { const used = st.s.vocab[w.id]?.used > 0; return `<div class="card"><div class="row"><div class="grow"><span class="big">${esc(w.word)}</span> <span class="muted small">${esc(String(w.pos || "").replace(/\s*\/\s*/g, " or "))} · ${esc(w.level)}</span></div>${used ? '<span class="pill ok">used ✓</span>' : ''}</div>
       <p>${esc(w.meaning)}</p><p class="muted small">Stress: <b>${esc(w.stress)}</b></p>
       <p class="small">“${esc(w.example)}”</p>
       <div class="row"><button class="btn small" data-h="${i}">🔊 Hear</button><button class="btn small soft" data-u="${i}">🎙 Use it in a sentence</button></div><div class="small" id="wr${i}"></div></div>`; }).join('')}`);

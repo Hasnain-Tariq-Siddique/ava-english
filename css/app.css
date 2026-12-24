@@ -1104,7 +1104,7 @@ body.incall { background: radial-gradient(110% 55% at 50% 0%, rgba(76, 111, 255,
 div.li { cursor: default; }
 
 /* v9 meanings: another language always comes with its meaning */
-.msg .mean { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); color: var(--accent2, var(--muted)); font-size: 14.5px; line-height: 1.4; }
+.msg .mean, p .mean { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); color: var(--accent2, var(--muted)); font-size: 14.5px; line-height: 1.4; }
 .mmean { color: var(--accent2, var(--muted)); font-size: 14.5px; margin: 6px 0 0; }
 .wmean { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .wmean span { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px; font-size: 13.5px; color: var(--muted); }

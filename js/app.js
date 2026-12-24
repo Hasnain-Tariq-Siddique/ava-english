@@ -558,7 +558,8 @@ async function talk(opts = {}) {
   voice.rate = ez ? Math.min(S().rate, 0.85) : S().rate; voice.pick(S().voiceURI);
   if (ez) $('help').classList.add('glow');
   const setChip = () => {
-    $('chip').textContent = (en ? '' : L.short + ' · ') + (scen ? `${scen.icon || ''} ${scen.title}` : topic ? topic.title : 'Free talk');
+    const what = scen ? `${scen.icon || ''} ${scen.title}` : topic ? topic.title : 'Free talk';
+    $('chip').textContent = en ? what : `${what} in ${L.name}`;
   };
   setChip();
   $('chip').onclick = () => { if (scen || topic) return card(`<b>${esc(scen ? scen.title : topic.title)}</b><br><span class="muted small">${esc(scen ? scen.goal : topic.q)}</span>`); cleanup?.(); cleanup = null; more.talkStart(ctx, true); };

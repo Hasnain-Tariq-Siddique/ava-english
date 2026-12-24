@@ -224,3 +224,10 @@ test('meaning language: English by default, the learner can choose another', asy
   assert.equal(meanLang({ settings: { meanLang: '<img>' } }), 'English');
   assert.ok(MEAN_LANGS.includes('Arabic'));
 });
+
+test('the phone build joins all code into one file without errors', async () => {
+  const { buildSync } = await import('esbuild');
+  const r = buildSync({ entryPoints: ['js/app.js'], bundle: true, format: 'esm', minify: true, write: false, target: 'es2020', logLevel: 'silent' });
+  assert.equal(r.errors.length, 0);
+  assert.ok(r.outputFiles[0].text.length > 100000);
+});
