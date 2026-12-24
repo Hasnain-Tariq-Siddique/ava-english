@@ -192,3 +192,13 @@ test('PIN wait cannot be skipped by changing the phone time or restarting the ap
   const old = { ...(await sec.makeLock('4826')), until: Date.now() + 60e3 }; delete old.waitMs;   // a lock saved by an older build
   assert.ok(!(await sec.checkPin(old, '4826', 0)).ok && !('until' in old));
 });
+
+test('every code file minifies cleanly for the phone build', async () => {
+  const { transformSync } = await import('esbuild');
+  const { readdirSync, readFileSync } = await import('node:fs');
+  for (const n of readdirSync('js').filter(n => n.endsWith('.js'))) {
+    const out = transformSync(readFileSync('js/' + n, 'utf8'), { loader: 'js', minify: true, format: 'esm', charset: 'utf8', target: 'es2020' }).code;
+    assert.ok(out.length > 0, n);
+  }
+  assert.ok(transformSync(readFileSync('css/app.css', 'utf8'), { loader: 'css', minify: true, target: 'chrome90' }).code.length > 1000);
+});

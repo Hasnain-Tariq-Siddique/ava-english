@@ -105,7 +105,7 @@ public class AvaSecurePlugin extends Plugin {
         });
     }
 
-    private static final int BIO = BiometricManager.Authenticators.BIOMETRIC_WEAK;
+    private static final int BIO = BiometricManager.Authenticators.BIOMETRIC_STRONG;   // fingerprint or secure face only: weak face unlock can be fooled by a photo
 
     @PluginMethod
     public void bioStatus(PluginCall call) {

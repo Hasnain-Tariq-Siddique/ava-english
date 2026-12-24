@@ -1,6 +1,9 @@
 package app.ava.english;
 
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
@@ -19,6 +22,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Arrays;
 
 /**
  * In-app update: downloads the new APK into the app's own cache and opens Android's
@@ -33,6 +37,45 @@ public class AvaUpdatePlugin extends Plugin {
         File dir = new File(getContext().getCacheDir(), "update");
         if (!dir.exists()) dir.mkdirs();
         return new File(dir, "Ava-English.apk");
+    }
+
+    /** GitHub answers from github.com and then from its own download hosts; nothing else is followed. */
+    private static boolean trustedHost(String u) {
+        try {
+            URL x = new URL(u);
+            String h = x.getHost().toLowerCase();
+            return "https".equals(x.getProtocol()) && (h.equals("github.com") || h.endsWith(".githubusercontent.com"));
+        } catch (Exception e) { return false; }
+    }
+
+    @SuppressWarnings("deprecation")
+    private Signature[] signatures(PackageInfo p) {
+        if (p == null) return null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) return p.signingInfo == null ? null : p.signingInfo.getApkContentsSigners();
+        return p.signatures;
+    }
+
+    /** The downloaded file must be Ava itself, signed with the same key as the app on this phone. */
+    @SuppressWarnings("deprecation")
+    private boolean sameApp(File apk) {
+        try {
+            PackageManager pm = getContext().getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            PackageInfo got = pm.getPackageArchiveInfo(apk.getPath(), flags);
+            PackageInfo mine = pm.getPackageInfo(getContext().getPackageName(), flags);
+            if (got == null || !getContext().getPackageName().equals(got.packageName)) return false;
+            Signature[] a = signatures(got), b = signatures(mine);
+            if ((a == null || a.length == 0) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {   // some phones read old style signatures from a file
+                PackageInfo old = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
+                a = old == null ? null : old.signatures;
+                PackageInfo mineOld = pm.getPackageInfo(getContext().getPackageName(), PackageManager.GET_SIGNATURES);
+                b = mineOld == null ? null : mineOld.signatures;
+            }
+            if (a == null || b == null || a.length == 0) return false;
+            Arrays.sort(a, (x, y) -> x.toCharsString().compareTo(y.toCharsString()));
+            Arrays.sort(b, (x, y) -> x.toCharsString().compareTo(y.toCharsString()));
+            return Arrays.equals(a, b);
+        } catch (Exception e) { return false; }
     }
 
     private boolean canInstall() {
@@ -62,7 +105,7 @@ public class AvaUpdatePlugin extends Plugin {
         new Thread(() -> {
             try {
                 File f = apkFile();
-                if (!(reuse && f.exists() && f.length() > 1_000_000)) {
+                if (!(reuse && f.exists() && f.length() > 1_000_000 && sameApp(f))) {
                     HttpURLConnection c = null;
                     String at = url;
                     for (int hop = 0; hop < 6; hop++) {           // GitHub sends the file from another host
@@ -74,7 +117,7 @@ public class AvaUpdatePlugin extends Plugin {
                         if (code >= 300 && code < 400) {
                             String next = c.getHeaderField("Location");
                             c.disconnect();
-                            if (next == null || !next.startsWith("https://")) throw new Exception("bad redirect");
+                            if (!trustedHost(next)) throw new Exception("bad redirect");   // only GitHub's own download hosts
                             at = next;
                             continue;
                         }
@@ -100,6 +143,7 @@ public class AvaUpdatePlugin extends Plugin {
                     }
                     c.disconnect();
                     if (part.length() < 1_000_000) throw new Exception("download too small");
+                    if (!sameApp(part)) { part.delete(); throw new Exception("not a real Ava update"); }   // same app, same signing key, or it is thrown away
                     if (f.exists()) f.delete();
                     if (!part.renameTo(f)) throw new Exception("could not save");
                 }

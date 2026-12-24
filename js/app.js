@@ -452,10 +452,10 @@ function dashStats() {
   const gp = Math.min(100, Math.round((mins / p.goalMin) * 100));
   return `<div class="dashtop"><div class="gring" style="--p:${gp}" role="img" aria-label="${Math.floor(mins)} of ${p.goalMin} minutes today"><div><b>${Math.floor(mins)}</b><span>of ${p.goalMin} min</span></div></div>
     <div class="grow"><b class="dashh">${gp >= 100 ? 'Daily goal reached' : mins >= 1 ? 'Keep going' : 'Today’s speaking goal'}</b><span class="muted small">${gp >= 100 ? 'Great work. Every extra minute helps.' : `${Math.max(0, Math.ceil(p.goalMin - mins))} minutes left to reach your goal`}</span></div></div>
-    <div class="kpis">
+    ${!last && !store.s.turns.length ? '' : `<div class="kpis">
       <div><span class="kv">${d.answers}</span><span class="kl">${d.answers === 1 ? "answer" : "answers"}</span></div>
       <div><span class="kv">${acc == null ? '0' : acc + '<small>%</small>'}</span><span class="kl">correct</span></div>
-      <div><span class="kv">${store.streak()}</span><span class="kl">day streak</span></div></div>
+      <div><span class="kv">${store.streak()}</span><span class="kl">day streak</span></div></div>`}
     ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))}. ${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed so far.</p>` : ''}`;
 }
 
@@ -1299,6 +1299,7 @@ function settings() {
   $('exp').onclick = () => exportBackup();
   $('imp').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
+    if (f.size > 8 * 1024 * 1024) return toast('This file is too big to be an Ava backup.', 4000);   // a real backup is far smaller; a huge file could freeze the phone
     try { const txt = await f.text(); if (!confirm('Replace your current progress on this phone with this backup?')) return; store.importJson(txt); toast('Backup restored'); go('home'); }
     catch (err) { toast(err.message, 4000); }
   };
