@@ -559,7 +559,7 @@ async function talk(opts = {}) {
   if (ez) $('help').classList.add('glow');
   const setChip = () => {
     const what = scen ? `${scen.icon || ''} ${scen.title}` : topic ? topic.title : 'Free talk';
-    $('chip').textContent = en ? what : `${what} in ${L.name}`;
+    $('chip').innerHTML = en ? esc(what) : `<span class="chipt">${esc(what)}</span><small>${esc(L.name)}</small>`;   // topic on top, the language under it
   };
   setChip();
   $('chip').onclick = () => { if (scen || topic) return card(`<b>${esc(scen ? scen.title : topic.title)}</b><br><span class="muted small">${esc(scen ? scen.goal : topic.q)}</span>`); cleanup?.(); cleanup = null; more.talkStart(ctx, true); };

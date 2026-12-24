@@ -84,7 +84,11 @@ export function situationView(ctx) {
     })));
     $('next').onclick = () => {
       const miss = ['goal', 'when', 'use'].find(k => !sit[k]);
-      if (miss) return ctx.toast('Please answer: ' + Q[miss].t, 3000);
+      if (miss) {   // take the learner to the question they missed and mark it
+        const g = ctx.view.querySelector(`[data-k="${miss}"]`), head = g?.previousElementSibling;
+        (head || g)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); g?.classList.add('need'); setTimeout(() => g?.classList.remove('need'), 1600);
+        return ctx.toast('Please answer: ' + Q[miss].t, 3000);
+      }
       const f = $('field').value.trim().slice(0, 60);
       if (f) p.field = f;
       p.situation = sit; ctx.store.save();

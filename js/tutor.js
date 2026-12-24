@@ -176,7 +176,9 @@ export class MockApi {
   async testKey() { return ['mock']; }
   async transcribe() { return { text: globalThis.__mockSay || 'Yesterday I go to office and meet my manager.', words: [], ms: 300 }; }
   async chatStream(_m, { onDelta } = {}) {
-    const parts = String(_m?.[0]?.content || '').includes('(= meaning)')   // another language: a line with its meaning, as a real model writes it
+    const sys0 = String(_m?.[0]?.content || '');
+    if (sys0.includes('Always speak Arabic')) { const a = ['مرحبا! ', 'كيف حالك اليوم؟ ', '(= Hello! How are you today?)']; let f = ''; for (const p of a) { await new Promise(r => setTimeout(r, 120)); f += p; onDelta?.(p, f); } return f; }
+    const parts = sys0.includes('(= meaning)')   // another language: a line with its meaning, as a real model writes it
       ? ['To zní ', 'rušně! ', '(= That sounds ', 'busy!) ', 'O čem jste mluvili ', 's manažerem? ', '(= What did you talk about ', 'with your manager?)']
       : ['Oh, that sounds ', 'busy! ', 'What did you ', 'talk about with ', 'your manager?'];
     let full = '';
