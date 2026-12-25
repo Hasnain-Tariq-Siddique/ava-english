@@ -799,7 +799,7 @@ export function progressExtra(ctx, el) {
     if (a == null || b == null || !b) return '';
     const d = a - b; if (Math.abs(d) < 0.05) return '';
     const good = better === 'up' ? d > 0 : d < 0;
-    return ` <span class="${good ? 'good' : 'bad'} small">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(unit ? 0 : 1)}${unit}</span>`;
+    return ` <span class="${good ? 'good' : 'bad'} small">${d > 0 ? 'up' : 'down'} ${Math.abs(d).toFixed(unit ? 0 : 1)}${unit}</span>`;
   };
   const tw = w.thisWeek, lw = w.lastWeek;
   const catsT = Object.entries(tw.cats).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -810,9 +810,8 @@ export function progressExtra(ctx, el) {
   const ratings = st.s.ratings.slice(-10);
   const H = (t, right = '') => `<div class="row"><h2 class="h2 grow" style="margin:0">${t}</h2>${right}</div>`;
   const line = (l, v, d = '') => `<div class="kvrow"><span class="grow">${l}</span><b>${v}</b>${d}</div>`;
-  el.innerHTML = `<section class="card">${H('This week', '<span class="muted small">Last week in brackets</span>')}
-      <div class="kvlist">${line('Minutes spoken', `${tw.min.toFixed(0)} <span class="muted">(${lw.min.toFixed(0)})</span>`, delta(tw.min, lw.min, ''))}
-      ${line('Answers', `${tw.answers} <span class="muted">(${lw.answers || 0})</span>`)}
+  el.innerHTML = `<section class="card">${H('Speaking details', '<span class="muted small">Last week in brackets</span>')}
+      <div class="kvlist">      ${line('Answers', `${tw.answers} <span class="muted">(${lw.answers || 0})</span>`)}
       ${line('Words a minute', `${tw.wpm ? Math.round(tw.wpm) : 0} <span class="muted">(${lw.wpm ? Math.round(lw.wpm) : 0})</span>`, delta(tw.wpm, lw.wpm, '', 'up'))}
       ${catsT.map(([c, n]) => line(esc((ctx.DATA.RULES[c] || ctx.DATA.RULES.other).title), `${n} <span class="muted">(${lw.cats[c] || 0})</span>`)).join('')}</div>
       <p class="muted small" style="margin-bottom:0">You improve when the same kinds of mistakes come less often while you keep speaking.</p></section>

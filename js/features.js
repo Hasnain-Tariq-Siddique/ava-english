@@ -261,8 +261,9 @@ export function conversations(ctx, back) {
 export function conversationView(ctx, rec, back) {
   const rules = ctx.DATA.RULES || {};
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><div class="eyebrow">${esc(when(rec.end || rec.at))}</div><h1>${esc(sessionTitle(rec))}</h1>
-    <p class="muted">${(+rec.minutes || 0).toFixed(1)} min spoken · ${rec.answers} answer${rec.answers === 1 ? '' : 's'} · ${(rec.fixes || []).length} correction${(rec.fixes || []).length === 1 ? '' : 's'}</p>
-    <button class="btn primary" id="cont">▶ Continue this conversation</button>
+    <p class="muted">${(+rec.minutes || 0) >= 0.1 ? `${(+rec.minutes).toFixed(1)} min spoken. ` : ''}${rec.answers} answer${rec.answers === 1 ? '' : 's'}. ${(rec.fixes || []).length} correction${(rec.fixes || []).length === 1 ? '' : 's'}</p>
+    ${rec.goal && rec.sc?.tasks?.length ? `<div class="card"><div class="lbl2">Role play goal: ${rec.goal.done.filter(Boolean).length} of ${rec.sc.tasks.length}</div><ol class="tasks">${rec.sc.tasks.map((t, i) => `<li class="${rec.goal.done[i] ? 'ok' : 'no'}"><span class="tk">${rec.goal.done[i] ? '✓' : ''}</span>${esc(t)}</li>`).join('')}</ol></div>` : ''}
+    <button class="btn primary" id="cont">Continue this conversation</button>
     <div class="card transcript">${(rec.lines || []).map(l => `<div class="msg ${l.who === 'me' ? 'me' : 'ava'}">${l.who === 'me' ? esc(l.text) : avaLine(l.text)}</div>`).join('')}</div>
     ${(rec.fixes || []).length ? `<div class="sect">Corrections</div><div class="card">${rec.fixes.map(f => `<p class="small"><span class="strike">${esc(f.original)}</span>&nbsp; <span class="good">${esc(f.correct)}</span><br><span class="muted">${esc(f.explanation || (rules[f.category] || rules.other || {}).title || '')}</span></p>`).join('')}</div>` : ''}
     <button class="btn ghost" id="del" style="color:var(--bad)">Delete this conversation</button>`;

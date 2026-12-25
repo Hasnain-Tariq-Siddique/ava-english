@@ -1052,6 +1052,33 @@ async function quickFire() {
 
 
 // ---------------------------------------------------------------- progress
+// this week next to last week: minutes, talks and days practised
+function weekCard() {
+  const sum = (from, n) => { let m = 0, d = 0; for (let k = 0; k < n; k++) { const x = store.s.days[addDays(from, k)]; const v = (x?.speakS || 0) / 60; m += v; if (v >= 1 || x?.answers) d++; } return { m, d }; };
+  const t = today(), wk = sum(addDays(t, -6), 7), prev = sum(addDays(t, -13), 7);
+  const talks = (store.s.sessions || []).filter(x => x.answers > 0 && (x.end || x.at || '').slice(0, 10) >= addDays(t, -6)).length;
+  const diff = Math.round(wk.m - prev.m);
+  const note = !prev.m && !wk.m ? 'Talk a little every day and this week fills up.'
+    : !prev.m ? 'Your first week. Keep it going.'
+    : diff > 0 ? `${diff} minute${diff === 1 ? '' : 's'} more than last week. Great work.`
+    : diff < 0 ? `${-diff} minute${diff === -1 ? '' : 's'} less than last week. A short talk today helps.` : 'Same as last week. Try one more talk.';
+  return `<section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">This week</h2><span class="muted small">Last 7 days</span></div>
+    <div class="wkrow"><div><b>${Math.round(wk.m)}</b><span>minutes</span></div><div><b>${talks}</b><span>${talks === 1 ? 'talk' : 'talks'}</span></div><div><b>${wk.d} of 7</b><span>days practised</span></div></div>
+    <p class="muted small" style="margin:10px 0 0">${note}</p></section>`;
+}
+// role plays done: best result of each, newest first
+function roleCard() {
+  const best = new Map();
+  for (const x of (store.s.sessions || []).slice().reverse()) {
+    if (!x.scenario || !x.goal) continue;
+    const n = x.goal.done.filter(Boolean).length, b = best.get(x.scenario);
+    if (!b) best.set(x.scenario, { n, of: x.goal.done.length, icon: x.sc?.icon || '🎬', times: 1 }); else { b.times++; if (n > b.n) b.n = n; }
+  }
+  if (!best.size) return '';
+  return `<section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">Role plays</h2><button class="linkbtn" id="rpall">All role plays</button></div>
+    <div class="list flat" style="margin-top:8px">${[...best].slice(0, 6).map(([t, b]) => `<div class="li static"><span class="ic">${esc(b.icon)}</span><span class="grow"><b>${esc(t)}</b><span class="muted small">Done ${b.times} time${b.times === 1 ? '' : 's'}</span></span><span class="pill ${b.n === b.of ? 'okp' : ''}">${b.n} of ${b.of}</span></div>`).join('')}</div></section>`;
+}
+
 function progress() {
   const days = [...Array(14)].map((_, k) => addDays(today(), k - 13));
   const mins = days.map(d => (store.s.days[d]?.speakS || 0) / 60);
@@ -1064,7 +1091,7 @@ function progress() {
   const wpmNow = wpm.length ? Math.round(wpm[wpm.length - 1]) : 0;
   const tile = (v, l, sub) => `<div class="tile"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const mainP = store.lang === 'en' ? path.myPlans(ctx).find(p => p.main && p.rm) : null, mainNd = mainP?.R.days.find(d => d.next);
-  const fresh = totalMin < 0.2 && !total;   // nothing spoken yet: one clear start card instead of empty charts
+  const fresh = totalMin < 0.2 && !total && !(store.s.sessions || []).some(x => x.answers > 0);   // typed talks count too   // nothing spoken yet: one clear start card instead of empty charts
   $view.innerHTML = `<h1 class="ptitle">Progress</h1>
     ${fresh ? `<section class="card hero2card"><div class="eyebrow">Getting started</div><h2 class="h2">Your progress starts with your first talk</h2>
       <p class="muted small">After each talk Ava shows here how many minutes you spoke, how fast you speak, the mistakes you fixed and your streak.</p>
@@ -1074,6 +1101,7 @@ function progress() {
       <div class="muted small">${mainNd ? `Day ${mainNd.i} of ${mainP.R.total}` : 'Every day is done'}${mainP.R.done ? `. ${mainP.R.done} ${mainP.R.done === 1 ? 'day' : 'days'} done` : ''}${mainP.R.missed ? `. ${mainP.R.missed} missed` : ''}</div></div><span class="pill">${Math.round((mainP.R.done / mainP.R.total) * 100)}%</span></div>
       <div class="schbar"><i style="width:${Math.round((mainP.R.done / mainP.R.total) * 100)}%"></i></div><button class="btn${fresh ? "" : " primary"}" id="pplan" style="margin-top:12px">Open my plan</button></section>`
       : ctx.DATA.program && store.lang === 'en' ? program.journeyCard(ctx) : ''}
+    ${fresh ? '' : weekCard() + roleCard()}
     <section class="card"${fresh ? ' hidden' : ''}><div class="row"><h2 class="h2 grow" style="margin:0">Last 14 days</h2><span class="muted small">Minutes a day</span></div>
       ${has ? `<div class="bars" style="margin-top:14px">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
       <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : +d.slice(8)}</span>`).join('')}</div>` : '<p class="muted small">Your chart appears after your first talk.</p>'}</section>
@@ -1086,6 +1114,7 @@ function progress() {
   document.getElementById('roadmap')?.addEventListener('click', () => program.roadmap(ctx, () => go('progress')));
   document.getElementById('schedp')?.addEventListener('click', () => sched.scheduleView(ctx, { back: () => go('progress') }));
   document.getElementById('pstart')?.addEventListener('click', () => go('talk'));
+  document.getElementById('rpall')?.addEventListener('click', () => more.roleplays(ctx));
   if (!fresh) more.progressExtra(ctx, document.getElementById('more'));
   const extra = document.getElementById('more');
   extra.insertAdjacentHTML('beforeend', feat.badgesCard(ctx) + (fresh ? '' : feat.historyCard(ctx)));
