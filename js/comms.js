@@ -71,7 +71,7 @@ export const TRACKS = [
     ['Explain a treatment', 'a patient who doesn\'t understand medical words and keeps asking "what does that mean?".', 'Explain a treatment simply and check understanding.', 'The doctor said something about a prescription, but I didn\'t really understand.'],
     ['Pharmacy', 'a pharmacist asking questions before giving medicine.', 'Ask for medicine and answer the pharmacist\'s questions.', 'Hi, how can I help you today?'],
   ]),
-  T('needs', '🩺', 'Doctor and daily needs', 'Clinic bank shops and offices', 'everyday needs: say clearly what you need, describe the problem, ask questions, check you understood, stay polite and firm',
+  T('needs', '🩺', 'Doctor and daily needs', 'Clinic, bank, shops and offices', 'everyday needs: say clearly what you need, describe the problem, ask questions, check you understood, stay polite and firm',
     [
       ['At the doctor', 'a doctor asking about the health problem of the learner. Ask when it started, where it hurts and what they already took.', 'Describe your symptoms clearly: what, where and since when.', 'Hello, please sit down. What seems to be the problem today?'],
       ['At the pharmacy', 'a pharmacist who asks a few questions before giving medicine.', 'Ask for medicine and understand how to take it.', 'Hi there. What can I get for you?'],

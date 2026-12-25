@@ -456,7 +456,7 @@ function dashStats() {
       <div><span class="kv">${d.answers}</span><span class="kl">${d.answers === 1 ? "answer" : "answers"}</span></div>
       <div><span class="kv">${acc == null ? '0' : acc + '<small>%</small>'}</span><span class="kl">correct</span></div>
       <div><span class="kv">${store.streak()}</span><span class="kl">day streak</span></div></div>`}
-    ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))}. ${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed so far.</p>` : ''}`;
+    ${last ? `<p class="muted small" style="margin:12px 0 0">Last talk ${esc(ago(last.end || last.at))}.${fixedTotal ? ` ${fixedTotal} mistake${fixedTotal === 1 ? '' : 's'} fixed so far.` : ''}</p>` : ''}`;
 }
 
 // ---------------------------------------------------------------- progress never lost: daily backup file on the phone
@@ -1182,7 +1182,7 @@ function settings() {
     <div class="sect">Security</div>
     <div class="card form"><label class="switch" style="margin-top:0"><span class="grow">App lock with PIN<small>${s.lock?.hash ? 'Ava asks for your PIN when it opens' : 'Anyone with your phone can open Ava'}</small></span><input type="checkbox" id="lockon" ${s.lock?.hash ? 'checked' : ''}><i></i></label>
       ${s.lock?.hash ? `${isNative ? `<label class="switch"><span class="grow">Private screen<small>No screenshots and hidden in recent apps</small></span><input type="checkbox" id="privon" ${s.lock.private !== false ? 'checked' : ''}><i></i></label>` : ''}<div id="bioslot"></div><div class="btnrow"><button class="btn" id="chpin">Change PIN</button><button class="btn" id="locknow">Lock now</button></div>` : ''}
-      <p class="muted small" style="margin-bottom:0">${s.keySealed ? 'Your key is encrypted on this phone.' : 'Add your key below. It is encrypted on this phone.'} Nothing you say or write is stored anywhere except this phone and the AI service you chose.</p></div>
+      <p class="muted small" style="margin-bottom:0">${s.keySealed ? 'Your key is encrypted on this phone.' : 'Add your AI key in AI service. It is encrypted on this phone.'} Nothing you say or write is stored anywhere except this phone and the AI service you chose.</p></div>
     <div class="sect">AI service</div>
     <div class="card form"><div class="row"><b class="grow">${s.apiKey ? `Using ${PROV[inUse].name}` : 'No service connected'}</b>${s.apiKey ? (s.models?.chat ? '<span class="pill okp">Connected</span>' : '<span class="pill badp">Not checked</span>') : ''}</div>
       <p class="muted small" style="margin:4px 0 10px">Two free services work with Ava. If one stops working or reaches its limit, switch to the other one here.</p>
@@ -1209,7 +1209,7 @@ function settings() {
     <div class="sect">Your data</div>
     <div class="list">${row('exp', '⬇', 'Back up my progress', isNative ? 'Saved to Documents' : 'Download a file')}
       <label class="li" for="imp"><span class="ic">♻</span><span class="grow"><b>Restore from a backup</b><span class="muted small">Open a backup file</span></span><span class="chev">›</span><input type="file" id="imp" accept="application/json,.json" hidden></label>
-      <button class="li danger" id="wipe"><span class="ic">🗑</span><span class="grow"><b>Delete everything</b><span class="muted small">Progress mistakes and key</span></span><span class="chev">›</span></button></div>
+      <button class="li danger" id="wipe"><span class="ic">🗑</span><span class="grow"><b>Delete everything</b><span class="muted small">Progress, mistakes and key</span></span><span class="chev">›</span></button></div>
     <p class="muted small center" style="margin-top:18px">Progress is stored only on this phone${isNative ? ' and backed up daily to Documents/AvaEnglish' : ''}. Speech and text are sent only to the AI service of your key to be understood and answered.</p>`;
   meMenu();
   const $ = id => document.getElementById(id);

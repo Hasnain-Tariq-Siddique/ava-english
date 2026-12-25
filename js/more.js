@@ -185,9 +185,9 @@ export const CATEGORIES = [
   { id: 'business', plan: true, icon: '🤝', title: 'Business and sales', sub: 'From small talk to closing', go: plan('business', (ctx, b) => workTalk(ctx, b), 'All work situations') },
   { id: 'present', plan: true, icon: '📊', title: 'Presentations', sub: 'Meetings and public speaking', go: plan('present', (ctx, b) => trackView(ctx, track('present'), b), 'All presentation role plays') },
   { id: 'exams', plan: true, icon: '🎓', title: 'Exams and study', sub: 'IELTS and university viva', en: true, go: plan('exams', (ctx, b) => examsView(ctx, b), 'Full IELTS tests and level test') },
-  { id: 'travel', plan: true, icon: '✈️', title: 'Travel and abroad', sub: 'Airport hotel and new country', go: plan('travel', (ctx, b) => travelView(ctx, b), 'All travel topics') },
+  { id: 'travel', plan: true, icon: '✈️', title: 'Travel and abroad', sub: 'Airport, hotel and a new country', go: plan('travel', (ctx, b) => travelView(ctx, b), 'All travel topics') },
   { id: 'social', plan: true, icon: '🎉', title: 'Friends and social life', sub: 'Small talk and making friends', go: plan('social', (ctx, b) => trackView(ctx, track('social'), b), 'All social role plays') },
-  { id: 'health', plan: true, icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic bank and shops', go: plan('health', (ctx, b) => trackView(ctx, track('needs'), b), 'All daily situations') },
+  { id: 'health', plan: true, icon: '🩺', title: 'Doctor and daily needs', sub: 'Clinic, bank and shops', go: plan('health', (ctx, b) => trackView(ctx, track('needs'), b), 'All daily situations') },
   { id: 'mine', icon: '📥', title: 'My own topics', sub: 'Import your topics as a plan', go: (ctx, b) => myPlans(ctx, b) },
   { id: 'any', icon: '🎯', title: 'Any situation', sub: 'You describe it', go: (ctx, b) => anything(ctx, b) },
 ];
@@ -322,8 +322,10 @@ export function talkStart(ctx, showModes = false) {
   ctx.setTab('talk');
   const st = ctx.store;
   if (!showModes) return ctx.talk({ mode: st.s.settings.mode || 'partner' });
-  view(ctx, `<h1>How should Ava teach?</h1><p class="lead">Choose a style. You can change it any time.</p>
-    <div class="list">${Object.entries(MODES).map(([k, m]) => `<button class="li ${(st.s.settings.mode || 'partner') === k ? 'sel' : ''}" data-m="${k}"><span class="ic">${(st.s.settings.mode || 'partner') === k ? '●' : '○'}</span><span class="grow"><b>${esc(m.title)}</b><span class="muted small">${esc(m.text)}</span></span></button>`).join('')}</div>`);
+  const cur = st.s.settings.mode || 'partner';
+  view(ctx, `<button class="back" id="bk">‹ Back</button><h1>How should Ava teach?</h1><p class="lead">Choose a style. Tap one to start a talk in that style. You can change it any time.</p>
+    <div class="list">${Object.entries(MODES).map(([k, m]) => `<button class="li ${cur === k ? 'sel' : ''}" data-m="${k}"><span class="ic">${m.icon || '💬'}</span><span class="grow"><b>${esc(m.title)}</b><span class="muted small">${esc(m.sub || m.text)}</span></span>${cur === k ? '<span class="tickc">✓</span>' : '<span class="chev">›</span>'}</button>`).join('')}</div>`);
+  $('bk').onclick = () => hub(ctx);
   ctx.view.querySelectorAll('[data-m]').forEach(b => (b.onclick = () => {
     st.s.settings.mode = b.dataset.m; st.save();
     ctx.talk({ mode: b.dataset.m });
@@ -398,7 +400,7 @@ export function roleBrief(ctx, sc, backTo = () => roleplays(ctx)) {
 // ---------------------------------------------------------------- practise anything: any situation, any kind of speaking
 const IDEAS = [['💼', 'A job interview for my dream job'], ['🛂', 'A visa interview at the embassy'], ['📊', 'Presenting my project at work'],
   ['🤝', 'A first meeting with a new client'], ['🩺', 'Explaining my problem to a doctor'], ['📞', 'Calling a company to complain about a bill'],
-  ['🎓', 'My university viva or thesis defence'], ['🗣', 'A friendly debate: is social media good or bad?'], ['🍽', 'Ordering food and asking about the menu'],
+  ['🎓', 'My university viva or thesis defence'], ['🗣', 'A friendly debate about social media'], ['🍽', 'Ordering food and asking about the menu'],
   ['🏫', 'Teaching a class of students'], ['💰', 'Asking my manager for a raise'], ['🎉', 'Small talk at a wedding or party']];
 export function anything(ctx, backTo = () => hub(ctx)) {
   const mine = ctx.store.s.customScenarios || [];
@@ -409,7 +411,7 @@ export function anything(ctx, backTo = () => hub(ctx)) {
       <button class="btn primary" id="mk" style="margin-top:12px">Start role play</button></div>
     <div class="sect">Ideas</div><div class="chips">${IDEAS.map(([i, t], k) => `<button data-i="${k}">${i} ${esc(t)}</button>`).join('')}</div>
     ${mine.length ? `<div class="sect">Your role plays</div><div class="list">${mine.map((x, i) => `<button class="li" data-m="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>` : ''}
-    <div class="sect">Ready-made</div><div class="list">${ctx.DATA.scenarios.slice(0, 12).map((x, i) => `<button class="li" data-s="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
+    <div class="sect">Ready role plays</div><div class="list">${ctx.DATA.scenarios.slice(0, 12).map((x, i) => `<button class="li" data-s="${i}"><span class="ic">${esc(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small">${esc(x.goal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
     <button class="btn" id="allrp" style="margin-top:12px">See all role plays</button>`);
   $('bk').onclick = backTo;
   const create = async d => {
@@ -460,7 +462,7 @@ function lessons(ctx) {
   const st = ctx.store, lv = st.level();
   view(ctx, `<h1>Lessons</h1><p class="muted">Grammar for speaking, A2–B1. Your level: <b>${esc(lv)}</b>. Lessons that fix your most frequent mistakes come first on the Today plan.</p>
     ${ctx.DATA.topics.map((t, i) => { const p = st.s.lessons[t.id]; return `<button class="task ${p?.done ? 'done' : ''}" data-i="${i}"><span class="tick">${p?.done ? '✓' : esc(t.cefr)}</span><span class="grow"><b>${esc(t.title)}</b><br><span class="muted small">${p ? `last score ${p.score}%` : esc(t.objective)}</span></span><span class="muted">›</span></button>`; }).join('')}
-    <p class="muted small">Lesson texts are drafts written for this app (not copied), tell us if something looks wrong.</p>`);
+    <p class="muted small">These lessons are written for this app. If something looks wrong, tell us in Me, Report a problem.</p>`);
   back(ctx);
   ctx.view.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => lesson(ctx, ctx.DATA.topics[+b.dataset.i])));
 }
@@ -623,7 +625,7 @@ async function shadowing(ctx) {
     if (!r || !$('q')) return;
     const m = repeatMatches(items[i], r.text);
     scores.push(m.ratio);
-    $('r').innerHTML = `<b class="${m.ratio >= 0.8 ? 'good' : 'bad'}">${Math.round(m.ratio * 100)}% match</b>${m.missing.length ? ` · missed: ${esc(m.missing.slice(0, 5).join(', '))}` : ''}<br>I heard: “${esc(r.text)}”`;
+    $('r').innerHTML = `<b class="${m.ratio >= 0.8 ? 'good' : 'bad'}">${Math.round(m.ratio * 100)}% match</b>${m.missing.length ? `. Missed: ${esc(m.missing.slice(0, 5).join(', '))}` : ''}<br>I heard: “${esc(r.text)}”`;
     await sleep(1500);
     if (!$('q')) return;   // the learner left this screen
   }

@@ -14,8 +14,8 @@ export const LADDER = [
   { lv: 'A1', title: 'Starter', can: 'Say hello and talk about yourself in short sentences' },
   { lv: 'A2', title: 'Talker', can: 'Talk about your day and your work and ask simple questions' },
   { lv: 'B1', title: 'Speaker', can: 'Keep a conversation going and tell a story with reasons' },
-  { lv: 'B2', title: 'Confident', can: 'Handle meetings interviews and clients without freezing' },
-  { lv: 'C1', title: 'Expert', can: 'Present persuade and debate clearly and naturally' },
+  { lv: 'B2', title: 'Confident', can: 'Handle meetings, interviews and clients without freezing' },
+  { lv: 'C1', title: 'Expert', can: 'Present, persuade and debate clearly and naturally' },
 ];
 export function ladderCard(store) {
   const cur = Math.max(0, LV.indexOf(store.level()));

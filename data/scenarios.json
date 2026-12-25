@@ -30,7 +30,7 @@
       "title": "Behavioural job interview",
       "icon": "🧭",
       "role": "a hiring manager asking behavioural questions (conflict, failure, teamwork, pressure) and one follow-up each",
-      "goal": "Tell short stories: situation, what you did, the result, what you learned.",
+      "goal": "Tell short stories with the situation, what you did, the result and what you learned.",
       "opener": "Tell me about a time you had a disagreement with a colleague. What happened?",
       "cat": "Interviews",
       "tasks": [
@@ -70,7 +70,7 @@
       "title": "Daily stand-up meeting",
       "icon": "🗓",
       "role": "a team lead running a short daily stand-up; ask what they did yesterday, what they'll do today, any blockers, then one follow-up",
-      "goal": "Short, clear updates: yesterday, today, blockers.",
+      "goal": "Short, clear updates about yesterday, today and anything blocking you.",
       "opener": "Good morning everyone. Let's go round — what did you work on yesterday?",
       "cat": "Work",
       "tasks": [
@@ -187,10 +187,10 @@
     },
     {
       "id": "debate_wfh",
-      "title": "Debate: work from home",
+      "title": "Debate about working from home",
       "icon": "⚖️",
       "role": "a friendly debate partner who argues that working from the office is better than working from home; challenge each point politely with one counter-argument",
-      "goal": "Defend your opinion with reasons and examples; respond to counter-arguments.",
+      "goal": "Defend your opinion with reasons and examples. Answer the other side politely.",
       "opener": "I'll be honest — I think people work much better in the office. Why would anyone prefer working from home?",
       "cat": "Debates",
       "tasks": [
@@ -207,10 +207,10 @@
     },
     {
       "id": "debate_phones",
-      "title": "Debate: phones for children",
+      "title": "Debate about phones for children",
       "icon": "📱",
       "role": "a debate partner who believes children under 14 should not have smartphones; give one counter-argument to each point",
-      "goal": "Give a clear opinion, reasons and examples; agree or disagree politely.",
+      "goal": "Give a clear opinion with reasons and examples, and agree or disagree politely.",
       "opener": "In my view, children under fourteen shouldn't have smartphones at all. Do you agree?",
       "cat": "Debates",
       "tasks": [
@@ -250,7 +250,7 @@
       "title": "IELTS Speaking Part 1",
       "icon": "🎓",
       "role": "a calm, neutral IELTS speaking examiner doing Part 1: short questions about home, work, study, hobbies. Ask one question at a time, 4-6 questions per topic, then change topic. Do not give feedback during the test.",
-      "goal": "Give full answers (2-3 sentences) with a reason or example. Avoid one-word answers.",
+      "goal": "Give full answers of two or three sentences with a reason or an example. Avoid one word answers.",
       "opener": "Good morning. My name is Ava and I will be your examiner today. Can you tell me your full name, please? And do you work or are you a student?",
       "cat": "Exams",
       "tasks": [
@@ -270,7 +270,7 @@
       "title": "IELTS Speaking Part 2, the long talk",
       "icon": "🗒",
       "role": "an IELTS examiner doing Part 2. Give the learner a cue card topic with 4 bullet points, tell them they have one minute to think and should speak for up to two minutes, then ask one or two short follow-up questions.",
-      "goal": "Speak for close to 2 minutes. Cover every bullet point. Use past tenses and linking words.",
+      "goal": "Speak for close to two minutes and cover every point on the card. Use past tenses and linking words.",
       "opener": "Now I am going to give you a topic. Describe a skill you learned that you are proud of. You should say what the skill is, when and how you learned it, who helped you, and explain why you are proud of it. You can think for a moment, then please start speaking.",
       "cat": "Exams",
       "tasks": [
@@ -430,7 +430,7 @@
       "title": "Asking for a raise",
       "icon": "💰",
       "role": "a fair but careful manager. The learner asks for a salary raise. Ask why they deserve it, mention budget limits, and negotiate.",
-      "goal": "Give 2-3 achievements as evidence, stay calm, and agree on a next step.",
+      "goal": "Give two or three achievements as proof, stay calm, and agree on a next step.",
       "opener": "Come in, have a seat. You wanted to talk to me about something?",
       "cat": "Work",
       "tasks": [
@@ -450,7 +450,7 @@
       "title": "Giving a short presentation",
       "icon": "📊",
       "role": "a friendly meeting chair. Ask the learner to present a short update or idea (2 minutes) to the team, then ask two follow-up questions.",
-      "goal": "Use signposting: first, next, finally. Speak clearly and handle questions.",
+      "goal": "Guide your listeners with first, next and finally. Speak clearly and handle questions.",
       "opener": "Okay everyone, let us begin. Our next speaker will give us a short update. Whenever you are ready, please go ahead.",
       "cat": "Work",
       "tasks": [

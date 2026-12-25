@@ -2,11 +2,11 @@
 import { CATEGORIES, normWords, safeTag, verifyMistake } from './check.js';
 
 export const MODES = {
-  partner: { title: 'Conversation partner', text: 'Be a friendly, curious conversation partner.' },
-  supportive: { title: 'Supportive', text: 'Be extra encouraging and patient; use very simple words; ask easy questions.' },
-  strict: { title: 'Strict teacher', text: 'Be polite but demanding: ask for longer, more precise answers and push for better vocabulary.' },
-  coach: { title: 'Professional coach', text: 'Act as a professional communication coach: focus on clear, polite, well-organised workplace English.' },
-  examiner: { title: 'IELTS examiner', text: 'Act like an IELTS speaking examiner: neutral and formal, ask one question at a time, no small talk.' },
+  partner: { title: 'Conversation partner', icon: '💬', sub: 'A friendly chat. Ava is curious about you and keeps the talk going.', text: 'Be a friendly, curious conversation partner.' },
+  supportive: { title: 'Supportive', icon: '🤝', sub: 'Extra patient and encouraging, with simple words and easy questions.', text: 'Be extra encouraging and patient; use very simple words; ask easy questions.' },
+  strict: { title: 'Strict teacher', icon: '🎯', sub: 'Polite but demanding. Asks for longer, more exact answers and better words.', text: 'Be polite but demanding: ask for longer, more precise answers and push for better vocabulary.' },
+  coach: { title: 'Professional coach', icon: '💼', sub: 'Clear, polite and well organised English for work.', text: 'Act as a professional communication coach: focus on clear, polite, well-organised workplace English.' },
+  examiner: { title: 'IELTS examiner', icon: '🎓', sub: 'Formal like the real test. One question at a time, no small talk.', text: 'Act like an IELTS speaking examiner: neutral and formal, ask one question at a time, no small talk.' },
 };
 
 // How Ava talks at each level: a starter needs tiny sentences and either/or questions; advanced learners need

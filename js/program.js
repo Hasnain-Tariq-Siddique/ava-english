@@ -119,7 +119,7 @@ export function buildSteps({ n, week, goal = 'daily', hasPlacement = true, due =
     const learn = [['lesson', 0], ['words'], ['drill', 'chunks'], ['lesson', 1], ['words'], ['drill', 'chunks'], null][di];
     if (learn?.[0] === 'lesson' && week.lessons[learn[1]]) add('lesson', 'lesson', 'Lesson', 'Short rule + speaking practice', 5, '📘', week.lessons[learn[1]]);
     else if (learn?.[0] === 'words' || (learn?.[0] === 'lesson')) add('words', 'words', 'Words of the day', 'Learn them, then use them when you talk', 3, '🔤');
-    else if (learn?.[0] === 'drill') add('chunks', 'drill', 'Phrases of the day', 'Ready-made phrases natives use', 3, '🧩', 'chunks');
+    else if (learn?.[0] === 'drill') add('chunks', 'drill', 'Phrases of the day', 'Ready phrases people really use', 3, '🧩', 'chunks');
     if (di !== 6) {
       const wd = week.drills.filter(x => x !== 'urdu');
       let dr = wd[di % wd.length];

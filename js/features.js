@@ -277,9 +277,9 @@ export function conversationView(ctx, rec, back) {
 
 // ---------------------------------------------------------------- pronunciation drill (approximate)
 export async function pronunciation(ctx, sets, back) {
-  ctx.view.innerHTML = `<h1>Pronunciation</h1><p class="muted">Sounds many learners mix up. Listen, then say the sentence. The check is whether the speech recogniser heard the intended words, approximate, no accent score.</p>
+  ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>Pronunciation</h1><p class="muted">Sounds many learners mix up. Listen, then say the sentence. Ava checks if your words were heard correctly. It is a rough check, and your accent is not scored.</p>
     ${sets.map((s, i) => `<button class="task" data-set="${i}"><span class="tick">🗣</span><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${esc(s.tip)}</span></span><span class="muted">›</span></button>`).join('')}
-    <button class="btn" id="bk">‹ Back</button>`;
+    `;
   $('bk').onclick = back;
   ctx.view.querySelectorAll('[data-set]').forEach(b => (b.onclick = () => runSet(ctx, sets[+b.dataset.set], back)));
 }

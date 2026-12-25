@@ -43,7 +43,7 @@ Return JSON only: {"task":{"band":6,"reason":"...","quotes":["..."]},"coherence"
 export function writing(ctx, data, back) {
   const st = ctx.store;
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>✍️ IELTS Writing</h1>
-    <div class="card"><p class="muted small">Type your answer like in the real test. Timer is a guide. ${NOTE}</p>
+    <div class="card"><p class="muted small">Type your answer like in the real test. The timer is only a guide. ${NOTE}</p>
       <button class="task" id="t2"><span class="tick">2</span><span class="grow"><b>Task 2: essay</b><br><span class="muted small">40 minutes · at least 250 words</span></span>›</button>
       <button class="task" id="t1"><span class="tick">1</span><span class="grow"><b>Task 1: letter (General Training)</b><br><span class="muted small">20 minutes · at least 150 words</span></span>›</button></div>
     ${(st.s.writing || []).length ? `<div class="card"><h2>Past attempts</h2>${st.s.writing.slice(-5).reverse().map(w => `<p class="small">${esc(w.at.slice(0, 10))} · ${w.task === 2 ? 'Essay' : 'Letter'} · ${w.words} words · estimate <b>${w.estimate ?? '—'}</b></p>`).join('')}</div>` : ''}`;
@@ -95,7 +95,7 @@ function compose(ctx, task, prompt, minutes, minWords, back) {
 export function listening(ctx, data, back) {
   const sets = data.listening;
   ctx.view.innerHTML = `<button class="back" id="bk">‹ Back</button><h1>🎧 IELTS Listening</h1>
-    <p class="muted">Listen once (you may replay once), then answer. Scored by the app from answer keys. The band is an approximate conversion, ${NOTE}</p>
+    <p class="muted">Listen once (you may replay once), then answer. Scored by the app from answer keys. The band is a rough conversion. ${NOTE}</p>
     ${sets.map((s, i) => `<button class="task" data-l="${i}"><span class="tick">${i + 1}</span><span class="grow"><b>${esc(s.title)}</b><br><span class="muted small">${s.questions.length} questions</span></span>›</button>`).join('')}
     <button class="btn" id="all" style="margin-top:8px">Full practice test (all ${sets.length} parts)</button>`;
   $('bk').onclick = back;
