@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AvaSecurePlugin.class);   // the key vault and the private screen
         registerPlugin(AvaUpdatePlugin.class);   // in-app update: download the new APK and open the installer
         registerPlugin(AvaAlarmPlugin.class);    // the practice alarm that rings
+        registerPlugin(AvaScreenPlugin.class);   // bar colours that match Ava
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

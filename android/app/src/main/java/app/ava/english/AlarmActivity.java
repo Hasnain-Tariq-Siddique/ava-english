@@ -9,21 +9,23 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.format.DateFormat;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextClock;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.SystemBarStyle;
 
 import java.lang.ref.WeakReference;
-import java.util.Date;
 
 /** The alarm page: shown over the lock screen while it rings. The back button does not stop the alarm. */
 public class AlarmActivity extends ComponentActivity {
@@ -70,7 +72,7 @@ public class AlarmActivity extends ComponentActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        EdgeToEdge.enable(this);
+        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));   // light icons on the dark page
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
         else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -85,7 +87,18 @@ public class AlarmActivity extends ComponentActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(dp(28), dp(64), dp(28), dp(48));
-        box.addView(text(DateFormat.getTimeFormat(this).format(new Date()), 60, Color.WHITE, true));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(dp(64), dp(64));
+        ll.bottomMargin = dp(16);
+        box.addView(logo, ll);
+        TextClock clock = new TextClock(this);   // keeps running while it rings
+        clock.setTextSize(60);
+        clock.setTextColor(Color.WHITE);
+        clock.setTypeface(Typeface.DEFAULT_BOLD);
+        clock.setGravity(Gravity.CENTER);
+        box.addView(clock);
         TextView title = text(s.test ? "Test alarm" : AlarmService.title(this), 26, Color.WHITE, true);
         title.setPadding(0, dp(18), 0, dp(8));
         box.addView(title);

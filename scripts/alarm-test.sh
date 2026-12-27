@@ -33,16 +33,18 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell pm grant $P android.permission.RECORD_AUDIO
 adb shell am start -W -n $P/.MainActivity > /dev/null; sleep 8; shot 0-app
 if adb logcat -d | grep -E "FATAL EXCEPTION" -A8 | grep $P; then no "app opens"; else ok "app opens"; fi
+adb shell cmd uimode night no > /dev/null 2>&1   # phone in light mode: Ava's bars must still be dark
+adb shell cmd notification set_dnd off > /dev/null 2>&1; adb shell cmd audio set-ringer-mode SILENT > /dev/null 2>&1
 adb shell cmd media_session volume --stream 4 --set 1 > /dev/null 2>&1   # alarm volume very low
 
 echo "== 1 locked, Ava closed"
 adb shell input keyevent KEYCODE_HOME
-arm 40
-sleep 4
+arm 60
+for k in $(seq 1 12); do adb shell dumpsys alarm | grep -q $P/ && break; sleep 1; done
 has "planned as a clock alarm after an app update" "$(adb shell dumpsys alarm | grep -A3 -i 'alarm clock')$(adb shell dumpsys alarm)" "$P"
 adb shell input keyevent KEYCODE_SLEEP; sleep 2
 adb logcat -c
-sleep 45
+sleep 65
 has "service rings in the foreground" "$(ringing)" "isForeground=true"
 has "a tone plays" "$(adb logcat -d -s AvaAlarm)" "tone true|beep true"
 has "alarm audio is active" "$(adb shell dumpsys audio | grep -iE 'usage=USAGE_ALARM' | grep -iE 'state:started')" "started"

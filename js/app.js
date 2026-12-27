@@ -25,7 +25,7 @@ import * as rmplan from './rmplan.js';
 import * as path from './path.js';
 import * as help from './help.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
-import { APK_URL, REPO, openLink, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder, setAlarm, testAlarm, alarmScreenSettings, takeAlarmStart } from './native.js';
+import { APK_URL, REPO, openLink, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder, setAlarm, testAlarm, alarmScreenSettings, takeAlarmStart, screenBars } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
 
@@ -142,8 +142,9 @@ function applyTheme() {
   const t = S().theme === 'auto' ? (darkMq.matches ? 'dark' : 'light') : S().theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#0B1028' : '#F6F7FA');
+  if (isNative) screenBars(t === 'dark');
 }
-darkMq.addEventListener?.('change', () => S().theme === 'auto' && applyTheme());
+darkMq.addEventListener?.('change', () => { applyTheme(); if (isNative) setTimeout(applyTheme, 400); });   // Android repaints its bars on a change: set ours again
 
 async function ensureMic() {
   if (MOCK) return null;

@@ -208,6 +208,9 @@ export function onBack(handler) {
   A?.addListener?.('backButton', handler);
 }
 
+// the phone's top and bottom bars in Ava's own colours
+export function screenBars(dark) { try { plugin('SystemBars')?.setStyle?.({ style: dark ? 'DARK' : 'LIGHT' })?.catch?.(() => {}); plugin('AvaScreen')?.bars?.({ dark })?.catch?.(() => {}); } catch { /* older app */ } }
+
 export function exitApp() { plugin('App')?.minimizeApp?.(); }
 
 // open a web link outside the app (WhatsApp, GitHub); in the browser a new tab
