@@ -1,0 +1,47 @@
+name: Alarm test on a real Android system
+
+# Runs the practice alarm on an emulator: locked phone, app closed. Start it by hand, or push to the alarm-test branch.
+on:
+  push:
+    branches: [alarm-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  alarm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ['29', '34', '36']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Build and unit tests
+        run: |
+          npm ci && npm run build && npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Ring on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/alarm-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alarm-${{ matrix.api }}
+          path: shots/

@@ -145,11 +145,15 @@ export function pinScreen({ title, sub, onPin, extra = '', onExtra, closable, he
   return el;
 }
 const fmt = ms => (ms >= 60e3 ? `${Math.ceil(ms / 60e3)} minutes` : `${Math.ceil(ms / 1e3)} seconds`);
+// resolves when the PIN screen is gone (at once when it is not shown)
+let locking = null;
+export const whenUnlocked = () => (shown && locking) || Promise.resolve();
+
 export function lockNow(store) {
   const L = store.s.settings.lock;
   if (!L?.hash || shown) return Promise.resolve();
   shown = true;
-  return new Promise(done => {
+  return locking = new Promise(done => {
     const finish = el => { L.fails = 0; L.waitMs = 0; delete L.until; RUN.delete(L); store.save(); el.remove(); shown = false; done(); };
     const bio = async el => { if (await bioUnlock()) finish(el); };
     const name = (store.s.profile?.name || '').trim(), hr = new Date().getHours();

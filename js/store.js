@@ -216,7 +216,7 @@ export class Store {
     }
     const set = obj(j.settings) ? j.settings : {};
     const safe = { rate: +set.rate || 1, pauseMs: +set.pauseMs || 1500, headphones: !!set.headphones, theme: ['light', 'dark', 'auto'].includes(set.theme) ? set.theme : 'dark',
-      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: ['repeat', 'speak', 'show'].includes(set.fixMode) ? set.fixMode : 'repeat', fixV2: true, nv1: true, reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
+      voiceURI: String(set.voiceURI || ''), mode: String(set.mode || 'partner'), fixMode: ['repeat', 'speak', 'show'].includes(set.fixMode) ? set.fixMode : 'repeat', fixV2: true, nv1: true, reminderStyle: set.reminderStyle === 'alarm' ? 'alarm' : 'note', reminderDays: Number.isInteger(set.reminderDays) && set.reminderDays > 0 && set.reminderDays < 128 ? set.reminderDays : 127, reminder: !!set.reminder, reminderTime: /^\d\d:\d\d$/.test(set.reminderTime) ? set.reminderTime : '20:00' };
     // profile: plain values only, short strings, no HTML
     const prof = {};
     for (const [k, v] of Object.entries(j.profile).slice(0, 80)) {

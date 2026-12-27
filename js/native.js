@@ -87,12 +87,13 @@ const LINES = [
   ['Speak a little today', 'Speaking every day is how fluency grows.'],
   ['Quick practice', 'Say three sentences about your day.'],
 ];
-export function reminderPlan({ hhmm = '20:00', now = new Date(), doneToday = false, streak = 0, name = '', topics = [] } = {}) {
+export function reminderPlan({ hhmm = '20:00', now = new Date(), doneToday = false, streak = 0, name = '', topics = [], days = 127 } = {}) {
   const [hour, minute] = String(hhmm).split(':').map(Number);
   const out = [];
   for (let d = 0; d < 14; d++) {
     const at = new Date(now); at.setDate(now.getDate() + d); at.setHours(hour, minute, 0, 0);
     if (d === 0 && (doneToday || at <= now)) continue;
+    if (!(days & (1 << at.getDay()))) continue;   // only on the days the learner chose (bit 0 is Sunday)
     const k = (at.getDate() + d) % LINES.length;
     let [title, body] = LINES[k];
     if (d === 0 && streak > 0) { title = `Keep your ${streak} day streak`; body = `${name ? name + ' ' : ''}one short talk today keeps it alive.`; }
@@ -115,6 +116,30 @@ export async function setReminder(on, hhmm, info = {}) {
   catch (e) { return /disabled|not enabled|permission/i.test(String(e?.message || e)) ? 'denied' : 'error'; }
   return 'on';
 }
+// ---- practice alarm: rings like the clock app, also when the phone is locked or silent (Android only)
+export function alarmText({ streak = 0, name = '', topics = [] } = {}) {
+  return { title: name ? `${name}, time to practise` : 'Time to practise',
+    body: streak > 0 ? `Keep your ${streak} day streak. Speak with Ava for five minutes.` : topics[0] ? `Today's topic: ${topics[0]}. Speak with Ava for five minutes.` : 'Speak with Ava for five minutes.' };
+}
+// returns { state: 'on' | 'off' | 'denied' | 'unsupported', next (ms), fullScreen }
+export async function setAlarm(on, hhmm, days = 127, info = {}) {
+  const A = plugin('AvaAlarm');
+  if (!A) return { state: 'unsupported' };
+  const [hour, minute] = String(hhmm || '20:00').split(':').map(Number);
+  if (on) {   // Android shows the alarm page through a notification
+    const LN = plugin('LocalNotifications');
+    let perm = await LN.checkPermissions().catch(() => ({ display: 'prompt' }));
+    if (perm.display !== 'granted') perm = await LN.requestPermissions();
+    if (perm.display !== 'granted') { await A.set({ on: false, hour, minute, days }).catch(() => {}); return { state: 'denied' }; }
+  }
+  const r = await A.set({ on, hour, minute, days, done: !!info.doneToday, ...alarmText(info) });
+  return { state: on ? 'on' : 'off', next: r?.next || 0, fullScreen: r?.fullScreen !== false };
+}
+export const testAlarm = seconds => plugin('AvaAlarm').test({ seconds });
+export const alarmScreenSettings = () => plugin('AvaAlarm').fullScreenSettings();
+// was Start tapped on the alarm? True once.
+export async function takeAlarmStart() { try { return !!(await plugin('AvaAlarm')?.takeStart?.())?.go; } catch { return false; } }
+
 // a tap on a reminder opens a talk
 // a test notification in a few seconds, so the learner sees that reminders work
 export async function testReminder() {

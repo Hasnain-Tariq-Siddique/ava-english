@@ -299,3 +299,22 @@ test('continuing a role play keeps its goal result', () => {
 });
 
 test('a cut AI answer gives a clear message', () => assert.throws(() => extractJson58('{"a":{"b":1}, "c":[{"d":2}'), /cut short/));
+
+// ---- build 59: the practice alarm ----
+import { reminderPlan as plan59, alarmText as text59 } from '../js/native.js';
+test('reminders come only on the chosen days, and the alarm text is clean', () => {
+  const now = new Date(2026, 11, 27, 10, 0);   // a Sunday
+  const wk = plan59({ hhmm: '20:00', now, days: 62 });
+  assert.equal(wk.length, 10); assert.ok(wk.every(n => n.schedule.at.getDay() >= 1 && n.schedule.at.getDay() <= 5));
+  assert.equal(plan59({ hhmm: '20:00', now }).length, 14);
+  assert.match(text59({ name: 'Ali', streak: 4 }).body, /4 day streak/);
+  assert.match(text59({ topics: ['Food'] }).body, /Food/);
+  assert.ok(!/undefined|[—–·→|&;]/.test(JSON.stringify([text59(), text59({ name: 'Ali', topics: ['Food'] })])));
+});
+test('a backup keeps the alarm choice but never a broken one', () => {
+  const s = new Store58(mem58());
+  s.importJson(JSON.stringify({ version: 1, profile: { name: 'A' }, settings: { reminder: true, reminderStyle: 'alarm', reminderDays: 62, reminderTime: '07:30' } }));
+  assert.equal(s.s.settings.reminderStyle, 'alarm'); assert.equal(s.s.settings.reminderDays, 62);
+  s.importJson(JSON.stringify({ version: 1, profile: { name: 'A' }, settings: { reminderStyle: '<b>', reminderDays: 900 } }));
+  assert.equal(s.s.settings.reminderStyle, 'note'); assert.equal(s.s.settings.reminderDays, 127);
+});

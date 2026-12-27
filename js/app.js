@@ -25,7 +25,7 @@ import * as rmplan from './rmplan.js';
 import * as path from './path.js';
 import * as help from './help.js';
 import { TOPICS, randomTopic, topicOfDay } from './topics.js';
-import { APK_URL, REPO, openLink, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder } from './native.js';
+import { APK_URL, REPO, openLink, NativeVoice, checkUpdate, exitApp, installedBuild, isNative, onBack, openUpdate, setReminder, onReminderTap, testReminder, setAlarm, testAlarm, alarmScreenSettings, takeAlarmStart } from './native.js';
 
 let update = null;   // { installed, latest, available } once checked
 
@@ -88,13 +88,33 @@ const S = () => store.s.settings;
 const BLOCKED_MSG = 'Notifications are blocked for Ava. Open Android Settings then Apps then Ava then Notifications and turn them on.';
 // what the reminders say: today's streak, whether today is already done, and the coming topics
 function reminderInfo() {
-  const mins = (store.s.days[today()]?.speakS || 0) / 60;
+  const d0 = store.s.days[today()], mins = (d0?.speakS || 0) / 60;
   const topics = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return topicOfDay(d).title; });
-  return { doneToday: mins >= Math.min(5, store.s.profile.goalMin || 5), streak: store.streak(), name: store.s.profile.name, topics };
+  return { doneToday: mins >= Math.min(5, store.s.profile.goalMin || 5) || (d0?.answers || 0) >= 12,   // 12 typed answers count as practice too
+    streak: store.streak(), name: store.s.profile.name, topics };
 }
 function armReminder() {
   if (!isNative) return Promise.resolve('off');
-  return setReminder(!!S().reminder, S().reminderTime || '20:00', reminderInfo()).catch(() => 'error');   // off also cancels
+  const on = !!S().reminder, ring = S().reminderStyle === 'alarm', at = S().reminderTime || '20:00', days = S().reminderDays || 127, info = { ...reminderInfo(), days };
+  return armLast = armLast.then(async () => {   // one after the other; the kind that is not chosen is always switched off
+    try {
+      if (on && ring) { await setReminder(false); const r = await setAlarm(true, at, days, info); alarmNext = r.next || 0; alarmScreen = r.fullScreen !== false; return r.state; }
+      await setAlarm(false, at, days); alarmNext = 0;
+      return await setReminder(on, at, info);
+    } catch { return 'error'; }
+  });
+}
+let armLast = Promise.resolve(), alarmNext = 0, alarmScreen = true;
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function reminderDaysText() {
+  const m = S().reminderDays || 127;
+  return m === 127 ? 'Every day' : m === 62 ? 'Monday to Friday' : [1, 2, 3, 4, 5, 6, 0].filter(i => m & (1 << i)).map(i => DAY_NAMES[i]).join(', ');
+}
+// Start was tapped on the alarm: unlock first when there is a PIN, then the talk opens by itself
+async function alarmStart() {
+  if (!isNative || !(await takeAlarmStart())) return;
+  await secure.whenUnlocked();
+  if (store.ready && !document.body.classList.contains('incall')) talk();
 }
 
 function toast(msg, ms = 2800, action = null) {
@@ -1153,7 +1173,7 @@ const ME_PAGES = [
   ['Profile', '👤', 'Name and daily goal', () => `${store.s.profile.name}. ${store.s.profile.goalMin} minutes a day`],
   ["Ava's voice", '🔊', "Ava's voice", () => 'Voice, speed and waiting time'],
   ['Coaching', '🎓', 'Look and coaching', () => `${{ dark: 'Night', light: 'Light', auto: 'Match phone' }[S().theme] || 'Night'} look. Corrections and beginner help`],
-  ['Daily reminder', '🔔', 'Daily reminder', () => (S().reminder ? `Every day at ${S().reminderTime || '20:00'}` : 'Off')],
+  ['Daily reminder', '🔔', 'Daily reminder', () => (S().reminder ? `${S().reminderStyle === 'alarm' ? 'Alarm. ' : ''}${reminderDaysText()} at ${S().reminderTime || '20:00'}` : 'Off')],
   ['AI service', '🔑', 'AI service', () => (S().apiKey ? `Using ${PROV[provOf(S().apiKey)].name}` : 'Not connected. Add a free key')],
   ['Security', '🔒', 'Security and privacy', () => (S().lock?.hash ? 'PIN lock on' : 'PIN lock off')],
   ['Your data', '⬇', 'Backup and restore', () => (store.s.lastExport ? `Last backup ${store.s.lastExport}` : 'Keep a copy of your progress')],
@@ -1230,9 +1250,13 @@ function settings() {
       <label>Beginner help</label>${seg('ezm', s.showAll ? 'off' : 'on', [['on', 'On', 'Fewer choices'], ['off', 'Off', 'Show everything']])}
       <label>Corrections while talking</label>${seg('fixm', s.fixMode || 'repeat', [['repeat', 'Repeat 3 times', 'Practise each fix'], ['speak', 'Say and show', 'Ava says it'], ['show', 'Show only', 'No voice']])}</div>
     ${isNative ? `<div class="sect">Daily reminder</div><div class="card form">
-      <label class="switch" style="margin-top:0"><span class="grow">Remind me to practise<small>One notification a day</small></span><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}><i></i></label>
+      <label class="switch" style="margin-top:0"><span class="grow">Remind me to practise<small>At the time and on the days you choose</small></span><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}><i></i></label>
+      <label>How Ava reminds you</label>${seg('remk', s.reminderStyle || 'note', [['note', 'Notification', 'One quiet message'], ['alarm', 'Alarm', 'Rings until you answer']])}
       <label for="remt">Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}">
-      <button class="btn" id="remtest">🔔 Send a test reminder</button></div>` : ''}
+      <label>Days</label><div class="chips days7" id="remd">${[1, 2, 3, 4, 5, 6, 0].map(i => `<button data-d="${i}" aria-pressed="${!!((s.reminderDays || 127) & (1 << i))}" class="${(s.reminderDays || 127) & (1 << i) ? 'on' : ''}">${DAY_NAMES[i]}</button>`).join('')}</div>
+      <p class="muted small" id="remnote" style="margin:14px 0 0"></p>
+      <button class="btn" id="remscreen" hidden>Allow the alarm on the lock screen</button>
+      <button class="btn" id="remtest">Test it now</button></div>` : ''}
     <div class="sect">Security</div>
     <div class="card form"><label class="switch" style="margin-top:0"><span class="grow">App lock with PIN<small>${s.lock?.hash ? 'Ava asks for your PIN when it opens' : 'Anyone with your phone can open Ava'}</small></span><input type="checkbox" id="lockon" ${s.lock?.hash ? 'checked' : ''}><i></i></label>
       ${s.lock?.hash ? `${isNative ? `<label class="switch"><span class="grow">Private screen<small>No screenshots and hidden in recent apps</small></span><input type="checkbox" id="privon" ${s.lock.private !== false ? 'checked' : ''}><i></i></label>` : ''}<div id="bioslot"></div><div class="btnrow"><button class="btn" id="chpin">Change PIN</button><button class="btn" id="locknow">Lock now</button></div>` : ''}
@@ -1299,17 +1323,47 @@ function settings() {
   $('cpl').onclick = async () => { try { await navigator.clipboard.writeText(APK_URL); toast('Link copied ✓'); } catch { toast(APK_URL, 8000); } };
   $('tv').onclick = () => { voice.stop(); voice.rate = +$('rate').value; voice.pick($('voice').value); voice.say(code === 'en' ? 'Hi! This is how I will sound when we talk.' : SAMPLE[code] || 'Hello!'); };
   if ($('remtest')) $('remtest').onclick = async () => {
+    if (s.reminderStyle === 'alarm') {
+      const st = await armReminder();
+      if (st === 'denied') return toast(BLOCKED_MSG, 6000);
+      try { await testAlarm(10); toast('Lock your phone now. The alarm rings in 10 seconds.', 8000); } catch { toast('Could not ring on this phone', 5000); }
+      return;
+    }
     const r = await testReminder().catch(() => 'error');
     toast(r === 'on' ? 'A test reminder arrives in 5 seconds' : r === 'denied' ? BLOCKED_MSG : 'Could not send a reminder on this phone', 5000);
   };
   // turning the reminder on or off works at once, no need to press Save
-  if ($('rem')) $('rem').onchange = async () => {
-    s.reminder = $('rem').checked; s.reminderTime = $('remt').value || '20:00'; store.save();
-    const r = await armReminder();
-    if (s.reminder && r === 'denied') { s.reminder = false; $('rem').checked = false; store.save(); toast(BLOCKED_MSG, 6000); }
-    else if (s.reminder && r === 'on') toast('Daily reminder on at ' + s.reminderTime, 3000);
+  const remNote = () => {
+    if (!$('remnote')) return;
+    const ring = s.reminderStyle === 'alarm', d = alarmNext ? new Date(alarmNext) : null;
+    $('remnote').textContent = ring ? `The alarm rings with sound and vibration, also when your phone is locked or silent. You can snooze it 3 times. It rings again until you have practised for 5 minutes, up to 5 times a day.${s.reminder && d ? ` Next alarm: ${DAY_NAMES[d.getDay()]} ${d.getDate()} at ${s.reminderTime || '20:00'}.` : ''}`
+      : 'One message at your time. A day that is already practised gets none.';
+    $('remscreen').hidden = !(ring && s.reminder && !alarmScreen);
   };
-  if ($('remt')) $('remt').onchange = () => { s.reminderTime = $('remt').value || '20:00'; store.save(); armReminder(); };
+  const setRem = async () => {
+    s.reminderTime = $('remt').value || '20:00'; store.save();
+    const r = await armReminder();
+    if (!$('rem')) return;
+    if (s.reminder && r === 'denied') { s.reminder = false; $('rem').checked = false; store.save(); toast(BLOCKED_MSG, 6000); }
+    else if (s.reminder && r === 'on') toast(`${s.reminderStyle === 'alarm' ? 'Alarm' : 'Reminder'} on. ${reminderDaysText()} at ${s.reminderTime}`, 3000);
+    else if (s.reminder && r !== 'on') toast('Could not set it on this phone', 4000);
+    remNote();
+  };
+  if ($('rem')) {
+    remNote(); if (s.reminder) armReminder().then(remNote);
+    $('rem').onchange = () => { s.reminder = $('rem').checked; setRem(); };
+    $('remt').onchange = setRem;
+    $view.querySelectorAll('#remk button').forEach(b => (b.onclick = () => {
+      s.reminderStyle = b.dataset.v; s.reminder = true; $('rem').checked = true;   // choosing one also turns it on
+      $view.querySelectorAll('#remk button').forEach(x => x.classList.toggle('on', x === b)); remNote(); setRem();
+    }));
+    $view.querySelectorAll('#remd button').forEach(b => (b.onclick = () => {
+      const m = (s.reminderDays || 127) ^ (1 << +b.dataset.d);
+      if (!m) return toast('Keep at least one day', 2500);
+      s.reminderDays = m; const on = !!(m & (1 << +b.dataset.d)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); setRem();
+    }));
+    $('remscreen').onclick = () => alarmScreenSettings().catch(() => toast('Open Android Settings, then Apps, then Ava, then Full screen notifications', 6000));
+  }
   // every change saves at once
   const saved = () => { store.save(); toast('Saved', 1200); };
   $('nm').onchange = () => { pr.name = $('nm').value.trim().slice(0, 40) || pr.name; saved(); };
@@ -1367,7 +1421,7 @@ function settings() {
     try { const txt = await f.text(); if (!confirm('Replace your current progress on this phone with this backup?')) return; store.importJson(txt); toast('Backup restored'); go('home'); }
     catch (err) { toast(err.message, 4000); }
   };
-  $('wipe').onclick = () => { if (confirm('Delete all progress, mistakes and your key from this phone? This cannot be undone.')) { store.wipe(); location.reload(); } };
+  $('wipe').onclick = () => { if (confirm('Delete all progress, mistakes and your key from this phone? This cannot be undone.')) { store.wipe(); Promise.race([armReminder(), new Promise(r => setTimeout(r, 1500))]).then(() => location.reload()); } };
 }
 
 // ---------------------------------------------------------------- start
@@ -1445,6 +1499,8 @@ async function boot() {
   armReminder();   // plan the next two weeks of reminders
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') armReminder(); });   // after practice: no reminder for a day that is done
   onReminderTap(() => { if (store.ready) talk(); });
+  alarmStart();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') alarmStart(); });
   // check once in the background; show the Update banner on Home if a newer build exists
   checkForUpdate().then(u => { if (u?.available && currentTab === 'home') go('home'); });
 }
