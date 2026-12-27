@@ -1,5 +1,6 @@
 // IELTS Writing (Task 2 essay, GT Task 1 letter) and Listening practice. Estimates only — not official results.
 import { escapeHtml as esc, normWords, safeTag } from './check.js';
+import { dayOf } from './store.js';
 import { ieltsRound } from './tutor.js';
 
 const $ = id => document.getElementById(id);
@@ -46,7 +47,7 @@ export function writing(ctx, data, back) {
     <div class="card"><p class="muted small">Type your answer like in the real test. The timer is only a guide. ${NOTE}</p>
       <button class="task" id="t2"><span class="tick">2</span><span class="grow"><b>Task 2: essay</b><br><span class="muted small">40 minutes · at least 250 words</span></span>›</button>
       <button class="task" id="t1"><span class="tick">1</span><span class="grow"><b>Task 1: letter (General Training)</b><br><span class="muted small">20 minutes · at least 150 words</span></span>›</button></div>
-    ${(st.s.writing || []).length ? `<div class="card"><h2>Past attempts</h2>${st.s.writing.slice(-5).reverse().map(w => `<p class="small">${esc(w.at.slice(0, 10))} · ${w.task === 2 ? 'Essay' : 'Letter'} · ${w.words} words · estimate <b>${w.estimate ?? '—'}</b></p>`).join('')}</div>` : ''}`;
+    ${(st.s.writing || []).length ? `<div class="card"><h2>Past attempts</h2>${st.s.writing.slice(-5).reverse().map(w => `<p class="small">${esc(dayOf(w.at))} · ${w.task === 2 ? 'Essay' : 'Letter'} · ${w.words} words · estimate <b>${w.estimate ?? '—'}</b></p>`).join('')}</div>` : ''}`;
   $('bk').onclick = back;
   $('t2').onclick = () => compose(ctx, 2, data.writing_task2[Math.floor(Math.random() * data.writing_task2.length)], 40, 250, back);
   $('t1').onclick = () => { const l = data.writing_gt1[Math.floor(Math.random() * data.writing_gt1.length)]; compose(ctx, 1, `${l.task} (Tone: ${l.tone}.)`, 20, 150, back); };

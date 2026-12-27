@@ -16,7 +16,7 @@ export async function hints(ctx, question, level, lang = 'English') {
   const j = await ctx.api().chatJson([
     { role: 'system', content: `You help a learner of ${lang} (first language probably Urdu) answer a question out loud. Write the answers and phrases in ${lang}. Return JSON only: {"answers":["two short natural example answers at the learner's level, max 20 words each"],"phrases":["three useful phrases to start or build an answer"]}` },
     { role: 'user', content: `Learner level: ${level}. Question: ${question}` }], { model: ctx.S().chatModel, temperature: 0.6, maxTokens: 300 });
-  return { answers: (j.answers || []).slice(0, 2).map(String), phrases: (j.phrases || []).slice(0, 3).map(String) };
+  return { answers: (Array.isArray(j.answers) ? j.answers : []).slice(0, 2).map(String), phrases: (Array.isArray(j.phrases) ? j.phrases : []).slice(0, 3).map(String) };
 }
 
 export async function urduToEnglish(ctx, text, lang = 'English') {
@@ -155,6 +155,7 @@ export function saveSession(ctx, session) {
     minutes: session.speakS / 60, answers: session.answers, mistakes: session.mistakes,
     scenario: session.scenario || null, sc: session.sc || null, topic: session.topic || null, lang: session.lang || 'en',
     mode: session.mode || null, lines: session.lines.slice(-120), fixes: session.fixes.slice(-40),
+    ...(session.goal ? { goal: session.goal } : {}),   // a role play continued later keeps the tasks already done
     wpm: session.wpmN ? session.wpmSum / session.wpmN : null, wpmSum: session.wpmSum, wpmN: session.wpmN, speakS: session.speakS };
   const i = rec.id ? s.sessions.findIndex(x => x.id === rec.id) : -1;
   if (i >= 0) s.sessions.splice(i, 1);
@@ -189,13 +190,15 @@ async function showGoal(ctx, rec) {
       ${g.good ? `<p class="small">${esc(g.good)}</p>` : ''}
       ${g.better.length ? `<div class="lbl2">Say it better</div>${g.better.map(b => `<p class="small"><span class="strike">${esc(b.said)}</span><br><span class="good">${esc(b.say)}</span></p>`).join('')}` : ''}`;
   };
-  if (rec.goal) return paint(rec.goal);
+  const old = rec.goal;
+  if (old && old.n === rec.answers) return paint(old);   // nothing new was said since the last check
   if (!(rec.lines || []).some(l => l.who === 'me')) { box().innerHTML = '<p class="muted small">Say a few things in the role play and Ava checks your goal.</p>'; return; }
   try {
     const g = await goalCheck(ctx, rec);
+    g.n = rec.answers; g.done = g.done.map((d, i) => d || !!old?.done?.[i]);   // a task done earlier in this talk stays done
     rec.goal = g; const s = (ctx.store.s.sessions || []).find(x => x.id === rec.id); if (s) s.goal = g; ctx.store.save();
     paint(g);
-  } catch (e) { if (box()) box().innerHTML = `<p class="muted small">Could not check your goal right now. ${esc(e.message || '')}</p>`; }
+  } catch (e) { if (old) return paint(old); if (box()) box().innerHTML = `<p class="muted small">Could not check your goal right now. ${esc(e.message || '')}</p>`; }
 }
 
 export function reportView(ctx, rec, { onPractise, onHome, onAgain }) {

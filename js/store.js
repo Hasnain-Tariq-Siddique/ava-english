@@ -1,11 +1,22 @@
 // Everything is kept on the phone (localStorage). Nothing is sent anywhere except to the AI provider
 // for transcription and replies. The API key is stored only here.
 
+import { saidWord } from './check.js';
+
 const KEY = 'et_v1';
 
 export function today(d = new Date()) {
   const z = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+
+// the learner's own calendar day of a saved time. Times are saved in UTC, so in Pakistan the first 10 letters
+// give yesterday until 5 in the morning.
+export function dayOf(at) {
+  const t = String(at || '');
+  if (/^\d{4}-\d\d-\d\d$/.test(t)) return t;
+  const d = new Date(t);
+  return isNaN(d) ? '' : today(d);
 }
 
 export function addDays(iso, n) {
@@ -58,7 +69,17 @@ export class Store {
     if (!st.fixV2) { if (st.fixMode !== 'show') st.fixMode = 'repeat'; st.fixV2 = true; }
   }
   // a key kept in the vault is never written here in plain text
-  save() { const s = this.s.settings.keySealed ? { ...this.s, settings: { ...this.s.settings, apiKey: '' } } : this.s; this.storage.setItem(KEY, JSON.stringify(s)); }
+  save() {
+    const write = () => { const s = this.s.settings.keySealed ? { ...this.s, settings: { ...this.s.settings, apiKey: '' } } : this.s; this.storage.setItem(KEY, JSON.stringify(s)); };
+    try { return write(); }
+    catch (e) {
+      // the phone gives an app limited space: when it is full, the word for word text of the oldest talks goes first.
+      // Scores, mistakes and progress always stay, and the talk that is open now is never touched.
+      const old = (this.s.sessions || []).slice(0, -5).filter(x => x.lines?.length);
+      while (old.length) { for (const x of old.splice(0, 10)) x.lines = []; try { return write(); } catch { /* still full: free some more */ } }
+      throw e;
+    }
+  }
   get ready() { return !!(this.s.profile.name && (this.s.settings.apiKey || this.s.profile.skipKey)); }
 
   day(d = today()) {
@@ -88,9 +109,11 @@ export class Store {
   }
 
   // spaced re-test: 1/3/7/14/30 days; a pass moves on, a fail starts again
+  // null means it could not be checked (no internet, or skipped): nothing is lost, it comes back tomorrow
   review(id, passed) {
     const m = this.s.mistakes.find(x => x.id === id);
     if (!m) return;
+    if (passed === null) { m.due = addDays(today(), 1); return this.save(); }
     const steps = [1, 3, 7, 14, 30];
     m.step = passed ? Math.min(m.step + 1, steps.length - 1) : 0;
     m.due = addDays(today(), steps[m.step]);
@@ -115,7 +138,7 @@ export class Store {
   categoryCounts(days = 7) {
     const since = addDays(today(), -(days - 1));
     const c = {};
-    for (const m of this.s.mistakes) if (!m.fixed && m.at.slice(0, 10) >= since && this.mine(m)) c[m.category] = (c[m.category] || 0) + 1;
+    for (const m of this.s.mistakes) if (!m.fixed && dayOf(m.at) >= since && this.mine(m)) c[m.category] = (c[m.category] || 0) + 1;
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
   }
 
@@ -147,15 +170,11 @@ export class Store {
   }
 
   markUsed(text, pool) {
-    const low = ' ' + String(text).toLowerCase().replace(/[^a-z' ]/g, ' ') + ' ';
     const hit = [];
     for (const [id, v] of Object.entries(this.s.vocab)) {
       const item = pool.find(p => p.id === id);
       if (!item) continue;
-      const t = (item.word || item.text || '').toLowerCase().replace(/[^a-z' ]/g, ' ').trim();
-      if (!t) continue;
-      const stem = t.split(' ').length === 1 ? t.replace(/e$/, '') : t;
-      if (low.includes(' ' + stem) ) { v.used++; hit.push(item.word || item.text); }
+      if (saidWord(item.word || item.text, text)) { v.used++; hit.push(item.word || item.text); }
     }
     if (hit.length) this.save();
     return hit;
@@ -173,7 +192,7 @@ export class Store {
       for (let k = from; k <= to; k++) { const x = this.s.days[addDays(d, -k)]; if (x) { s += x.speakS; ans += x.answers; ws += x.wpmSum; wn += x.wpmN; } }
       return { min: s / 60, answers: ans, wpm: wn ? ws / wn : null };
     };
-    const inRange = (m, from, to) => m.at.slice(0, 10) >= addDays(d, -to) && m.at.slice(0, 10) <= addDays(d, -from);
+    const inRange = (m, from, to) => dayOf(m.at) >= addDays(d, -to) && dayOf(m.at) <= addDays(d, -from);
     const cats = (from, to) => { const c = {}; for (const m of this.s.mistakes) if (inRange(m, from, to)) c[m.category] = (c[m.category] || 0) + 1; return c; };
     return { thisWeek: { ...sum(0, 6), cats: cats(0, 6) }, lastWeek: { ...sum(7, 13), cats: cats(7, 13) } };
   }

@@ -78,7 +78,7 @@ export function extractJson(text) {
   const s = String(text || '').replace(/```(?:json)?/gi, '');
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('The AI did not return valid data.');
-  return JSON.parse(s.slice(a, b + 1));
+  try { return JSON.parse(s.slice(a, b + 1)); } catch { throw new Error('The AI answer was cut short. Please try again.'); }
 }
 
 // Parse an OpenAI-style SSE stream into content deltas (reasoning text is ignored). Exported for tests.
@@ -262,7 +262,7 @@ export class Groq {
 
   async chatJson(messages, { temperature = 0.1, maxTokens = 700, signal, kind = 'check' } = {}) {
     return this.withModel(kind, async model => {
-      const r = await this.post('/chat/completions', model, { messages, temperature, max_completion_tokens: maxTokens,
+      const r = await this.post('/chat/completions', model, { messages, temperature, max_completion_tokens: Math.max(maxTokens, 900),   // a short limit cut answers in Urdu or Arabic in half
         response_format: { type: 'json_object' } }, signal);
       const j = await r.json();
       return extractJson(stripThink(j.choices?.[0]?.message?.content || '{}'));

@@ -13,10 +13,12 @@ for (const n of readdirSync('www/data').filter(n => n.endsWith('.json'))) {
 // code and styles ship minified: less to read and parse when the app opens on a slow phone
 let codeSaved = 0;
 const mini = (p, loader) => { const raw = readFileSync(p, 'utf8'); const out = transformSync(raw, { loader, minify: true, charset: 'utf8', legalComments: 'none', target: loader === 'css' ? 'chrome90' : 'es2020', ...(loader === 'js' ? { format: 'esm' } : {}) }).code; codeSaved += raw.length - out.length; writeFileSync(p, out); };
-for (const n of readdirSync('www/js').filter(n => n.endsWith('.js'))) mini(`www/js/${n}`, 'js');
 for (const n of readdirSync('www/css').filter(n => n.endsWith('.css'))) mini(`www/css/${n}`, 'css');
 // all code in one file: the phone opens one file instead of about 55, so Ava starts faster
-const before = readFileSync('www/js/app.js', 'utf8').length;
 buildSync({ entryPoints: ['js/app.js'], bundle: true, format: 'esm', minify: true, charset: 'utf8', legalComments: 'none', target: 'es2020', outfile: 'www/js/app.js', allowOverwrite: true });
-console.log(`one code file: ${Math.round(readFileSync('www/js/app.js', 'utf8').length / 1024)} KB (was ${Math.round(before / 1024)} KB plus imports)`);
+// the separate code files are inside the bundle now: shipping them too only made the app bigger
+let dropped = 0;
+for (const n of readdirSync('www/js').filter(n => n !== 'app.js')) { rmSync(`www/js/${n}`, { recursive: true }); dropped++; }
+writeFileSync('www/sw.js', readFileSync('www/sw.js', 'utf8').replace(/'js\/(?!app\.js')[\w-]+\.js',?\s*/g, ''));
+console.log(`one code file: ${Math.round(readFileSync('www/js/app.js', 'utf8').length / 1024)} KB, ${dropped} separate files left out`);
 console.log(`www/ ready (data ${Math.round(saved / 1024)} KB smaller, code ${Math.round(codeSaved / 1024)} KB smaller)`);

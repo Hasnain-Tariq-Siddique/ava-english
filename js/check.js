@@ -39,6 +39,22 @@ export function fixWords(original, correct) {
   return normWords(correct).filter(w => !o.has(w));
 }
 
+// did the learner really say this word? Its normal forms count (use, uses, used, using), longer words do not
+// (art is not in article). A phrase needs its words side by side, and the first word may change its form.
+export function saidWord(word, text) {
+  const want = normWords(word), said = normWords(text);
+  if (!want.length) return false;
+  const forms = w => {
+    const f = new Set([w, w + 's', w + 'es', w + 'ed', w + 'd', w + 'ing', w + "'s", w + 'ly']);
+    if (w.endsWith('e')) f.add(w.slice(0, -1) + 'ing');
+    if (/[^aeiou]y$/.test(w)) for (const e of ['ies', 'ied', 'ily']) f.add(w.slice(0, -1) + e);
+    if (/[^aeiou][aeiou][^aeiouwxy]$/.test(w)) for (const e of ['ed', 'ing']) f.add(w + w.at(-1) + e);
+    return f;
+  };
+  const first = forms(want[0]), last = forms(want.at(-1));
+  return said.some((_, i) => want.every((w, k) => said[i + k] === w || (k === 0 && first.has(said[i + k])) || (k === want.length - 1 && last.has(said[i + k]))));
+}
+
 // word-level LCS ratio (like difflib.SequenceMatcher.ratio on word lists)
 export function similarity(a, b) {
   const x = normWords(a), y = normWords(b);

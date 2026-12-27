@@ -1,6 +1,6 @@
 // Feature screens: daily plan, lessons, words, drills, role plays, placement, IELTS, ratings, weekly report.
-import { escapeHtml as esc, fluency, normWords, repeatMatches, similarity } from './check.js';
-import { addDays, today } from './store.js';
+import { escapeHtml as esc, fluency, normWords, repeatMatches, similarity, saidWord } from './check.js';
+import { addDays, dayOf, today } from './store.js';
 import { programDay, checkpointFor, nextCheckpoint, fieldScenarios, fieldPicker, setLevel } from './program.js';
 import { MODES, checkAnswer, combineLevels, objectiveLevel, scoreIelts, speakingLevel } from './tutor.js';
 import { LANGS, langOf } from './langs.js';
@@ -40,7 +40,7 @@ function sayThen(ctx, text) {
     setTimeout(end, 5000 + String(text).split(/\s+/).length * 600);
   });
 }
-function drillDoneToday(ctx, kind) { return ctx.store.s.drills.some(d => d.kind === kind && d.at.slice(0, 10) === today()); }
+function drillDoneToday(ctx, kind) { return ctx.store.s.drills.some(d => d.kind === kind && dayOf(d.at) === today()); }
 
 // ---------------------------------------------------------------- daily plan (home card)
 export function todayPlan(ctx) {
@@ -63,7 +63,7 @@ export function todayPlan(ctx) {
   return { day, level, focus, topic, words, chunks, drills, benchNeeded, benchDue, revision: day % 3 === 0,
     tasks: [
       { id: 'talk', label: `Speak ${st.s.profile.goalMin} min with Ava`, done: spoken >= st.s.profile.goalMin, go: () => ctx.go('talk') },
-      topic && { id: 'lesson', label: `Lesson: ${topic.title}`, done: st.s.lessons[topic.id]?.at?.slice(0, 10) === today(), go: () => lesson(ctx, topic) },
+      topic && { id: 'lesson', label: `Lesson: ${topic.title}`, done: dayOf(st.s.lessons[topic.id]?.at) === today(), go: () => lesson(ctx, topic) },
       { id: 'words', label: '8 new words', done: words.length > 0 && words.every(w => (st.s.vocab[w.id]?.used || 0) > 0), go: () => wordsView(ctx) },
       ...drills.map(d => ({ id: d, label: DRILLS[d].title, done: drillDoneToday(ctx, DRILLS[d].kind), go: () => DRILLS[d].run(ctx) })),
       duePhrases(st.s).length && { id: 'phrases', label: `${duePhrases(st.s, today(), 8).length} phrases to say again`, done: false, go: () => reviewPhrases(ctx, () => ctx.go('home')) },
@@ -539,8 +539,7 @@ export function wordsView(ctx) {
     const i = +b.dataset.u, w = words[i], out = $('wr' + i);
     const r = await ctx.listenOnce({ status: out, maxS: 30 });
     if (!r || !r.text) return;
-    const stem = w.word.toLowerCase().replace(/e$/, '');
-    const used = normWords(r.text).some(x => x.startsWith(stem));
+    const used = saidWord(w.word, r.text);
     if (used) { st.s.vocab[w.id].used++; st.save(); }
     out.innerHTML = `${used ? '<span class="good">✓ Used!</span>' : `<span class="bad">I didn't hear “${esc(w.word)}”.</span>`} “${esc(r.text)}”`;
   }));
@@ -816,7 +815,7 @@ export function progressExtra(ctx, el) {
       ${catsT.map(([c, n]) => line(esc((ctx.DATA.RULES[c] || ctx.DATA.RULES.other).title), `${n} <span class="muted">(${lw.cats[c] || 0})</span>`)).join('')}</div>
       <p class="muted small" style="margin-bottom:0">You improve when the same kinds of mistakes come less often while you keep speaking.</p></section>
     ${level || ie ? `<section class="card">${H('Level check', level ? `<span class="pill">${esc(level.result.cefr)}</span>` : '')}
-      ${level ? `<p class="muted small" style="margin-bottom:0">Estimate from your level check on ${esc(level.at.slice(0, 10))}. Range ${esc(level.result.low)} to ${esc(level.result.high)}.</p>` : ''}
+      ${level ? `<p class="muted small" style="margin-bottom:0">Estimate from your level check on ${esc(dayOf(level.at))}. Range ${esc(level.result.low)} to ${esc(level.result.high)}.</p>` : ''}
       ${ie ? `<div class="kvlist">${line('IELTS speaking estimate', ie.result.estimate ?? 0)}</div>` : ''}</section>` : ''}
     <section class="card">${H('Benchmark')}${days.length ? `<div class="tblwrap"><table class="tbl"><tr><th></th>${days.map(d => `<th>Day ${d}</th>`).join('')}</tr>
       ${[['wpm', 'Words a minute'], ['longPauses', 'Long pauses'], ['fillersPerMin', 'Fillers a minute'], ['startS', 'Seconds to start'], ['longestRunS', 'Longest run in seconds'], ['errPer100', 'Errors in 100 words']]

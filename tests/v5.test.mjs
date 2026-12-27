@@ -245,3 +245,57 @@ test('every ready role play has a group, 3 tasks and 4 phrases; the prompt carri
   assert.ok(p.includes(ROLE_MOOD.hard));
   assert.ok(!systemPrompt({ scenario: scenarios[0], level: 'B1' }).includes(ROLE_MOOD.hard));
 });
+
+// ---- build 58: bugs found by reading the code ----
+import { saidWord } from '../js/check.js';
+import { dayOf, today as today58, addDays as addDays58, Store as Store58 } from '../js/store.js';
+import { goalCheck as goalCheck58, saveSession as saveSession58 } from '../js/features.js';
+import { extractJson as extractJson58 } from '../js/groq.js';
+const mem58 = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); } }; };
+
+test('a word counts only when it is really said, in any normal form', () => {
+  assert.ok(saidWord('commute', 'I was commuting for two hours'));
+  assert.ok(saidWord('rely on', 'She relies on her team'));
+  assert.ok(saidWord('plan', 'We planned it'));
+  assert.ok(saidWord('deal with', 'I have to deal with clients'));
+  assert.ok(!saidWord('fix', 'a fixture on the wall'));
+  assert.ok(!saidWord('goal', 'the goalkeeper was good'));
+  assert.ok(!saidWord('deal with', 'a deal is a deal'));
+});
+
+test('saved times are read in the learner\'s own day', () => {
+  const late = new Date(); late.setHours(0, 30, 0, 0);   // half past midnight: still yesterday in UTC for Pakistan
+  assert.equal(dayOf(late.toISOString()), today58());
+  assert.equal(dayOf('2026-01-05'), '2026-01-05');
+  assert.equal(dayOf(undefined), ''); assert.equal(dayOf('bad'), '');
+});
+
+test('a review that could not be checked keeps the progress; three passes fix a mistake', () => {
+  const s = new Store58(mem58());
+  s.addMistakes(null, [{ original: 'a', correct: 'b', category: 'other' }]);
+  const m = s.s.mistakes[0];
+  s.review(m.id, true); s.review(m.id, true); s.review(m.id, null);
+  assert.equal(m.step, 2); assert.equal(m.due, addDays58(today58(), 1)); assert.equal(m.fixed, false);
+  s.review(m.id, true); assert.equal(m.fixed, true);
+});
+
+test('full storage frees old talk text and still saves', () => {
+  let cap = Infinity; const m = {};
+  const s = new Store58({ getItem: () => null, setItem: (k, v) => { if (v.length > cap) throw new Error('QuotaExceededError'); m[k] = v; } });
+  s.s.sessions = Array.from({ length: 30 }, (_, i) => ({ id: 's' + i, answers: 3, goal: { done: [true] }, lines: [{ who: 'me', text: 'x'.repeat(1000) }] }));
+  s.save(); cap = 22000; s.s.xp = 7; s.save();
+  const j = JSON.parse(m.et_v1);
+  assert.equal(j.xp, 7); assert.equal(j.sessions.length, 30); assert.ok(j.sessions[0].goal);
+  assert.equal(j.sessions[0].lines.length, 0); assert.equal(j.sessions[29].lines.length, 1);
+  cap = 10; assert.throws(() => s.save(), /Quota/);
+});
+
+test('continuing a role play keeps its goal result', () => {
+  const s = new Store58(mem58()), goal = { done: [true, false, true], n: 3 };
+  const base = { id: 'r1', speakS: 5, answers: 4, mistakes: 0, scenario: 'X', lines: [], fixes: [], wpmN: 0, wpmSum: 0 };
+  saveSession58({ store: s }, { ...base, goal });
+  assert.deepEqual(s.s.sessions[0].goal, goal);
+  assert.ok(!('goal' in saveSession58({ store: s }, { ...base, id: 'r2' })));
+});
+
+test('a cut AI answer gives a clear message', () => assert.throws(() => extractJson58('{"a":{"b":1}, "c":[{"d":2}'), /cut short/));

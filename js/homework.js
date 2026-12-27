@@ -1,6 +1,6 @@
 // Homework (assigned daily, checked by the app, tracked) + Retell and Daily-narration drills.
 import { escapeHtml as esc, fluency, normWords } from './check.js';
-import { addDays, today } from './store.js';
+import { addDays, dayOf, today } from './store.js';
 import { checkAnswer } from './tutor.js';
 
 const $ = id => document.getElementById(id);
@@ -62,7 +62,7 @@ function autoComplete(ctx) {
       const used = ids.filter(id => (s.vocab[id]?.used || 0) > 0).length;
       if (used >= Math.min(5, ids.length || 5)) { t.status = 'done'; t.result = `${used} words used`; changed = true; }
     }
-    if (t.type === 'roleplay' && (s.sessions || []).some(x => x.scenario && x.at.slice(0, 10) === today())) {
+    if (t.type === 'roleplay' && (s.sessions || []).some(x => x.scenario && x.answers > 0 && dayOf(x.end || x.at) === today())) {
       t.status = 'done'; t.result = 'role play done'; changed = true;
     }
   }

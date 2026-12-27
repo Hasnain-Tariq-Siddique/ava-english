@@ -2,7 +2,7 @@ import { escapeHtml as esc, drillTarget, fixWords, fluency, normWords, repeatMat
 import { celebrate } from './celebrate.js';
 import { makeClient } from './groq.js';
 import { Mic } from './mic.js';
-import { Store, addDays, today } from './store.js';
+import { Store, addDays, dayOf, today } from './store.js';
 import { MODES, MockApi, checkAnswer, checkPractice, openerPrompt, speakable, splitMeaning, systemPrompt } from './tutor.js';
 import { Voice, splitSentences } from './tts.js';
 import * as more from './more.js';
@@ -541,7 +541,7 @@ async function talk(opts = {}) {
     speakS: rec ? (rec.speakS ?? (+rec.minutes || 0) * 60) : 0, answers: rec?.answers || 0, mistakes: rec?.mistakes || 0,
     lines: rec ? [...(rec.lines || [])] : [], fixes: rec ? [...(rec.fixes || [])] : [], wpmSum: rec?.wpmSum || 0, wpmN: rec?.wpmN || 0,
     scenario: scen?.title || null, sc: scen ? { title: scen.title, icon: scen.icon, role: scen.role, goal: scen.goal, opener: scen.opener, tasks: scen.tasks || [], phrases: scen.phrases || [], mood: scen.mood || '', cat: scen.cat || '', id: scen.id || '' } : null,
-    topic, lang: code, mode, rm: scen?.rm || null };
+    goal: rec?.goal || null, topic, lang: code, mode, rm: scen?.rm || null };
   // what Ava remembers of this talk (the last lines of a resumed one too)
   const history = session.lines.slice(-24).map(l => l.who === 'me' ? { role: 'user', content: `<learner>${safeTag(l.text)}</learner>` } : { role: 'assistant', content: l.text });
   const focus = store.categoryCounts()[0]?.[0];
@@ -608,7 +608,8 @@ async function talk(opts = {}) {
     if (mic) { mic.onEnd = onUtterance; mic.setPause(S().pauseMs); mic.setMax(90); setTimeout(() => alive && state === 'listening' && mic.listen(), 200); }
   };
   const lastQuestion = () => history.filter(h => h.role === 'assistant').slice(-1)[0]?.content || '';
-  const sayAva = t => { const x = speakable(t); if (x) voice.say(x); };
+  const sayAva = t => { if (!alive || paused) return;   // paused: her words are shown, not spoken
+    const x = speakable(t); if (x) voice.say(x); };
 
   // tap what Ava said: repeat, slow, meaning
   function avaActions(d) {
@@ -621,7 +622,7 @@ async function talk(opts = {}) {
     row.onclick = async e => {
       const a = e.target.closest('button')?.dataset.a; if (!a) return;
       mic?.mute();
-      if (a === 're' || a === 'slow') { voice.stop(); const r = voice.rate; voice.rate = a === 'slow' ? 0.7 : S().rate; sayAva(text); setState('speaking'); setTimeout(() => (voice.rate = r), 50); }
+      if (a === 're' || a === 'slow') { voice.stop(); const r = voice.rate; voice.rate = a === 'slow' ? 0.7 : S().rate; const x = speakable(text); if (x) voice.say(x); setState('speaking'); setTimeout(() => (voice.rate = r), 50); }
       if (a === 'ur') {
         const tr = row.querySelector('.tr'); tr.textContent = 'Translating…';
         try {
@@ -635,21 +636,27 @@ async function talk(opts = {}) {
   capAva.onclick = () => avaActions(capAva);
   capFix.onclick = () => { if (capFix.dataset.say) { voice.stop(); mic?.mute(); voice.say(capFix.dataset.say); setState('speaking'); } };
 
+  // Ava was interrupted: what she had said so far stays in the talk, so she and the report remember it
+  const keepPart = text => {
+    const t = String(text || '').trim(); if (!alive || !t) return;
+    history.push({ role: 'assistant', content: t }); session.lines.push({ who: 'ava', text: t });
+  };
+
   // Ava speaks a line she writes herself (opening a talk, coming back to one, a new topic)
   async function aiLine(instruction) {
     setState('thinking', 'Ava is getting ready…', '');
     const ava = bubble('ava', '');
     abort = new AbortController();
-    let buf = '';
+    let buf = '', shown = '';
     voice.onStart = () => alive && setState('speaking');
     try {
       const full = await api().chatStream([{ role: 'system', content: sysPrompt() }, ...history.slice(-24), { role: 'user', content: instruction }],
         { temperature: 0.8, maxTokens: 400, signal: abort.signal,
-          onDelta: (d, all) => { setAva(ava, all); scroll(); buf += d; const [done, rest] = splitSentences(buf); buf = rest; done.forEach(sayAva); } });
+          onDelta: (d, all) => { if (!alive) return; shown = all; setAva(ava, all); scroll(); buf += d; const [done, rest] = splitSentences(buf); buf = rest; done.forEach(sayAva); } });
       if (buf.trim()) sayAva(buf);
       history.push({ role: 'assistant', content: full.trim() }); session.lines.push({ who: 'ava', text: full.trim() }); autoMeaning(full.trim());
     } catch (e) {
-      if (e.name === 'AbortError') return;
+      if (e.name === 'AbortError') return keepPart(shown);
       setAva(ava, 'Sorry, I could not connect. Tap the circle and say hello.'); fail(e);
     }
     if (!voice.busy || !voice.synth) listen();
@@ -700,10 +707,13 @@ async function talk(opts = {}) {
     }
   }
 
-  async function respond(text, speechMs, words) {
+  // again: the answer is already saved and counted, only Ava's reply failed
+  async function respond(text, speechMs, words, again = null) {
+    if (!alive) return;
     if (drill) return drillAnswer(text);
     setState('thinking');
     sheet.hidden = true;
+    if (again) return reply(text, again.me, again.turn, again.q);
     const me = bubble('me', text);
     session.lines.push({ who: 'me', text });
     const f = words?.length ? fluency(words) : null;
@@ -717,14 +727,21 @@ async function talk(opts = {}) {
     if (before < store.s.profile.goalMin && store.day().speakS / 60 >= store.s.profile.goalMin) { celebrate(); toast('Daily goal reached. Great work!', 3000); }
     session.speakS += speechMs / 1000; session.answers++;
     feat.addXp(ctx, 2 + speechMs / 10000, 'answer');
+    if (en && code === store.lang) store.markUsed(text, [...(ctx.DATA.words || []), ...(ctx.DATA.chunks || [])]);   // new words count when they are used in a real talk
     const q = lastQuestion();
     history.push({ role: 'user', content: `<learner>${safeTag(text)}</learner>` });
+    return reply(text, me, turn, q);
+  }
+
+  async function reply(text, me, turn, q) {
+    const again = me.dataset.checked === '1';   // a second try: the correction was already made
     const msgs = [{ role: 'system', content: sysPrompt() }, ...history.slice(-24)];
     const a = api();
     abort = new AbortController();
     // 1) instant, verified correction (AI proposes, code checks): spoken before Ava's reply when it is ready in time
     let fixSpoken = false;
-    const checkP = checkAnswer(a, null, text, q, [], L.name).then(r => {
+    me.dataset.checked = '1';
+    const checkP = again ? Promise.resolve(null) : checkAnswer(a, null, text, q, [], L.name).then(r => {
       if (!alive || !r.mistakes.length) return;
       store.addMistakes(turn, r.mistakes.map(m => ({ ...m, lang: code }))); session.mistakes += r.mistakes.length; session.fixes.push(...r.mistakes);
       const best = stripFillers(r.mistakes[0].corrected || r.mistakes[0].correct);
@@ -760,13 +777,17 @@ async function talk(opts = {}) {
         persist(); toast(e?.status === 429 ? 'Every free AI model is busy right now. Carrying on with offline practice.' : 'The internet dropped. Carrying on with offline practice.', 5000);
         cleanup?.(); cleanup = null; return offline.offlineTalk(ctx, { topic });
       }
-      if (e.name !== 'AbortError') {
+      if (e.name === 'AbortError') { keepPart(shown); if (shown) { turn.reply = shown.trim(); } }
+      else if (alive) {
         shown = 'Sorry, I could not answer that. Please say it again.'; setAva(ava, shown);
-        fail(e, () => respond(text, 0, null));
+        queued = []; buf = '';
+        fail(e, () => { if (alive && state !== 'thinking' && history.at(-1)?.role === 'user') { voice.stop(); mic?.mute(); respond(text, 0, null, { me, turn, q }); } });
       }
     }
+    if (!alive) return;   // the talk was ended: it is saved already, nothing more is shown or spoken
     if (!released) setState('thinking', 'Checking your sentence…', '');
     await gate;
+    if (!alive) return;
     persist();   // saved after every answer
     if (held && !released) {   // practise the correction first; Ava's reply waits
       ava.remove(); startDrill(held, ava); drill.reply = shown; drill.queued = queued; return;
@@ -856,9 +877,13 @@ async function talk(opts = {}) {
     paused = !paused; $('pi').textContent = paused ? '▶' : '⏸';
     if (paused) { mic?.mute(); setState('idle', 'Paused', 'Tap the circle to continue'); } else listen();
   };
-  $('pause').onclick = () => orb.onclick();
+  // Pause really pauses, also while Ava is speaking (the circle interrupts her instead)
+  $('pause').onclick = () => {
+    if (state !== 'speaking' && !voice.busy) return orb.onclick();
+    paused = true; $('pi').textContent = '▶'; abort?.abort(); voice.stop(); mic?.mute(); setState('idle', 'Paused', 'Tap the circle to continue');
+  };
   $('type').onclick = () => { const tb = $('tb'); tb.hidden = !tb.hidden; $('type').classList.toggle('on', !tb.hidden); if (!tb.hidden) $('ti').focus(); };
-  const sendTyped = () => { const i = $('ti'); const v = i.value.trim(); if (!v || state === 'thinking') return; i.value = ''; voice.stop(); mic?.mute(); respond(v, 0, null); };
+  const sendTyped = () => { const i = $('ti'); const v = i.value.trim(); if (!v || state === 'thinking') return; i.value = ''; paused = false; $('pi').textContent = '⏸'; voice.stop(); mic?.mute(); respond(v, 0, null); };
   $('send').onclick = sendTyped;
   $('ti').onkeydown = e => e.key === 'Enter' && sendTyped();
   const remember = () => {
@@ -990,7 +1015,7 @@ function practice(fromSession = false) {
     $('next').onclick = () => {
       m.repeatOk = repeatOk; m.practiceOk = practiceOk;
       const passed = repeatOk === true && practiceOk === true;
-      store.review(m.id, passed); feat.addXp(ctx, passed ? 10 : 3, 'card');
+      store.review(m.id, passed ? true : repeatOk === false || practiceOk === false ? false : null); feat.addXp(ctx, passed ? 10 : 3, 'card');
       i++; show();
     };
     voice.say(target);
@@ -1056,10 +1081,10 @@ async function quickFire() {
 function weekCard() {
   const sum = (from, n) => { let m = 0, d = 0; for (let k = 0; k < n; k++) { const x = store.s.days[addDays(from, k)]; const v = (x?.speakS || 0) / 60; m += v; if (v >= 1 || x?.answers) d++; } return { m, d }; };
   const t = today(), wk = sum(addDays(t, -6), 7), prev = sum(addDays(t, -13), 7);
-  const talks = (store.s.sessions || []).filter(x => x.answers > 0 && (x.end || x.at || '').slice(0, 10) >= addDays(t, -6)).length;
+  const talks = (store.s.sessions || []).filter(x => x.answers > 0 && dayOf(x.end || x.at) >= addDays(t, -6)).length;
   const diff = Math.round(wk.m - prev.m);
-  const note = !prev.m && !wk.m ? 'Talk a little every day and this week fills up.'
-    : !prev.m ? 'Your first week. Keep it going.'
+  const note = !prev.m && !wk.m ? talks ? 'You typed your answers. Say them out loud to add minutes.' : 'Talk a little every day and this week fills up.'
+    : !prev.m ? (Object.keys(store.s.days).some(d => d < addDays(t, -13) && store.s.days[d].speakS >= 60) ? 'Good to have you back. Keep it going.' : 'A good start. Keep it going.')
     : diff > 0 ? `${diff} minute${diff === 1 ? '' : 's'} more than last week. Great work.`
     : diff < 0 ? `${-diff} minute${diff === -1 ? '' : 's'} less than last week. A short talk today helps.` : 'Same as last week. Try one more talk.';
   return `<section class="card"><div class="row"><h2 class="h2 grow" style="margin:0">This week</h2><span class="muted small">Last 7 days</span></div>
@@ -1104,10 +1129,10 @@ function progress() {
     ${fresh ? '' : weekCard() + roleCard()}
     <section class="card"${fresh ? ' hidden' : ''}><div class="row"><h2 class="h2 grow" style="margin:0">Last 14 days</h2><span class="muted small">Minutes a day</span></div>
       ${has ? `<div class="bars" style="margin-top:14px">${mins.map(m => `<div class="b ${m ? '' : 'zero'}" style="height:${Math.max(3, (m / max) * 100)}%" title="${m.toFixed(1)} min"></div>`).join('')}</div>
-      <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : +d.slice(8)}</span>`).join('')}</div>` : '<p class="muted small">Your chart appears after your first talk.</p>'}</section>
+      <div class="blbl">${days.map((d, k) => `<span>${k % 2 ? '' : +d.slice(8)}</span>`).join('')}</div>` : '<p class="muted small">Your chart fills up when you speak out loud.</p>'}</section>
     <section class="card"${fresh ? ' hidden' : ''}><div class="row"><h2 class="h2 grow" style="margin:0">Your mistakes</h2><span class="muted small">${fixed} of ${total} fixed</span></div>
       ${cats.length ? `<div class="mrows">${cats.slice(0, 6).map(([c, n]) => `<div class="mrow"><div class="row"><span class="grow small">${esc((RULES[c] || RULES.other).title)}</span><b class="small">${n}</b></div><div class="hbar"><div style="width:${(n / cats[0][1]) * 100}%"></div></div></div>`).join('')}</div>` : '<p class="muted small">Nothing yet. Mistakes from your talks show here.</p>'}
-      <p class="muted small" style="margin-bottom:0">A mistake counts as fixed after 4 correct reviews.</p></section>
+      <p class="muted small" style="margin-bottom:0">A mistake counts as fixed after 3 correct reviews.</p></section>
     <div id="more"></div>`;
   document.getElementById('lvopen')?.addEventListener('click', () => levels.levelView(ctx, () => go('progress')));
   document.getElementById('pplan')?.addEventListener('click', () => path.openMine(ctx, mainP, () => go('progress')));

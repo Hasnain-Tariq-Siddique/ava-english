@@ -2,6 +2,7 @@
 // Every level says what you can do, what you learn next, and how to practise it.
 // A level goes up only by passing a short spoken level-up test, graded by the AI examiner.
 import { escapeHtml as esc } from './check.js';
+import { dayOf } from './store.js';
 import { levelPicker } from './program.js';
 import { scheduleView } from './schedule.js';
 
@@ -57,14 +58,14 @@ export function nextLevel(lv) { const i = LV.indexOf(lv); return i >= 0 && i < L
 // when the current level was reached (placement or a passed level-up test)
 export function levelSince(s) {
   const a = [...(s.assessments || [])].reverse().find(x => ['placement', 'levelup', 'manual'].includes(x.kind));
-  return (a?.at || s.profile?.createdAt || '2000-01-01').slice(0, 10);
+  return dayOf(a?.at || s.profile?.createdAt) || '2000-01-01';
 }
 // practice done since this level was reached, toward the recommended amount before the test
 export function readiness(s, lv) {
   const next = nextLevel(lv); if (!next) return null;
   const since = levelSince(s), need = PATH[next].ready;
   const min = Object.entries(s.days || {}).filter(([d]) => d >= since).reduce((a, [, d]) => a + (d.speakS || 0), 0) / 60;
-  const talks = (s.sessions || []).filter(x => (x.end || x.at || '').slice(0, 10) >= since).length;
+  const talks = (s.sessions || []).filter(x => dayOf(x.end || x.at) >= since).length;
   const pct = Math.round(100 * Math.min(1, (Math.min(1, min / need.min) + Math.min(1, talks / need.talks)) / 2));
   return { next, min: Math.floor(min), talks, need, pct, ready: pct >= 100 };
 }
