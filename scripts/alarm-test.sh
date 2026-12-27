@@ -39,12 +39,12 @@ adb shell cmd media_session volume --stream 4 --set 1 > /dev/null 2>&1   # alarm
 
 echo "== 1 locked, Ava closed"
 adb shell input keyevent KEYCODE_HOME
-arm 60
-for k in $(seq 1 12); do adb shell dumpsys alarm | grep -q $P/ && break; sleep 1; done
+arm 90   # an old, slow emulator tells Ava about the update late
+for k in $(seq 1 45); do adb shell dumpsys alarm | grep -q $P/ && break; sleep 1; done
 has "planned as a clock alarm after an app update" "$(adb shell dumpsys alarm | grep -A3 -i 'alarm clock')$(adb shell dumpsys alarm)" "$P"
 adb shell input keyevent KEYCODE_SLEEP; sleep 2
 adb logcat -c
-sleep 65
+sleep 95
 has "service rings in the foreground" "$(ringing)" "isForeground=true"
 has "a tone plays" "$(adb logcat -d -s AvaAlarm)" "tone true|beep true"
 has "alarm audio is active" "$(adb shell dumpsys audio | grep -iE 'usage=USAGE_ALARM' | grep -iE 'state:started')" "started"

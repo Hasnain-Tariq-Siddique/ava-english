@@ -2,6 +2,7 @@ import { escapeHtml as esc, drillTarget, fixWords, fluency, normWords, repeatMat
 import { celebrate } from './celebrate.js';
 import { makeClient } from './groq.js';
 import { Mic } from './mic.js';
+import { looksDone, stripEcho } from './vad.js';
 import { Store, addDays, dayOf, today } from './store.js';
 import { MODES, MockApi, checkAnswer, checkPractice, openerPrompt, speakable, splitMeaning, systemPrompt } from './tutor.js';
 import { Voice, splitSentences } from './tts.js';
@@ -553,6 +554,11 @@ async function talk(opts = {}) {
   const feed = $('feed'), orb = $('orb'), st = $('st'), hint = $('hint'), capAva = $('capAva'), capMe = $('capMe'), capFix = $('capFix'), sheet = $('sheet');
   let state = 'idle', paused = false, abort = null, alive = true, showLog = false, memoryDone = false;
   let drill = null;   // a correction being practised: { target, req, ok, tries, reply, ava }
+  // interrupting Ava by voice: she stops at once (cut); when the words are the learner's she answers them, when it was only her own echo she goes on
+  let cut = null, noCut = false, turnNo = 0, busyN = 0, cancel = null, spec = null, ready = null, sttP = Promise.resolve();
+  const canCut = () => !!mic && S().bargeIn !== false && !paused && !drill && !noCut && mic.onEnd === onUtterance;
+  // stop everything Ava is doing; what she already said stays in the talk
+  const interrupt = () => { turnNo++; const c = cut; cut = null; cancel?.(); cancel = null; abort?.abort(); voice.stop(); c?.done(); };
   const session = {
     id: rec?.id || 's' + Date.now().toString(36), startedAt: rec?.at || new Date().toISOString(), t0: Date.now(),
     speakS: rec ? (rec.speakS ?? (+rec.minutes || 0) * 60) : 0, answers: rec?.answers || 0, mistakes: rec?.mistakes || 0,
@@ -615,14 +621,18 @@ async function talk(opts = {}) {
     listening: ['Listening…', 'Speak now. Pause when you are done.'],
     hearing: ['Hearing you…', 'Keep going. Pause when you finish.'],
     thinking: ['Thinking…', ''],
-    speaking: ['Ava is speaking', S().headphones ? 'Start talking to interrupt' : 'Tap the circle to interrupt'],
+    speaking: ['Ava is speaking', 'Tap the circle to interrupt'],
   };
-  const setState = (s, text, h) => { state = s; orb.className = 'orb ' + (paused ? 'paused' : s); st.textContent = text || STATES[s]?.[0] || ''; hint.textContent = h ?? STATES[s]?.[1] ?? ''; };
+  const setState = (s, text, h) => {
+    if (cut && s !== 'hearing' && s !== 'idle') return;   // the learner is talking: Ava's side waits
+    if (s === 'speaking') { if (canCut()) { mic.listen({ mode: 'ava', keep: true }); h ??= 'Start talking any time to interrupt'; } else mic?.mute(); }
+    state = s; orb.className = 'orb ' + (paused ? 'paused' : s); st.textContent = text || STATES[s]?.[0] || ''; hint.textContent = h ?? STATES[s]?.[1] ?? ''; };
   const listen = () => {
-    if (!alive) return;
+    if (!alive || cut) return;
+    noCut = false;
     if (paused) return setState('idle', 'Paused', 'Tap the circle to continue');
     setState('listening');
-    if (mic) { mic.onEnd = onUtterance; mic.setPause(S().pauseMs); mic.setMax(90); setTimeout(() => alive && state === 'listening' && mic.listen(), 200); }
+    if (mic) { mic.onEnd = onUtterance; mic.setPause(S().pauseMs); mic.setMax(90); setTimeout(() => alive && state === 'listening' && mic.listen({ keep: true }), 200); }
   };
   const lastQuestion = () => history.filter(h => h.role === 'assistant').slice(-1)[0]?.content || '';
   const sayAva = t => { if (!alive || paused) return;   // paused: her words are shown, not spoken
@@ -639,7 +649,7 @@ async function talk(opts = {}) {
     row.onclick = async e => {
       const a = e.target.closest('button')?.dataset.a; if (!a) return;
       mic?.mute();
-      if (a === 're' || a === 'slow') { voice.stop(); const r = voice.rate; voice.rate = a === 'slow' ? 0.7 : S().rate; const x = speakable(text); if (x) voice.say(x); setState('speaking'); setTimeout(() => (voice.rate = r), 50); }
+      if (a === 're' || a === 'slow') { noCut = true; voice.stop(); noCut = true; const r = voice.rate; voice.rate = a === 'slow' ? 0.7 : S().rate; const x = speakable(text); if (x) voice.say(x); setState('speaking'); setTimeout(() => (voice.rate = r), 50); }
       if (a === 'ur') {
         const tr = row.querySelector('.tr'); tr.textContent = 'Translating…';
         try {
@@ -651,7 +661,7 @@ async function talk(opts = {}) {
     };
   }
   capAva.onclick = () => avaActions(capAva);
-  capFix.onclick = () => { if (capFix.dataset.say) { voice.stop(); mic?.mute(); voice.say(capFix.dataset.say); setState('speaking'); } };
+  capFix.onclick = () => { if (capFix.dataset.say) { voice.stop(); noCut = true; mic?.mute(); voice.say(capFix.dataset.say); setState('speaking'); } };
 
   // Ava was interrupted: what she had said so far stays in the talk, so she and the report remember it
   const keepPart = text => {
@@ -660,24 +670,31 @@ async function talk(opts = {}) {
   };
 
   // Ava speaks a line she writes herself (opening a talk, coming back to one, a new topic)
-  async function aiLine(instruction) {
+  const counted = f => async (...a) => { busyN++; try { return await f(...a); } finally { busyN--; } };
+  const aiLine = counted(async instruction => {
+    const my = ++turnNo, over = () => !alive || my !== turnNo;
     setState('thinking', 'Ava is getting ready…', '');
     const ava = bubble('ava', '');
     abort = new AbortController();
-    let buf = '', shown = '';
+    let buf = '', shown = '', full = '';
+    cancel = () => { if (!full) keepPart(shown); if (!shown) ava.remove(); };
     voice.onStart = () => alive && setState('speaking');
     try {
-      const full = await api().chatStream([{ role: 'system', content: sysPrompt() }, ...history.slice(-24), { role: 'user', content: instruction }],
+      full = await api().chatStream([{ role: 'system', content: sysPrompt() }, ...history.slice(-24), { role: 'user', content: instruction }],
         { temperature: 0.8, maxTokens: 400, signal: abort.signal,
-          onDelta: (d, all) => { if (!alive) return; shown = all; setAva(ava, all); scroll(); buf += d; const [done, rest] = splitSentences(buf); buf = rest; done.forEach(sayAva); } });
+          onDelta: (d, all) => { if (over()) return; shown = all; setAva(ava, all); scroll(); buf += d; const [done, rest] = splitSentences(buf); buf = rest; done.forEach(sayAva); } });
+      if (over()) return;
       if (buf.trim()) sayAva(buf);
       history.push({ role: 'assistant', content: full.trim() }); session.lines.push({ who: 'ava', text: full.trim() }); autoMeaning(full.trim());
     } catch (e) {
+      if (over()) return;
       if (e.name === 'AbortError') return keepPart(shown);
       setAva(ava, 'Sorry, I could not connect. Tap the circle and say hello.'); fail(e);
     }
+    while (cut) await cut.p;
+    if (over()) return;
     if (!voice.busy || !voice.synth) listen();
-  }
+  });
 
   // ---- repeat the correction: right 3 times, then Ava asks her next question
   const NEED = 3;
@@ -750,7 +767,8 @@ async function talk(opts = {}) {
     return reply(text, me, turn, q);
   }
 
-  async function reply(text, me, turn, q) {
+  const reply = counted(async (text, me, turn, q) => {
+    const my = ++turnNo, over = () => !alive || my !== turnNo;   // over: the learner has already said something new
     const again = me.dataset.checked === '1';   // a second try: the correction was already made
     const msgs = [{ role: 'system', content: sysPrompt() }, ...history.slice(-24)];
     const a = api();
@@ -758,7 +776,7 @@ async function talk(opts = {}) {
     // 1) instant, verified correction (AI proposes, code checks): spoken before Ava's reply when it is ready in time
     let fixSpoken = false;
     me.dataset.checked = '1';
-    const checkP = again ? Promise.resolve(null) : checkAnswer(a, null, text, q, [], L.name).then(r => {
+    const checkP = again ? Promise.resolve(null) : (ready?.text === text ? ready.p : checkAnswer(a, null, text, q, [], L.name)).then(r => {
       if (!alive || !r.mistakes.length) return;
       store.addMistakes(turn, r.mistakes.map(m => ({ ...m, lang: code }))); session.mistakes += r.mistakes.length; session.fixes.push(...r.mistakes);
       const best = stripFillers(r.mistakes[0].corrected || r.mistakes[0].correct);
@@ -766,30 +784,47 @@ async function talk(opts = {}) {
       const fx = document.createElement('div'); fx.className = 'fix';
       fx.innerHTML = `Better: ${esc(best)}<span class="why">${why}${r.mistakes[0].explanation ? '<br>' + esc(r.mistakes[0].explanation) : ''}</span>`;
       me.after(fx); scroll();
+      if (over()) return r;
       capFix.innerHTML = `<span class="fixlbl">Say it like this</span><b>${esc(best)}</b><span class="why">${why}</span>`; capFix.dataset.say = best; capFix.hidden = false;
       if (!fixSpoken && fixMode === 'speak') { fixSpoken = true; voice.say(en ? `Better: ${best}` : best, true); }
       return r;
     }).catch(() => null);
     // 2) the reply, streamed and spoken sentence by sentence
     const ava = bubble('ava', '');
-    let buf = '', queued = [], released = false, held = null, shown = '';
-    const release = () => { if (released) return; released = true; fixSpoken = true; setAva(ava, shown); queued.forEach(sayAva); queued = []; };
+    let buf = '', queued = [], released = false, held = null, shown = '', full = '', drop;
+    const dropped = new Promise(r => (drop = r));
+    let heard = false;
+    cancel = () => {
+      drop();
+      if (!heard) {   // the learner went on before Ava said a word: this reply never happened
+        const f = full.trim();
+        if (f && history.at(-1)?.content === f) history.pop();
+        if (f && session.lines.at(-1)?.text === f) session.lines.pop();
+        turn.reply = ''; ava.remove(); return;
+      }
+      if (!full) { keepPart(shown); turn.reply = shown.trim(); }
+      setAva(ava, shown);
+    };
+    const release = () => { if (released || over()) return; released = true; fixSpoken = true; setAva(ava, shown); queued.forEach(sayAva); queued = []; };
     // repeat mode waits a little longer for the check, so a mistake is practised before the next question
-    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, fixMode === 'repeat' ? 20000 : 1000))])
-      .then(r => { if (fixMode === 'repeat' && r?.mistakes?.length && alive) held = r.mistakes[0]; else release(); });
-    voice.onStart = () => alive && setState('speaking');
+    const gate = Promise.race([checkP, new Promise(r => setTimeout(r, fixMode === 'repeat' ? 4000 : fixMode === 'speak' ? 700 : 0)), dropped])
+      .then(r => { if (fixMode === 'repeat' && r?.mistakes?.length && !over()) held = r.mistakes[0]; else release(); });
+    voice.onStart = () => { heard = true; if (alive) setState('speaking'); };
     try {
-      const full = await a.chatStream(msgs, { temperature: 0.8, maxTokens: 400, signal: abort.signal,
+      full = await a.chatStream(msgs, { temperature: 0.8, maxTokens: 400, signal: abort.signal,
         onDelta: (d, all) => {
+          if (over()) return;
           shown = all; if (released) setAva(ava, all); scroll(); buf += d;
           const [done, rest] = splitSentences(buf); buf = rest;
           for (const s of done) released ? sayAva(s) : queued.push(s);
         } });
+      if (over()) return;
       if (buf.trim()) released ? sayAva(buf) : queued.push(buf);
       history.push({ role: 'assistant', content: full.trim() });
       session.lines.push({ who: 'ava', text: full.trim() });
       turn.reply = full.trim(); store.save(); autoMeaning(full.trim());
     } catch (e) {
+      if (over()) return;
       if (e.name !== 'AbortError' && (offline.isNetworkError(e) || e?.status === 429) && alive) {
         persist(); toast(e?.status === 429 ? 'Every free AI model is busy right now. Carrying on with offline practice.' : 'The internet dropped. Carrying on with offline practice.', 5000);
         cleanup?.(); cleanup = null; return offline.offlineTalk(ctx, { topic });
@@ -801,30 +836,77 @@ async function talk(opts = {}) {
         fail(e, () => { if (alive && state !== 'thinking' && history.at(-1)?.role === 'user') { voice.stop(); mic?.mute(); respond(text, 0, null, { me, turn, q }); } });
       }
     }
-    if (!alive) return;   // the talk was ended: it is saved already, nothing more is shown or spoken
+    if (over()) return;   // ended or interrupted: nothing more is shown or spoken
     if (!released) setState('thinking', 'Checking your sentence…', '');
     await gate;
-    if (!alive) return;
+    while (cut) await cut.p;
+    if (over()) return;
+    cancel = null;
     persist();   // saved after every answer
     if (held && !released) {   // practise the correction first; Ava's reply waits
       ava.remove(); startDrill(held, ava); drill.reply = shown; drill.queued = queued; return;
     }
     if (!released) release();
     if (!voice.busy) listen();
-    else if (S().headphones && mic) setTimeout(() => alive && mic.listen(), 300);  // voice barge-in only with headphones
-  }
+  });
 
   voice.onIdle = () => { if (alive && (state === 'speaking' || state === 'thinking')) listen(); };
 
+  // it was not the learner: Ava goes on where she stopped
+  const falseCut = c => {
+    if (c.echo) mic?.seg.falseCut();
+    if (cut === c) cut = null;
+    c.done();
+    if (!alive || paused) return;
+    const more = voice.busy;
+    voice.resume();
+    if (more) return;
+    if (busyN) { setState('thinking'); if (canCut()) mic.listen({ mode: 'think' }); } else listen();
+  };
+  const hearText = audio => api().transcribe(audio, { ...sttOpts, prompt: drill ? (en ? STT_PROMPT : undefined) : (speakable(lastQuestion()).slice(-220) + (en ? ' ' + STT_PROMPT : '')).trim() || undefined });   // Ava's question helps it hear the answer
+  // a short pause: write the words down already. When they make a full sentence, Ava does not wait any longer
+  function onMaybe(r) {
+    if (!alive || mic?.onEnd !== onUtterance) return;
+    const p = hearText(r.audio).catch(() => null);
+    spec = { id: r.id, p };
+    p.then(t => {
+      if (!alive || spec?.p !== p || !t?.text || t.noSpeech) return;
+      if (!(drill ? repeatMatches(drill.target, t.text, drill.req, 0.75, drill.original, drill.correct).ok : looksDone(t.text))) return;
+      mic?.endSoon(r.id);
+      const a = api();   // the correction starts now too (not with Google's smaller free limit)
+      if (!drill && !cut && a.provider !== 'gemini') { const c = checkAnswer(a, null, t.text, lastQuestion(), [], L.name); c.catch(() => {}); ready = { text: t.text, p: c }; }
+    });
+  }
+
   async function onUtterance(r) {
     if (!alive) return;
-    if (voice.busy) voice.stop();
-    setState('thinking', 'Writing down…', '');
+    const c = cut;
+    if (c) { st.textContent = 'Writing down…'; hint.textContent = ''; }
+    else {
+      if (voice.busy) voice.stop();
+      setState('thinking', 'Writing down…', '');
+      if (canCut()) mic.listen({ mode: 'think' });   // the learner may go on talking
+    }
+    if (!c) busyN++;
+    let mine = !c;
+    const free = () => { if (mine) { mine = false; busyN--; } };
     try {
-      const t = await api().transcribe(r.audio, { ...sttOpts, prompt: drill ? (en ? STT_PROMPT : undefined) : (speakable(lastQuestion()).slice(-220) + (en ? ' ' + STT_PROMPT : '')).trim() || undefined });   // Ava's question helps it hear the answer
+      const early = spec && spec.id === r.spec ? spec.p : null; spec = null;
+      const own = (async () => (early && await early) || hearText(r.audio))(), before = sttP;
+      sttP = own.catch(() => {});
+      await before;   // answers stay in the order they were said
+      const t = await own;
+      free();
+      if (c) {
+        if (cut !== c) return;   // stopped by hand meanwhile
+        t.text = c.echo ? stripEcho(t.text, c.echo) : t.text;
+        if (!t.text || t.noSpeech || normWords(t.text).length === 0) return falseCut(c);
+        interrupt();
+        if (canCut()) mic.listen({ mode: 'think' });
+      }
       if (!t.text || t.noSpeech || normWords(t.text).length === 0) { hint.textContent = ''; toast('I didn\'t catch that, say it again'); return listen(); }
       await respond(t.text, r.speechMs, t.words);
-    } catch (e) { fail(e); listen(); }
+    } catch (e) { free(); fail(e); if (c && cut === c) falseCut(c); else listen(); }
   }
 
   // Help: example answers for Ava's last question
@@ -835,7 +917,7 @@ async function talk(opts = {}) {
       const h = await feat.hints(ctx, lastQuestion(), level(), L.name);
       const c = card(`<b>You could say…</b>${h.answers.map(x => `<button class="say">🔊 ${esc(x)}</button>`).join('')}
         <div class="muted small" style="margin-top:6px">Phrases: ${h.phrases.map(esc).join(' · ')}</div><div class="muted small">Now say it in your own words</div>`);
-      c.querySelectorAll('.say').forEach((b, i) => (b.onclick = () => { voice.stop(); voice.say(h.answers[i]); }));
+      c.querySelectorAll('.say').forEach((b, i) => (b.onclick = () => { voice.stop(); noCut = true; mic?.mute(); voice.say(h.answers[i]); }));
     } catch (e) { fail(e); }
     listen();
   };
@@ -844,7 +926,7 @@ async function talk(opts = {}) {
   $('urdu').onclick = async () => {
     if (state === 'thinking') return;
     if (!mic) return toast('The microphone is needed for this');
-    voice.stop();
+    interrupt(); mic.mute();
     setState('hearing', 'Say it in your language', `Say what you mean in any language and Ava gives it to you in ${L.name}`);
     mic.setPause(1500); mic.setMax(30);
     mic.onEnd = async r => {
@@ -855,7 +937,8 @@ async function talk(opts = {}) {
         const tr = t.text ? await feat.urduToEnglish(ctx, t.text, L.name) : '';
         if (tr) {
           const c = card(`<b>Say this in ${esc(L.name)}</b><button class="say">🔊 ${esc(tr)}</button><div class="muted small">You said: ${esc(t.text)}</div>`);
-          c.querySelector('.say').onclick = () => { voice.stop(); voice.say(tr); };
+          c.querySelector('.say').onclick = () => { voice.stop(); noCut = true; mic?.mute(); voice.say(tr); };
+          noCut = true;   // the learner repeats her words: that is not an echo
           voice.onStart = () => alive && setState('speaking');
           voice.say(en ? `Try saying: ${tr}` : tr);
           return;   // onIdle → listen for the learner's attempt
@@ -872,7 +955,7 @@ async function talk(opts = {}) {
   const inDrill = () => { if (!drill) return false; drillCard('Say the sentence right first. Then Ava goes on.'); voice.stop(); mic?.mute(); setState('speaking'); voice.say(drill.target); return true; };
   if ($('newt')) $('newt').onclick = () => {
     if (state === 'thinking' || inDrill()) return;
-    voice.stop(); abort?.abort(); mic?.mute();
+    interrupt(); mic?.mute();
     topic = randomTopic(topic?.title); session.topic = topic; setChip();
     if (en) {
       const line = `Okay, new topic: ${topic.title.toLowerCase()}. ${topic.q}`;
@@ -890,17 +973,18 @@ async function talk(opts = {}) {
   const tick = setInterval(() => { if (!alive) return clearInterval(tick); const s = Math.floor((Date.now() - session.t0) / 1000); $('ct') && ($('ct').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`); }, 1000);
 
   orb.onclick = () => {
-    if (state === 'speaking' || voice.busy) { voice.stop(); abort?.abort(); return listen(); }
+    if (state === 'speaking' || voice.busy) { interrupt(); return listen(); }
+    if (cut) interrupt();
     paused = !paused; $('pi').textContent = paused ? '▶' : '⏸';
     if (paused) { mic?.mute(); setState('idle', 'Paused', 'Tap the circle to continue'); } else listen();
   };
   // Pause really pauses, also while Ava is speaking (the circle interrupts her instead)
   $('pause').onclick = () => {
     if (state !== 'speaking' && !voice.busy) return orb.onclick();
-    paused = true; $('pi').textContent = '▶'; abort?.abort(); voice.stop(); mic?.mute(); setState('idle', 'Paused', 'Tap the circle to continue');
+    paused = true; $('pi').textContent = '▶'; interrupt(); mic?.mute(); setState('idle', 'Paused', 'Tap the circle to continue');
   };
   $('type').onclick = () => { const tb = $('tb'); tb.hidden = !tb.hidden; $('type').classList.toggle('on', !tb.hidden); if (!tb.hidden) $('ti').focus(); };
-  const sendTyped = () => { const i = $('ti'); const v = i.value.trim(); if (!v || state === 'thinking') return; i.value = ''; paused = false; $('pi').textContent = '⏸'; voice.stop(); mic?.mute(); respond(v, 0, null); };
+  const sendTyped = () => { const i = $('ti'); const v = i.value.trim(); if (!v || state === 'thinking') return; i.value = ''; paused = false; $('pi').textContent = '⏸'; interrupt(); mic?.mute(); respond(v, 0, null); };
   $('send').onclick = sendTyped;
   $('ti').onkeydown = e => e.key === 'Enter' && sendTyped();
   const remember = () => {
@@ -923,15 +1007,24 @@ async function talk(opts = {}) {
   // leaving the call any way (End, back button, another tab) keeps the conversation
   cleanup = () => {
     if (alive) { persist(); remember(); }
-    alive = false; document.body.classList.remove('incall'); clearInterval(tick); abort?.abort(); voice.stop(); voice.onIdle = voice.onStart = null;
-    if (mic) { mic.mute(); mic.onEnd = mic.onStart = mic.onLevel = null; }
+    alive = false; document.body.classList.remove('incall'); clearInterval(tick); abort?.abort(); voice.stop(); cut?.done(); cut = null; voice.onIdle = voice.onStart = null;
+    if (mic) { mic.mute(); mic.onEnd = mic.onStart = mic.onLevel = mic.onMaybe = mic.onDiscard = null; }
   };
 
   try { await ensureMic(); } catch (e) { toast(e.message, 7000); $('tb').hidden = false; }
   if (!alive) return;
   if (mic) {
-    mic.onStart = () => { if (state === 'speaking' && S().headphones) { voice.stop(); abort?.abort(); } if (state !== 'thinking' && st.textContent !== 'Say it in your language') setState('hearing'); };
-    mic.onEnd = onUtterance;
+    mic.onStart = () => {
+      if (mic.onEnd === onUtterance && !cut && (state === 'speaking' || state === 'thinking')) {
+        let done; const p = new Promise(r => (done = r));
+        cut = { p, done, echo: state === 'speaking' ? `${capAva.dataset.full || ''} ${voice.now || ''}` : '' };
+        voice.hold();
+      }
+      if (st.textContent !== 'Say it in your language') setState('hearing');
+    };
+    mic.onEnd = onUtterance; mic.onMaybe = onMaybe;
+    mic.onDiscard = () => { if (cut) falseCut(cut); else if (state === 'hearing' && mic.onEnd === onUtterance) setState('listening'); };
+    try { mic.seg.cfg.maxMaybes = api().provider === 'gemini' ? 1 : 3; } catch { /* no key yet */ }   // Google's free limit is smaller
     mic.onLevel = lv => { if (state === 'listening' || state === 'hearing') orb.style.transform = `scale(${1 + Math.min(0.35, lv * 6)})`; else orb.style.transform = ''; };
   }
   if (scen) card(`<b>${esc(scen.title)}</b><br><span class="muted small">${esc(scen.goal)}</span>`);
@@ -1240,7 +1333,8 @@ function settings() {
     <div class="card form"><label for="voice">Voice</label><select id="voice">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('') || '<option>Default</option>'}</select>
       <label for="rate">Speaking speed <span class="muted" id="rv">${s.rate.toFixed(2)}</span></label><input id="rate" type="range" min="0.6" max="1.3" step="0.05" value="${s.rate}">
       <label for="pause">Wait before Ava answers</label><select id="pause">${[[1000, 'Quick 1 second'], [1500, 'Normal 1.5 seconds'], [2000, 'Patient 2 seconds'], [2800, 'Very patient 3 seconds']].map(([v, l]) => `<option value="${v}" ${v === s.pauseMs ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <label class="switch"><span class="grow">I use headphones<small>Interrupt Ava just by talking</small></span><input type="checkbox" id="hp" ${s.headphones ? 'checked' : ''}><i></i></label>
+      <label class="switch"><span class="grow">Interrupt Ava by talking<small>She stops when you start to speak</small></span><input type="checkbox" id="barge" ${s.bargeIn !== false ? 'checked' : ''}><i></i></label>
+      <label class="switch"><span class="grow">I use headphones<small>Speak along with Ava in shadowing</small></span><input type="checkbox" id="hp" ${s.headphones ? 'checked' : ''}><i></i></label>
       <button class="btn" id="tv">🔊 Test voice</button></div>
     <div class="sect">Coaching</div>
     <div class="card form"><label>Look</label>${seg('theme', s.theme || 'dark', [['dark', 'Night'], ['light', 'Light'], ['auto', 'Match phone']])}
@@ -1371,6 +1465,7 @@ function settings() {
   $('voice').onchange = () => { s.voiceURI = $('voice').value; saved(); };
   $('rate').onchange = () => { s.rate = +$('rate').value; saved(); };
   $('pause').onchange = () => { s.pauseMs = +$('pause').value; saved(); };
+  $('barge').onchange = () => { s.bargeIn = $('barge').checked; saved(); };
   $('hp').onchange = () => { s.headphones = $('hp').checked; saved(); };
   $('lockon').onchange = () => {
     if ($('lockon').checked) setPinFlow(() => settings(), () => ($('lockon').checked = false));

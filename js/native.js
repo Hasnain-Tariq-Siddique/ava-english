@@ -51,13 +51,13 @@ export class NativeVoice {
   say(text, front = false) {
     if (!this.tts || !String(text).trim()) return;
     front ? this.queue.unshift(text) : this.queue.push(text);
-    if (!this.speaking) this.next();
+    if (!this.speaking && !this.held) this.next();
   }
 
   async next() {
     const text = this.queue.shift();
     if (!text) { this.speaking = false; this.onIdle?.(); return; }
-    this.speaking = true;
+    this.speaking = true; this.now = text;
     const g = this.gen;
     this.onStart?.(text);
     try {
@@ -68,7 +68,18 @@ export class NativeVoice {
     this.next();
   }
 
+  // be quiet at once, but remember the sentence: resume() says it again and goes on
+  hold() {
+    if (this.held) return;
+    this.held = true;
+    if (!this.speaking) return;
+    this.gen++; this.queue.unshift(this.now); this.speaking = false;
+    try { this.tts?.stop(); } catch {}
+  }
+  resume() { this.held = false; if (!this.speaking && this.queue.length) this.next(); }
+
   stop() {
+    this.held = false;
     this.gen++;
     this.queue = [];
     try { this.tts?.stop(); } catch {}

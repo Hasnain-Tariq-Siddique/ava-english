@@ -45,8 +45,13 @@ export class Mic {
   setPause(ms) { this.seg.cfg.endSilenceMs = ms; }
   setMax(s) { this.seg.cfg.maxUtteranceS = s; }
 
-  listen() { this.seg.reset(); this.rest = new Float32Array(0); this.muted = false; this.listenAt = performance.now(); this.speechStartAt = null; }
+  // mode: talk (the learner's turn), think or ava (only listening for an interruption). keep: do not lose what is being heard now
+  listen({ mode = 'talk', keep = false } = {}) {
+    if (keep && !this.muted) { if (!this.seg.inSpeech) this.seg.mode = mode; return; }
+    this.seg.mode = mode; this.seg.cfg.maybeMs = this.onMaybe ? 450 : 0; this.seg.reset(); this.rest = new Float32Array(0); this.muted = false; this.listenAt = performance.now(); this.speechStartAt = null; }
   mute() { this.muted = true; this.seg.reset(); }
+  // the sentence is finished: half of the learner's own waiting time is enough
+  endSoon(id) { this.seg.endSoon(id, Math.max(600, this.seg.cfg.endSilenceMs / 2)); }
 
   finishNow() {
     const r = this.seg.finish('button');
@@ -64,6 +69,8 @@ export class Mic {
       this.onLevel?.(this.seg.level);
       if (!r) continue;
       if (r.type === 'start') { this.speechStartAt = performance.now() - 180; this.onStart?.(); }
+      else if (r.type === 'maybe') this.onMaybe?.(r);
+      else if (r.type === 'discard') this.onDiscard?.();
       else if (r.type === 'end') { this.muted = true; this.rest = new Float32Array(0); this.onEnd?.(r); return; }
     }
     this.rest = data.slice(i);

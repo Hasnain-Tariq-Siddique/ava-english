@@ -45,13 +45,13 @@ export class Voice {
   say(text, front = false) {
     if (!this.synth || !text.trim()) return;
     front ? this.queue.unshift(text) : this.queue.push(text);
-    if (!this.speaking) this.next();
+    if (!this.speaking && !this.held) this.next();
   }
 
   next() {
     const text = this.queue.shift();
     if (!text) { this.speaking = false; this.onIdle?.(); return; }
-    this.speaking = true;
+    this.speaking = true; this.now = text;
     const u = new SpeechSynthesisUtterance(text);
     if (this.voice) u.voice = this.voice;
     u.lang = this.voice?.lang || this.lang;
@@ -68,7 +68,17 @@ export class Voice {
     if (!started && this.synth.paused) this.synth.resume();
   }
 
+  // be quiet at once, but remember the sentence: resume() says it again and goes on
+  hold() {
+    if (this.held) return;
+    this.held = true;
+    if (!this.speaking) return;
+    this.queue.unshift(this.now); this.speaking = false; this.cur = null; clearTimeout(this.wd); this.synth?.cancel();
+  }
+  resume() { this.held = false; if (!this.speaking && this.queue.length) this.next(); }
+
   stop() {
+    this.held = false;
     this.queue = [];
     this.cur = null;
     clearTimeout(this.wd);
