@@ -164,14 +164,15 @@ export function homeCard(ctx) {
   const st = ctx.store, S = setupState(st);
   if (!S.done) {
     const lv = st.level(), placed = st.s.assessments.some(a => a.kind === 'placement');
-    const row = (n, on, title, sub) => `<div class="prow ${on ? 'done' : ''}">${on ? tick(true) : `<span class="pstep">${n}</span>`}<div class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></div></div>`;
+    const now = !S.level && !placed ? 1 : !S.goal ? 2 : 3;   // only the step to do next is bright
+    const row = (n, on, title, sub) => `<div class="prow ${on ? 'done' : ''}">${on ? tick(true) : `<span class="pstep${n === now ? '' : ' soft'}">${n}</span>`}<div class="grow"><b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></div></div>`;
     const nextBtn = !S.level && !placed ? ['lvl', 'Start the level check'] : !S.goal ? ['goal', 'Choose your goal'] : ['plan', 'Make my day by day plan'];
     return `<section class="card hero2card" id="pathcard"><div class="eyebrow">Start here</div><h2 class="h2">Your path in 3 steps</h2>
       ${row(1, S.level || placed, 'Find your level', placed || S.level ? `Your level is ${lv}` : '12 minute level check. Ava says where to start')}
       ${row(2, S.goal, 'Choose your goal', S.goal ? (S.rm && S.rm.title !== pathOf(S.path.id)?.title ? `${pathOf(S.path.id)?.title || ''}: ${S.rm.title}` : pathOf(S.path.id)?.title || S.rm?.title || '') : 'Any job or domain, interviews, business and more')}
       ${row(3, S.plan, 'Your day by day plan', 'Pick a timeline. Every day gets its own topic')}
       <button class="btn primary big" id="pathgo" data-n="${nextBtn[0]}" style="margin-top:12px">${nextBtn[1]}</button>
-      ${!S.level && !placed ? '<button class="linkbtn" id="pathskip" style="margin-top:8px">Skip the test and choose my goal</button>' : ''}</section>`;
+      ${!S.level && !placed ? '<button class="linkbtn wide" id="pathskip">Skip the test</button>' : ''}</section>`;
   }
   const title = S.rm ? S.rm.title : 'Everyday English';
   let d, R;

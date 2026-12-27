@@ -18,12 +18,14 @@ tap() {   # tap a button by its text
 }
 # write the alarm for N seconds from now, then update the app: the update receiver must plan it with Ava closed
 arm() {
-  local at=$(( ($(adb shell date +%s) + $1) * 1000 ))
-  adb shell am force-stop $P
+  # closed like a learner closes it; "force stop" would also switch off every alarm until Ava is opened again (Android rule)
+  adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am kill $P; sleep 1
+  local at=$(( ($(adb shell date +%s | tr -d '\r') + $1) * 1000 ))
   printf '<?xml version="1.0" encoding="utf-8"?>\n<map><boolean name="on" value="true" /><int name="hour" value="7" /><int name="minute" value="0" /><int name="days" value="127" /><string name="title">Ali, time to practise</string><string name="body">Keep your 4 day streak. Speak with Ava for five minutes.</string><long name="pending" value="%s" /><int name="rings" value="%s" /><string name="ringDay">2026-01-01</string></map>\n' "$at" "${2:-0}" > a.xml
   adb push a.xml /data/local/tmp/a.xml > /dev/null
   adb shell "run-as $P mkdir -p shared_prefs; cat /data/local/tmp/a.xml | run-as $P sh -c 'cat > shared_prefs/ava_alarm.xml'"
-  adb install -r "$APK" > /dev/null
+  adb install -r "$APK" | tail -1; sleep 3
+  echo "now $(adb shell date +%s) pid $(adb shell pidof $P)"; prefs | grep -E "pending|rings"; adb shell dumpsys alarm | grep -E "$P" | head -5
 }
 
 adb install -r "$APK"

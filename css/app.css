@@ -1144,3 +1144,23 @@ div.li { cursor: default; }
 .tasks li.ok .tk::before { content: '\2713'; color: #fff; font-size: 13px; }
 .chips.days7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .chips.days7 button { padding: 0; min-height: 44px; min-width: 0; font-size: 13px; justify-content: center; text-align: center; }
+
+/* build 59: alarm page and small fixes */
+.iconbtn { display: inline-grid; place-items: center; padding: 0; }
+.linkbtn.wide { display: block; width: 100%; text-align: center; margin-top: 4px; }
+.remask .qi { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--bg2); color: var(--accent); }
+.remask .row { gap: 12px; }
+.bigtime { display: flex; justify-content: center; margin: 14px 0 16px; }
+.bigtime input { width: auto; min-width: 210px; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: -.5px; padding: 14px 18px; border-radius: 20px; font-variant-numeric: tabular-nums; }
+.bigtime input::-webkit-calendar-picker-indicator { opacity: .5; }
+#rembody { transition: opacity .15s; }
+#rembody.off { opacity: .45; }
+.facts { list-style: none; margin: 16px 0 6px; padding: 0; display: grid; gap: 8px; }
+.facts li { position: relative; padding-left: 22px; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.facts li::before { content: ''; position: absolute; left: 4px; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+/* progress numbers: one calm panel instead of four loose boxes */
+.tiles { gap: 0; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 14px; }
+.tiles .tile { background: none; border: 0; border-radius: 0; box-shadow: none; margin: 0; min-height: 96px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.tiles .tile:nth-child(2n) { border-right: 0; }
+.tiles .tile:nth-last-child(-n+2) { border-bottom: 0; }
+@media (min-width: 480px) { .tiles .tile { border-bottom: 0; border-right: 1px solid var(--line) !important; } .tiles .tile:last-child { border-right: 0 !important; } }

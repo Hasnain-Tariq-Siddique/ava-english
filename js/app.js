@@ -105,6 +105,8 @@ function armReminder() {
   });
 }
 let armLast = Promise.resolve(), alarmNext = 0, alarmScreen = true;
+// 20:00 the way this phone writes the time, for example 8:00 PM
+const niceTime = t => { const [h, m] = String(t || '20:00').split(':').map(Number); return new Date(2026, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function reminderDaysText() {
   const m = S().reminderDays || 127;
@@ -385,7 +387,7 @@ function home() {
   const mine = en ? path.myPlans(ctx).filter(x => !x.main) : [];
   const others = !mine.length ? '' : `<div class="sect">Your other plans</div><div class="list">${mine.map((x, k) => { const d = x.R.days.find(y => y.next);
     return `<button class="li" data-other="${k}"><span class="ic">${x.icon}</span><span class="grow"><b>${esc(x.title)}</b><span class="muted small clamp3">${d ? `Day ${d.i} of ${x.R.total}. ${esc(d.topic)}` : 'Every day is done'}</span>${x.R.missed ? `<span class="badt small">${x.R.missed} missed</span>` : ''}<span class="goalline thin"><span style="width:${Math.round((x.R.done / x.R.total) * 100)}%"></span></span></span><span class="chev">›</span></button>`; }).join('')}</div>`;
-  const banners = `${updateBanner()}${offline.offlineBanner()}${backupNudge()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && !S().reminder && !p.remAsked ? `<section class="card remask" id="remcard"><div class="row"><span class="qi">🔔</span><b class="grow">Remind me to practise every day</b></div><div class="twin" style="margin-top:10px"><button class="btn small primary" id="remyes">Yes at 8 pm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}`;
+  const banners = `${updateBanner()}${offline.offlineBanner()}${backupNudge()}${!MOCK && !S().apiKey ? `<button class="li solo cont" id="addkey"><span class="ic">🔑</span><span class="grow"><b>Turn on the smart coach</b><span class="muted small">Add your free key in 2 minutes</span></span><span class="chev">›</span></button>` : ''}${isNative && S().reminderStyle !== 'alarm' && !p.alarmAsked ? `<section class="card remask" id="remcard"><div class="row"><span class="qi">🔔</span><div class="grow"><b>Set a practice alarm</b><div class="muted small">Your phone rings at your time, like a morning alarm</div></div></div><div class="twin"><button class="btn small primary" id="remyes">Set my alarm</button><button class="btn small" id="remno">Not now</button></div></section>` : ''}`;
   $view.innerHTML = `<header class="hello"><div class="avatar" aria-hidden="true">${esc((p.name || 'A').trim()[0].toUpperCase())}</div>
       <div class="grow"><p class="muted">${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}</p><h1>${esc(p.name)}</h1></div>
       <button class="langchip" id="lang" aria-label="Language: ${esc(L.name)}. Tap to change">${esc(L.short)}</button>
@@ -417,14 +419,8 @@ function home() {
   if ($('cando')) program.bindCando(ctx, $view, () => go('home'));
   if ($('plandone')) program.bindPlanDone(ctx, $view, () => go('home'));
   if ($('remcard')) {
-    $('remyes').onclick = async () => {
-      p.remAsked = true; S().reminder = true; S().reminderTime = S().reminderTime || '20:00'; store.save();
-      const r = await armReminder();
-      if (r === 'denied') { S().reminder = false; store.save(); toast(BLOCKED_MSG, 6000); }
-      else toast('Ava will remind you every day at ' + S().reminderTime + '. Change it in Me.', 4000);
-      $('remcard')?.remove();
-    };
-    $('remno').onclick = () => { p.remAsked = true; store.save(); $('remcard')?.remove(); };
+    $('remyes').onclick = () => { p.alarmAsked = true; store.save(); go('settings'); meOpen = 'Daily reminder'; settings(); $view.querySelector('#remk [data-v=alarm]')?.click(); };
+    $('remno').onclick = () => { p.alarmAsked = true; store.save(); $('remcard')?.remove(); };
   }
   $('talkt').onclick = () => talk({ topic: tod });
   $('rnd').onclick = () => more.randomView(ctx, back);
@@ -549,7 +545,7 @@ async function talk(opts = {}) {
     <div class="typebar" id="tb" hidden><input id="ti" placeholder="Type your answer…" autocomplete="off" enterkeyhint="send"><button class="btn small primary" id="send">Send</button></div>
     <div class="callbar">
       <button class="cb" id="help"><span>💡</span>Help<small>Ideas</small></button>
-      <button class="cb" id="urdu"><span>🌐</span>Translate<small>Your language</small></button>
+      <button class="cb" id="urdu"><span>🌐</span>Translate<small>Say it</small></button>
       <button class="cb" id="pause"><span id="pi">⏸</span>Pause<small>Hold</small></button>
       <button class="cb end" id="end"><span>✕</span>End<small>Save</small></button></div></div>`;
   const $ = id => document.getElementById(id);
@@ -1173,7 +1169,7 @@ const ME_PAGES = [
   ['Profile', '👤', 'Name and daily goal', () => `${store.s.profile.name}. ${store.s.profile.goalMin} minutes a day`],
   ["Ava's voice", '🔊', "Ava's voice", () => 'Voice, speed and waiting time'],
   ['Coaching', '🎓', 'Look and coaching', () => `${{ dark: 'Night', light: 'Light', auto: 'Match phone' }[S().theme] || 'Night'} look. Corrections and beginner help`],
-  ['Daily reminder', '🔔', 'Daily reminder', () => (S().reminder ? `${S().reminderStyle === 'alarm' ? 'Alarm. ' : ''}${reminderDaysText()} at ${S().reminderTime || '20:00'}` : 'Off')],
+  ['Daily reminder', '🔔', 'Daily reminder', () => (S().reminder ? `${S().reminderStyle === 'alarm' ? 'Alarm. ' : ''}${reminderDaysText()} at ${niceTime(S().reminderTime)}` : 'Off')],
   ['AI service', '🔑', 'AI service', () => (S().apiKey ? `Using ${PROV[provOf(S().apiKey)].name}` : 'Not connected. Add a free key')],
   ['Security', '🔒', 'Security and privacy', () => (S().lock?.hash ? 'PIN lock on' : 'PIN lock off')],
   ['Your data', '⬇', 'Backup and restore', () => (store.s.lastExport ? `Last backup ${store.s.lastExport}` : 'Keep a copy of your progress')],
@@ -1249,14 +1245,14 @@ function settings() {
     <div class="card form"><label>Look</label>${seg('theme', s.theme || 'dark', [['dark', 'Night'], ['light', 'Light'], ['auto', 'Match phone']])}
       <label>Beginner help</label>${seg('ezm', s.showAll ? 'off' : 'on', [['on', 'On', 'Fewer choices'], ['off', 'Off', 'Show everything']])}
       <label>Corrections while talking</label>${seg('fixm', s.fixMode || 'repeat', [['repeat', 'Repeat 3 times', 'Practise each fix'], ['speak', 'Say and show', 'Ava says it'], ['show', 'Show only', 'No voice']])}</div>
-    ${isNative ? `<div class="sect">Daily reminder</div><div class="card form">
-      <label class="switch" style="margin-top:0"><span class="grow">Remind me to practise<small>At the time and on the days you choose</small></span><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}><i></i></label>
-      <label>How Ava reminds you</label>${seg('remk', s.reminderStyle || 'note', [['note', 'Notification', 'One quiet message'], ['alarm', 'Alarm', 'Rings until you answer']])}
-      <label for="remt">Time</label><input id="remt" type="time" value="${esc(s.reminderTime || '20:00')}">
-      <label>Days</label><div class="chips days7" id="remd">${[1, 2, 3, 4, 5, 6, 0].map(i => `<button data-d="${i}" aria-pressed="${!!((s.reminderDays || 127) & (1 << i))}" class="${(s.reminderDays || 127) & (1 << i) ? 'on' : ''}">${DAY_NAMES[i]}</button>`).join('')}</div>
-      <p class="muted small" id="remnote" style="margin:14px 0 0"></p>
+    ${isNative ? `<div class="sect">Daily reminder</div><div class="card form remcard2">
+      <label class="switch" style="margin-top:0"><span class="grow">Remind me to practise<small id="remnext"></small></span><input type="checkbox" id="rem" ${s.reminder ? 'checked' : ''}><i></i></label>
+      <div id="rembody"><div class="bigtime"><input id="remt" type="time" aria-label="Time" value="${esc(s.reminderTime || '20:00')}"></div>
+      <div class="chips days7" id="remd">${[1, 2, 3, 4, 5, 6, 0].map(i => `<button data-d="${i}" aria-label="${DAY_NAMES[i]}" aria-pressed="${!!((s.reminderDays || 127) & (1 << i))}" class="${(s.reminderDays || 127) & (1 << i) ? 'on' : ''}">${DAY_NAMES[i]}</button>`).join('')}</div>
+      <label>How Ava reminds you</label>${seg('remk', s.reminderStyle || 'note', [['note', 'Notification', 'One quiet message'], ['alarm', 'Alarm', 'Rings like a clock']])}
+      <ul class="facts" id="remnote"></ul>
       <button class="btn" id="remscreen" hidden>Allow the alarm on the lock screen</button>
-      <button class="btn" id="remtest">Test it now</button></div>` : ''}
+      <button class="btn" id="remtest">Test it now</button></div></div>` : ''}
     <div class="sect">Security</div>
     <div class="card form"><label class="switch" style="margin-top:0"><span class="grow">App lock with PIN<small>${s.lock?.hash ? 'Ava asks for your PIN when it opens' : 'Anyone with your phone can open Ava'}</small></span><input type="checkbox" id="lockon" ${s.lock?.hash ? 'checked' : ''}><i></i></label>
       ${s.lock?.hash ? `${isNative ? `<label class="switch"><span class="grow">Private screen<small>No screenshots and hidden in recent apps</small></span><input type="checkbox" id="privon" ${s.lock.private !== false ? 'checked' : ''}><i></i></label>` : ''}<div id="bioslot"></div><div class="btnrow"><button class="btn" id="chpin">Change PIN</button><button class="btn" id="locknow">Lock now</button></div>` : ''}
@@ -1335,9 +1331,12 @@ function settings() {
   // turning the reminder on or off works at once, no need to press Save
   const remNote = () => {
     if (!$('remnote')) return;
-    const ring = s.reminderStyle === 'alarm', d = alarmNext ? new Date(alarmNext) : null;
-    $('remnote').textContent = ring ? `The alarm rings with sound and vibration, also when your phone is locked or silent. You can snooze it 3 times. It rings again until you have practised for 5 minutes, up to 5 times a day.${s.reminder && d ? ` Next alarm: ${DAY_NAMES[d.getDay()]} ${d.getDate()} at ${s.reminderTime || '20:00'}.` : ''}`
-      : 'One message at your time. A day that is already practised gets none.';
+    const ring = s.reminderStyle === 'alarm', d = alarmNext ? new Date(alarmNext) : null, t = new Date(), tm = new Date(); tm.setDate(t.getDate() + 1);
+    const day = d && (d.toDateString() === t.toDateString() ? 'today' : d.toDateString() === tm.toDateString() ? 'tomorrow' : DAY_NAMES[d.getDay()]);
+    $('remnext').textContent = !s.reminder ? 'Off' : ring && d ? `Next alarm ${day} at ${niceTime(`${d.getHours()}:${d.getMinutes()}`)}` : `${reminderDaysText()} at ${niceTime(s.reminderTime)}`;
+    $('rembody').classList.toggle('off', !s.reminder);
+    $('remnote').innerHTML = (ring ? ['Rings even when the phone is locked or silent', 'Snooze for 10 minutes, up to 3 times', 'Rings again until you practise for 5 minutes']
+      : ['One message at your time', 'No message on a day you already practised']).map(x => `<li>${x}</li>`).join('');
     $('remscreen').hidden = !(ring && s.reminder && !alarmScreen);
   };
   const setRem = async () => {
@@ -1345,13 +1344,13 @@ function settings() {
     const r = await armReminder();
     if (!$('rem')) return;
     if (s.reminder && r === 'denied') { s.reminder = false; $('rem').checked = false; store.save(); toast(BLOCKED_MSG, 6000); }
-    else if (s.reminder && r === 'on') toast(`${s.reminderStyle === 'alarm' ? 'Alarm' : 'Reminder'} on. ${reminderDaysText()} at ${s.reminderTime}`, 3000);
+    else if (s.reminder && r === 'on') toast(`${s.reminderStyle === 'alarm' ? 'Alarm' : 'Reminder'} on. ${reminderDaysText()} at ${niceTime(s.reminderTime)}`, 3000);
     else if (s.reminder && r !== 'on') toast('Could not set it on this phone', 4000);
     remNote();
   };
   if ($('rem')) {
     remNote(); if (s.reminder) armReminder().then(remNote);
-    $('rem').onchange = () => { s.reminder = $('rem').checked; setRem(); };
+    $('rem').onchange = () => { s.reminder = $('rem').checked; remNote(); setRem(); };
     $('remt').onchange = setRem;
     $view.querySelectorAll('#remk button').forEach(b => (b.onclick = () => {
       s.reminderStyle = b.dataset.v; s.reminder = true; $('rem').checked = true;   // choosing one also turns it on
