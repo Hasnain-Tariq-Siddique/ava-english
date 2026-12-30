@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AvaUpdatePlugin.class);   // in-app update: download the new APK and open the installer
         registerPlugin(AvaAlarmPlugin.class);    // the practice alarm that rings
         registerPlugin(AvaScreenPlugin.class);   // bar colours that match Ava
+        registerPlugin(AvaVoicePlugin.class);    // Ava's voice, loaded once
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         if (Build.VERSION.SDK_INT >= 31) getWindow().setHideOverlayWindows(true);   // no other app can cover the PIN or key fields

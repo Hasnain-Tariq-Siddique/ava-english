@@ -2,6 +2,7 @@
 // Self-healing: it discovers which models the user's key can use, picks the best one, and switches
 // automatically if a model is removed or not allowed ("model not available" can't block the app any more).
 import { encodeWav } from './wav.js';
+import { encodeOpus } from './opus.js';
 import { cleanData } from './store.js';
 
 const BASE = 'https://api.groq.com/openai/v1';
@@ -200,10 +201,28 @@ export class Groq {
     }
   }
 
+  // opens the connection (and learns the models) before it is needed: called when a talk opens and when the learner starts to speak
+  warm() {
+    const now = Date.now();
+    if (now - (this.warmAt || 0) < 45000) return;
+    this.warmAt = now;
+    (this.ids ? this.fetch(`${this.base}/models`, { headers: this.headers(false) }).then(r => r.text()) : this.discover()).catch(() => {});
+  }
+
   async transcribe(samples16k, { prompt, language } = {}) {
+    const small = this.noOpus ? null : await encodeOpus(samples16k);
+    try { return await this.hear(samples16k, small, { prompt, language }); }
+    catch (e) {
+      if (!small || !(e instanceof ApiError) || ![400, 415, 422].includes(e.status)) throw e;
+      this.noOpus = true;   // the service did not take the small file: send the plain one from now on
+      return this.hear(samples16k, null, { prompt, language });
+    }
+  }
+  hear(samples16k, small, { prompt, language }) {
     return this.withModel('stt', async model => {
       const fd = new FormData();
-      fd.append('file', new Blob([encodeWav(samples16k)], { type: 'audio/wav' }), 'speech.wav');
+      if (small) fd.append('file', new Blob([small], { type: 'audio/ogg' }), 'speech.ogg');
+      else fd.append('file', new Blob([encodeWav(samples16k)], { type: 'audio/wav' }), 'speech.wav');
       fd.append('model', model);
       fd.append('response_format', 'verbose_json');
       fd.append('timestamp_granularities[]', 'word');
@@ -287,7 +306,7 @@ export function pickGemini(ids, avoid = []) {
 export const isGeminiKey = k => /^AIza/.test(String(k || ''));
 
 export class Gemini extends Groq {
-  constructor(key, opts = {}) { super(key, opts); this.base = GEMINI_BASE; this.provider = 'gemini'; }
+  constructor(key, opts = {}) { super(key, opts); this.mustThink = new Set(); this.base = GEMINI_BASE; this.provider = 'gemini'; }
   pick(ids, avoid) { return pickGemini(ids, avoid); }
   async listModels() {
     const r = await check(await this.fetch(`${this.base}/models`, { headers: this.headers(false) }));
@@ -295,12 +314,22 @@ export class Gemini extends Groq {
     this.ids = (j.data || []).map(m => String(m.id || '').replace(/^models\//, '')).filter(Boolean);
     return this.ids;
   }
-  // thinking is kept low so replies stay quick; thinking tokens count, so leave room for them
+  // thinking is kept low so replies stay quick; thinking tokens count, so leave room for them.
+  // Talking and listening need no thinking at all (fast): models that insist on it get 'low' again.
   extras(model) { return this.noExtras.has(model) ? {} : { reasoning_effort: 'low' }; }
   async post(path, model, body, signal) {
     const b = { ...body };
     if (b.max_completion_tokens) b.max_completion_tokens = Math.max(1024, b.max_completion_tokens * 4);
-    return super.post(path, model, b, signal);
+    const quick = (body.stream || body.fast) && !this.mustThink.has(model); delete b.fast;
+    if (!quick) return super.post(path, model, b, signal);
+    try {
+      return await check(await this.fetch(`${this.base}${path}`, { method: 'POST', headers: this.headers(), signal, body: JSON.stringify({ ...b, model, reasoning_effort: 'none' }) }));
+    }
+    catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 400) throw e;
+      this.mustThink.add(model);
+      return super.post(path, model, b, signal);
+    }
   }
   async transcribe(samples16k, { prompt, language } = {}) {
     return this.withModel('stt', async model => {
@@ -308,7 +337,7 @@ export class Gemini extends Groq {
       let bin = ''; for (let i = 0; i < wav.length; i += 0x8000) bin += String.fromCharCode.apply(null, wav.subarray(i, i + 0x8000));
       const t0 = performance.now();
       const ask = `Write down exactly what the speaker says${language ? ` (language code ${language})` : ''}. Keep their grammar mistakes, do not correct anything. If there is no speech, answer with nothing. Answer with the words only.${prompt ? ` Words that may appear: ${prompt}` : ''}`;
-      const r = await this.post('/chat/completions', model, { temperature: 0, max_completion_tokens: 400,
+      const r = await this.post('/chat/completions', model, { temperature: 0, max_completion_tokens: 400, fast: true,
         messages: [{ role: 'user', content: [{ type: 'text', text: ask }, { type: 'input_audio', input_audio: { data: btoa(bin), format: 'wav' } }] }] });
       const j = await r.json();
       const text = stripThink(j.choices?.[0]?.message?.content || '').trim().replace(/^["“]|["”]$/g, '');

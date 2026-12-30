@@ -41,10 +41,10 @@ export class Mic {
   // mode: talk (the learner's turn), think or ava (only listening for an interruption). keep: do not lose what is being heard now
   listen({ mode = 'talk', keep = false } = {}) {
     if (keep && !this.muted) { if (!this.seg.inSpeech) this.seg.mode = mode; return; }
-    this.seg.mode = mode; this.seg.cfg.maybeMs = this.onMaybe ? 450 : 0; this.seg.reset(); this.rest = new Float32Array(0); this.muted = false; this.listenAt = performance.now(); this.speechStartAt = null; }
+    this.seg.mode = mode; this.seg.cfg.maybeMs = this.onMaybe ? 300 : 0; this.seg.reset(); this.rest = new Float32Array(0); this.muted = false; this.listenAt = performance.now(); this.speechStartAt = null; }
   mute() { this.muted = true; this.seg.reset(); }
-  // the sentence is finished: half of the learner's own waiting time is enough
-  endSoon(id) { this.seg.endSoon(id, Math.max(600, this.seg.cfg.endSilenceMs / 2)); }
+  // the sentence is finished: a part of the learner's own waiting time is enough
+  endSoon(id) { this.seg.endSoon(id, Math.max(500, this.seg.cfg.endSilenceMs * 0.4)); }
 
   finishNow() {
     const r = this.seg.finish('button');

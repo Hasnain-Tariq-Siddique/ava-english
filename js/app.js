@@ -555,10 +555,10 @@ async function talk(opts = {}) {
   let state = 'idle', paused = false, abort = null, alive = true, showLog = false, memoryDone = false;
   let drill = null;   // a correction being practised: { target, req, ok, tries, reply, ava }
   // interrupting Ava by voice: she stops at once (cut); when the words are the learner's she answers them, when it was only her own echo she goes on
-  let cut = null, noCut = false, turnNo = 0, busyN = 0, cancel = null, spec = null, ready = null, sttP = Promise.resolve();
+  let cut = null, noCut = false, turnNo = 0, busyN = 0, cancel = null, spec = null, ready = null, waitFix = 0, tm = null, sttP = Promise.resolve();
   const canCut = () => !!mic && S().bargeIn !== false && !paused && !drill && !noCut && mic.onEnd === onUtterance;
   // stop everything Ava is doing; what she already said stays in the talk
-  const interrupt = () => { turnNo++; const c = cut; cut = null; cancel?.(); cancel = null; abort?.abort(); voice.stop(); c?.done(); };
+  const interrupt = () => { turnNo++; waitFix = 0; const c = cut; cut = null; cancel?.(); cancel = null; abort?.abort(); voice.stop(); c?.done(); };
   const session = {
     id: rec?.id || 's' + Date.now().toString(36), startedAt: rec?.at || new Date().toISOString(), t0: Date.now(),
     speakS: rec ? (rec.speakS ?? (+rec.minutes || 0) * 60) : 0, answers: rec?.answers || 0, mistakes: rec?.mistakes || 0,
@@ -721,7 +721,7 @@ async function talk(opts = {}) {
     voice.stop();
     if (done) { const t = en ? 'Perfect. You said it right three times.' : 'OK'; bubble('ava', t).classList.add('coach'); voice.say(t); }
     // now Ava's reply, held back during the practice
-    if (d.ava && d.reply != null) { feed.appendChild(d.ava); setAva(d.ava, d.reply); scroll(); d.queued.forEach(sayAva); setState('speaking'); }
+    if (d.ava && d.reply != null) { feed.appendChild(d.ava); setAva(d.ava, d.reply); scroll(); d.queued.forEach(sayAva); if (voice.busy) setState('speaking'); else listen(); }
     else listen();
   }
   function drillAnswer(text) {
@@ -805,21 +805,33 @@ async function talk(opts = {}) {
       if (!full) { keepPart(shown); turn.reply = shown.trim(); }
       setAva(ava, shown);
     };
+    waitFix = my;   // more of this answer is coming: a short silence is not the learner's turn yet
+    // Ava's first short sentence ("That sounds nice.") comes at once; the rest waits for the correction. A question is never said early
+    let first = fixMode === 'show';
+    const out = s => {
+      if (released) return sayAva(s);
+      if (first || queued.length || /[?？؟]/.test(s)) return queued.push(s);
+      first = true; setAva(ava, s); sayAva(s);
+    };
     const release = () => { if (released || over()) return; released = true; fixSpoken = true; setAva(ava, shown); queued.forEach(sayAva); queued = []; };
     // repeat mode waits a little longer for the check, so a mistake is practised before the next question
     const gate = Promise.race([checkP, new Promise(r => setTimeout(r, fixMode === 'repeat' ? 4000 : fixMode === 'speak' ? 700 : 0)), dropped])
       .then(r => { if (fixMode === 'repeat' && r?.mistakes?.length && !over()) held = r.mistakes[0]; else release(); });
-    voice.onStart = () => { heard = true; if (alive) setState('speaking'); };
+    voice.onStart = () => {
+      heard = true;
+      if (tm) { S().speed = { all: Math.round(performance.now() - tm.t0), heard: Math.round(tm.stt - tm.t0) }; tm = null; }   // how long the learner really waited
+      if (alive) setState('speaking');
+    };
     try {
       full = await a.chatStream(msgs, { temperature: 0.8, maxTokens: 400, signal: abort.signal,
         onDelta: (d, all) => {
           if (over()) return;
           shown = all; if (released) setAva(ava, all); scroll(); buf += d;
           const [done, rest] = splitSentences(buf); buf = rest;
-          for (const s of done) released ? sayAva(s) : queued.push(s);
+          for (const s of done) out(s);
         } });
       if (over()) return;
-      if (buf.trim()) released ? sayAva(buf) : queued.push(buf);
+      if (buf.trim()) out(buf);
       history.push({ role: 'assistant', content: full.trim() });
       session.lines.push({ who: 'ava', text: full.trim() });
       turn.reply = full.trim(); store.save(); autoMeaning(full.trim());
@@ -837,11 +849,11 @@ async function talk(opts = {}) {
       }
     }
     if (over()) return;   // ended or interrupted: nothing more is shown or spoken
-    if (!released) setState('thinking', 'Checking your sentence…', '');
+    if (!released && !voice.busy) setState('thinking', 'Checking your sentence…', '');
     await gate;
     while (cut) await cut.p;
     if (over()) return;
-    cancel = null;
+    cancel = null; waitFix = 0;
     persist();   // saved after every answer
     if (held && !released) {   // practise the correction first; Ava's reply waits
       ava.remove(); startDrill(held, ava); drill.reply = shown; drill.queued = queued; return;
@@ -850,7 +862,9 @@ async function talk(opts = {}) {
     if (!voice.busy) listen();
   });
 
-  voice.onIdle = () => { if (alive && (state === 'speaking' || state === 'thinking')) listen(); };
+  voice.onIdle = () => { if (alive && (state === 'speaking' || state === 'thinking')) {
+    if (waitFix) { setState('thinking'); if (canCut()) mic.listen({ mode: 'think' }); } else listen();
+  } };
 
   // it was not the learner: Ava goes on where she stopped
   const falseCut = c => {
@@ -890,12 +904,14 @@ async function talk(opts = {}) {
     if (!c) busyN++;
     let mine = !c;
     const free = () => { if (mine) { mine = false; busyN--; } };
+    if (!c) tm = { t0: performance.now() - (r.trailingMs || 0), stt: performance.now() };
     try {
       const early = spec && spec.id === r.spec ? spec.p : null; spec = null;
       const own = (async () => (early && await early) || hearText(r.audio))(), before = sttP;
       sttP = own.catch(() => {});
       await before;   // answers stay in the order they were said
       const t = await own;
+      if (tm) tm.stt = performance.now();
       free();
       if (c) {
         if (cut !== c) return;   // stopped by hand meanwhile
@@ -1015,6 +1031,7 @@ async function talk(opts = {}) {
   if (!alive) return;
   if (mic) {
     mic.onStart = () => {
+      try { api().warm?.(); } catch { /* no key yet */ }
       if (mic.onEnd === onUtterance && !cut && (state === 'speaking' || state === 'thinking')) {
         let done; const p = new Promise(r => (done = r));
         cut = { p, done, echo: state === 'speaking' ? `${capAva.dataset.full || ''} ${voice.now || ''}` : '' };
@@ -1027,6 +1044,8 @@ async function talk(opts = {}) {
     try { mic.seg.cfg.maxMaybes = api().provider === 'gemini' ? 1 : 3; } catch { /* no key yet */ }   // Google's free limit is smaller
     mic.onLevel = lv => { if (state === 'listening' || state === 'hearing') orb.style.transform = `scale(${1 + Math.min(0.35, lv * 6)})`; else orb.style.transform = ''; };
   }
+  try { api().warm?.(); } catch { /* no key yet */ }
+  voice.prepare?.();
   if (scen) card(`<b>${esc(scen.title)}</b><br><span class="muted small">${esc(scen.goal)}</span>`);
   else if (topic && !rec) card(`<b>Topic: ${esc(topic.title)}</b><br><span class="muted small">Tap 🎲 any time for a new topic.</span>`);
   voice.onStart = () => alive && setState('speaking');
@@ -1335,6 +1354,7 @@ function settings() {
       <label for="pause">Wait before Ava answers</label><select id="pause">${[[1000, 'Quick 1 second'], [1500, 'Normal 1.5 seconds'], [2000, 'Patient 2 seconds'], [2800, 'Very patient 3 seconds']].map(([v, l]) => `<option value="${v}" ${v === s.pauseMs ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <label class="switch"><span class="grow">Interrupt Ava by talking<small>She stops when you start to speak</small></span><input type="checkbox" id="barge" ${s.bargeIn !== false ? 'checked' : ''}><i></i></label>
       <label class="switch"><span class="grow">I use headphones<small>Speak along with Ava in shadowing</small></span><input type="checkbox" id="hp" ${s.headphones ? 'checked' : ''}><i></i></label>
+      ${s.speed?.all ? `<p class="muted small">Your last answer from Ava came in ${(s.speed.all / 1000).toFixed(1)} seconds (${(s.speed.heard / 1000).toFixed(1)} to hear you)</p>` : ''}
       <button class="btn" id="tv">🔊 Test voice</button></div>
     <div class="sect">Coaching</div>
     <div class="card form"><label>Look</label>${seg('theme', s.theme || 'dark', [['dark', 'Night'], ['light', 'Light'], ['auto', 'Match phone']])}

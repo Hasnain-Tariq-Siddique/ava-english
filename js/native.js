@@ -13,6 +13,7 @@ export function plugin(name) {
 export class NativeVoice {
   constructor() {
     this.tts = plugin('TextToSpeech');
+    this.quick = isNative ? plugin('AvaVoice') : null;   // keeps the voice loaded; the standard plugin is the backup
     this.synth = this.tts;          // truthy = voice output available
     this.queue = [];
     this.speaking = false;
@@ -46,6 +47,9 @@ export class NativeVoice {
     return v;
   }
 
+  how() { return { lang: this.lang, rate: this.rate, name: this.all.find(v => v.index === this.voiceIndex)?.voiceURI || '' }; }
+  prepare() { this.quick?.prepare?.(this.how())?.catch?.(() => {}); }
+
   get busy() { return this.speaking || this.queue.length > 0; }
 
   say(text, front = false) {
@@ -60,7 +64,13 @@ export class NativeVoice {
     this.speaking = true; this.now = text;
     const g = this.gen;
     this.onStart?.(text);
-    try {
+    let said = false;
+    if (this.quick?.speak) {
+      let t; const late = new Promise(r => (t = setTimeout(r, 5000 + text.length * 160 / (this.rate || 1))));   // a phone that never says "finished" must not stop the talk
+      try { await Promise.race([this.quick.speak({ text, ...this.how() }), late]); said = true; } catch { /* the standard plugin says it */ } finally { clearTimeout(t); }
+    }
+    if (g !== this.gen) return;
+    if (!said) try {
       await this.tts.speak({ text, lang: this.lang, rate: this.rate, pitch: 1.0, volume: 1.0, category: 'playback',
         ...(this.voiceIndex != null ? { voice: this.voiceIndex } : {}) });
     } catch { /* interrupted or engine error */ }
@@ -74,7 +84,7 @@ export class NativeVoice {
     this.held = true;
     if (!this.speaking) return;
     this.gen++; this.queue.unshift(this.now); this.speaking = false;
-    try { this.tts?.stop(); } catch {}
+    try { this.quick?.stop?.()?.catch?.(() => {}); this.tts?.stop()?.catch?.(() => {}); } catch {}
   }
   resume() { this.held = false; if (!this.speaking && this.queue.length) this.next(); }
 
@@ -82,7 +92,7 @@ export class NativeVoice {
     this.held = false;
     this.gen++;
     this.queue = [];
-    try { this.tts?.stop(); } catch {}
+    try { this.quick?.stop?.()?.catch?.(() => {}); this.tts?.stop()?.catch?.(() => {}); } catch {}
     if (this.speaking) { this.speaking = false; this.onIdle?.(); }
   }
 }
