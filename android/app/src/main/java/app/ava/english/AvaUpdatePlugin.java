@@ -33,6 +33,8 @@ import java.util.Arrays;
 public class AvaUpdatePlugin extends Plugin {
     private static final String HOST = "https://github.com/Hasnain-Tariq-Siddique/ava-english/releases/download/";
 
+    private static final long MAX_APK = 80_000_000L;
+
     private File apkFile() {
         File dir = new File(getContext().getCacheDir(), "update");
         if (!dir.exists()) dir.mkdirs();
@@ -132,6 +134,7 @@ public class AvaUpdatePlugin extends Plugin {
                         while ((n = in.read(buf)) > 0) {
                             out.write(buf, 0, n);
                             done += n;
+                            if (done > MAX_APK) throw new Exception("too large");   // a real Ava is about 5 MB
                             int pct = total > 0 ? (int) (done * 100 / total) : -1;
                             if (pct != last) {
                                 last = pct;

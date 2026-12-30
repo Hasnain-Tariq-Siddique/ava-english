@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync } f
 import { transformSync, buildSync } from 'esbuild';
 rmSync('www', { recursive: true, force: true });
 mkdirSync('www');
-for (const p of ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'data', 'icons']) cpSync(p, `www/${p}`, { recursive: true });
+for (const p of ['index.html', 'update.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'data', 'icons']) cpSync(p, `www/${p}`, { recursive: true });
 // lesson data ships without spaces: smaller app, faster start
 let saved = 0;
 for (const n of readdirSync('www/data').filter(n => n.endsWith('.json'))) {
@@ -18,7 +18,7 @@ for (const n of readdirSync('www/css').filter(n => n.endsWith('.css'))) mini(`ww
 buildSync({ entryPoints: ['js/app.js'], bundle: true, format: 'esm', minify: true, charset: 'utf8', legalComments: 'none', target: 'es2020', outfile: 'www/js/app.js', allowOverwrite: true });
 // the separate code files are inside the bundle now: shipping them too only made the app bigger
 let dropped = 0;
-for (const n of readdirSync('www/js').filter(n => n !== 'app.js')) { rmSync(`www/js/${n}`, { recursive: true }); dropped++; }
-writeFileSync('www/sw.js', readFileSync('www/sw.js', 'utf8').replace(/'js\/(?!app\.js')[\w-]+\.js',?\s*/g, ''));
+for (const n of readdirSync('www/js').filter(n => n !== 'app.js' && n !== 'tap.js')) { rmSync(`www/js/${n}`, { recursive: true }); dropped++; }
+writeFileSync('www/sw.js', readFileSync('www/sw.js', 'utf8').replace(/'js\/(?!(?:app|tap)\.js')[\w-]+\.js',?\s*/g, ''));
 console.log(`one code file: ${Math.round(readFileSync('www/js/app.js', 'utf8').length / 1024)} KB, ${dropped} separate files left out`);
 console.log(`www/ ready (data ${Math.round(saved / 1024)} KB smaller, code ${Math.round(codeSaved / 1024)} KB smaller)`);

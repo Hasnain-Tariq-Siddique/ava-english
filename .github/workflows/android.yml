@@ -1,77 +1,96 @@
 name: Build Android APK
 
+# Two separate machines on purpose: the first one runs other people's code (npm, Gradle) and never sees the signing key;
+# the second one has the key, runs nothing but Android's own signing tool, and checks the result before it is published.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: apk
   cancel-in-progress: true
 
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v5
+      # actions are pinned to an exact commit: a stolen action account cannot slip in new code
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
 
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
 
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with: { distribution: temurin, java-version: 21 }
 
       - name: Accept Android SDK licences (SDK is preinstalled on the runner)
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
-      - name: Install, copy web app, sync Android project
+      - name: Install, test, copy web app, sync Android project
         run: |
-          npm ci
+          npm ci --ignore-scripts
+          npm audit --omit=dev --audit-level=high
           npm test
           npm run build
           npx cap sync android
 
-      - name: Build APK
+      - name: Build the unsigned APK
         env:
           AVA_VERSION_CODE: ${{ github.run_number }}
           AVA_VERSION_NAME: 1.${{ github.run_number }}
-          KEYSTORE_B64: ${{ secrets.AVA_KEYSTORE_B64 }}
-          AVA_KEYSTORE_PASSWORD: ${{ secrets.AVA_KEYSTORE_PASSWORD }}
         run: |
-          cd android
-          chmod +x gradlew
-          if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t \357\273\277' | base64 -d > "$RUNNER_TEMP/ava.p12"
-            export AVA_KEYSTORE_PATH="$RUNNER_TEMP/ava.p12"
-            export AVA_KEYSTORE_PASSWORD="$(printf '%s' "$AVA_KEYSTORE_PASSWORD" | tr -d '\r\n')"
-            ls -la "$AVA_KEYSTORE_PATH"
-            ./gradlew --no-daemon assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Ava-English.apk"
-            rm -f "$AVA_KEYSTORE_PATH"   # the signing key never stays on the runner
-            echo "SIGNED=release" >> "$GITHUB_ENV"
-          else
-            ./gradlew --no-daemon assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Ava-English.apk"
-            echo "SIGNED=debug" >> "$GITHUB_ENV"
-          fi
-          ls -la "$GITHUB_WORKSPACE/Ava-English.apk"
+          cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/unsigned.apk"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: unsigned, path: unsigned.apk, if-no-files-found: error, retention-days: 1 }
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: unsigned }
+
+      - name: Sign and check
+        env:
+          KEYSTORE_B64: ${{ secrets.AVA_KEYSTORE_B64 }}
+          KS_PASS_RAW: ${{ secrets.AVA_KEYSTORE_PASSWORD }}
+          CERT: 072e9b2bc102dd7567d6ff47b491138f718d609c6071afcf158463d648fff590   # public fingerprint of Ava's certificate
+          VERSION: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | grep -E '/[0-9.]+$' | sort -V | tail -1)
+          KS="$RUNNER_TEMP/ava.p12"; trap 'rm -f "$KS"' EXIT; umask 077
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t \357\273\277' | base64 -d > "$KS"
+          KS_PASS=$(printf '%s' "$KS_PASS_RAW" | tr -d '\r\n'); echo "::add-mask::$KS_PASS"; export KS_PASS
+          "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks "$KS" --ks-type PKCS12 --ks-key-alias ava --ks-pass env:KS_PASS --key-pass env:KS_PASS --out Ava-English.apk aligned.apk
+          "$BT/apksigner" verify --print-certs Ava-English.apk | tee certs.txt
+          grep -qi "$CERT" certs.txt || { echo "Wrong signing certificate"; exit 1; }
+          "$BT/aapt2" dump badging Ava-English.apk > badging.txt
+          grep -q "package: name='app.ava.english' versionCode='$VERSION'" badging.txt || { echo "Wrong app or version"; exit 1; }
+          if grep -q "application-debuggable" badging.txt; then echo "Debug build"; exit 1; fi
+          sha256sum Ava-English.apk | tee Ava-English.apk.sha256
 
       - name: Publish to the "Latest APK" release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD: ${{ github.run_number }}
         run: |
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest Ava-English.apk \
-            --title "Ava English — latest Android app (build ${{ github.run_number }})" \
-            --notes "Download Ava-English.apk on your Android phone and open it to install. Build ${{ github.run_number }} (${{ env.SIGNED }} signed) from commit ${{ github.sha }}." \
+          gh release create apk-latest Ava-English.apk Ava-English.apk.sha256 --target "$GITHUB_SHA" \
+            --title "Ava English — latest Android app (build $BUILD)" \
+            --notes "Download Ava-English.apk on your Android phone and open it to install. Build $BUILD (release signed) from commit $GITHUB_SHA. SHA-256: $(cut -d' ' -f1 Ava-English.apk.sha256)" \
             --latest

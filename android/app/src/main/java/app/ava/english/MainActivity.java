@@ -1,5 +1,6 @@
 package app.ava.english;
 
+import android.os.Build;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
@@ -14,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AvaScreenPlugin.class);   // bar colours that match Ava
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        if (Build.VERSION.SDK_INT >= 31) getWindow().setHideOverlayWindows(true);   // no other app can cover the PIN or key fields
     }
 
     @Override public void onResume() { super.onResume(); AvaAlarm.appOpen = true; }

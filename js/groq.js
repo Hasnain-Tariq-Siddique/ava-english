@@ -2,6 +2,7 @@
 // Self-healing: it discovers which models the user's key can use, picks the best one, and switches
 // automatically if a model is removed or not allowed ("model not available" can't block the app any more).
 import { encodeWav } from './wav.js';
+import { cleanData } from './store.js';
 
 const BASE = 'https://api.groq.com/openai/v1';
 
@@ -78,7 +79,7 @@ export function extractJson(text) {
   const s = String(text || '').replace(/```(?:json)?/gi, '');
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('The AI did not return valid data.');
-  try { return JSON.parse(s.slice(a, b + 1)); } catch { throw new Error('The AI answer was cut short. Please try again.'); }
+  try { return cleanData(JSON.parse(s.slice(a, b + 1))); } catch { throw new Error('The AI answer was cut short. Please try again.'); }
 }
 
 // Parse an OpenAI-style SSE stream into content deltas (reasoning text is ignored). Exported for tests.

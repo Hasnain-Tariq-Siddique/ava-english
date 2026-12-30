@@ -2,10 +2,12 @@
   "appId": "app.ava.english",
   "appName": "Ava English",
   "webDir": "www",
+  "server": { "errorPath": "update.html" },
   "android": {
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false,
-    "captureInput": false
+    "captureInput": false,
+    "minWebViewVersion": 90
   },
   "plugins": {
     "LocalNotifications": {

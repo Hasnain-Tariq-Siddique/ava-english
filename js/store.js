@@ -25,6 +25,17 @@ export function addDays(iso, n) {
   return today(d);
 }
 
+// Text that comes from outside (a backup file, an AI answer) can never become part of a page: no tags, no odd names, no endless nesting
+export function cleanData(v, depth = 0) {
+  if (typeof v === 'string') return v.replace(/</g, '‹').replace(/>/g, '›');
+  if (!v || typeof v !== 'object') return v;
+  if (depth > 12) return null;
+  if (Array.isArray(v)) return v.map(x => cleanData(x, depth + 1));
+  const out = {};
+  for (const [k, x] of Object.entries(v)) if (!/^(__proto__|constructor|prototype)$/.test(k)) out[k.replace(/[<>"'`&]/g, '')] = cleanData(x, depth + 1);
+  return out;
+}
+
 const PLAN_FIELDS = { path: 'obj', roadmaps: 'arr', rmProgress: 'obj', rmPlans: 'obj', rmLessons: 'obj', rmExtra: 'obj', rmActive: 'str',
   recentTopics: 'arr', listen: 'obj', career: 'obj', phrases: 'obj', myAnswers: 'obj', fieldWords: 'obj', appDraft: 'obj' };
 
@@ -200,7 +211,7 @@ export class Store {
   importJson(text) {
     if (typeof text !== 'string' || text.length > 8e6) throw new Error('This file is too large to be an Ava backup.');
     let j;
-    try { j = JSON.parse(text); } catch { throw new Error('This is not an Ava backup file.'); }
+    try { j = cleanData(JSON.parse(text)); } catch { throw new Error('This is not an Ava backup file.'); }
     const obj = v => v && typeof v === 'object' && !Array.isArray(v);
     if (!obj(j) || j.version !== 1 || !obj(j.profile)) throw new Error('This is not an Ava backup file.');
     // keep only known fields with the right shape; never take a key or model list from a file
@@ -221,7 +232,7 @@ export class Store {
     const prof = {};
     for (const [k, v] of Object.entries(j.profile).slice(0, 80)) {
       if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)) continue;
-      if (typeof v === 'string') prof[k] = v.replace(/[<>]/g, '').slice(0, 4000);
+      if (typeof v === 'string') prof[k] = v.replace(/[<>‹›]/g, '').slice(0, 4000);
       else if (typeof v === 'number' && Number.isFinite(v) || typeof v === 'boolean') prof[k] = v;
       else if (obj(v) && k === 'situation') prof[k] = JSON.parse(JSON.stringify(v));
     }

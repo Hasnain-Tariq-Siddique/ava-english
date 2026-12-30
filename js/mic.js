@@ -2,12 +2,6 @@
 import { FRAME, Segmenter } from './vad.js';
 import { resample } from './wav.js';
 
-const WORKLET = `
-class Tap extends AudioWorkletProcessor {
-  process(inputs) { const ch = inputs[0] && inputs[0][0]; if (ch) this.port.postMessage(ch.slice(0)); return true; }
-}
-registerProcessor('tap', Tap);`;
-
 export class Mic {
   constructor({ onStart, onEnd, onLevel, pauseMs = 1500, maxS = 90 } = {}) {
     this.onStart = onStart; this.onEnd = onEnd; this.onLevel = onLevel;
@@ -29,8 +23,7 @@ export class Mic {
     const rate = this.ctx.sampleRate;
     const feed = data => this.feed(resample(data, rate, 16000));
     if (this.ctx.audioWorklet) {
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-      await this.ctx.audioWorklet.addModule(url);
+      await this.ctx.audioWorklet.addModule('js/tap.js');
       this.node = new AudioWorkletNode(this.ctx, 'tap');
       this.node.port.onmessage = e => feed(e.data);
       src.connect(this.node);
