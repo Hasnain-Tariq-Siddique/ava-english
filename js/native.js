@@ -168,9 +168,9 @@ export function onReminderTap(fn) {
   plugin('LocalNotifications')?.addListener?.('localNotificationActionPerformed', e => { if (e?.notification?.extra?.go === 'talk') fn(); });
 }
 
-// ---- app updates (no Play Store): the cloud build publishes "Ava English — … (build N)" as the latest release.
+// ---- app updates (no Play Store): the code is private, so the APK alone is in a public repo (scripts/publish-apk.sh). It publishes "Ava English — … (build N)" as the latest release.
 // A newer build, signed with the same key, installs OVER the old app: no uninstall, progress is kept.
-export const REPO = 'Hasnain-Tariq-Siddique/ava-english';
+export const REPO = 'Hasnain-Tariq-Siddique/ava-english-app';
 export const APK_URL = `https://github.com/${REPO}/releases/download/apk-latest/Ava-English.apk`;
 
 export async function installedBuild() {

@@ -31,7 +31,7 @@ import java.util.Arrays;
  */
 @CapacitorPlugin(name = "AvaUpdate")
 public class AvaUpdatePlugin extends Plugin {
-    private static final String HOST = "https://github.com/Hasnain-Tariq-Siddique/ava-english/releases/download/";
+    private static final String HOST = "https://github.com/Hasnain-Tariq-Siddique/ava-english-app/releases/download/";
 
     private static final long MAX_APK = 80_000_000L;
 

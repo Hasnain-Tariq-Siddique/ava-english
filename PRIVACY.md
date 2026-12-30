@@ -40,4 +40,4 @@ Ava is meant for learners aged 13 and older. A younger learner should use it wit
 
 ## Contact
 
-Questions or problems: open an issue at https://github.com/Hasnain-Tariq-Siddique/ava-english/issues or use Report a problem in the app (Me, Help).
+Questions or problems: open an issue at https://github.com/Hasnain-Tariq-Siddique/ava-english-app/issues or use Report a problem in the app (Me, Help).

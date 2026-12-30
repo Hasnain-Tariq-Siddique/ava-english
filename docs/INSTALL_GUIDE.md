@@ -6,7 +6,7 @@
 3. **Create API Key** → naam `ava` → **Submit** → **Copy**. (Ye key kisi ko na dikhayein.)
 
 ## Hissa 2 — App install karna
-1. Phone ke Chrome mein kholein: **github.com/Hasnain-Tariq-Siddique/ava-english/releases/latest**
+1. Phone ke Chrome mein kholein: **github.com/Hasnain-Tariq-Siddique/ava-english-app/releases/latest**
 2. **Ava-English.apk** par tap karein → download hone dein.
 3. Download mukammal hone par notification ya Chrome ke "Downloads" se **Ava-English.apk** kholein.
 4. Phone poochay "Install unknown apps" → **Settings** → **Allow from this source** (Chrome ke liye) → wapas aa kar **Install**.
